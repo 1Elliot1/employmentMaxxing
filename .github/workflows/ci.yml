@@ -49,6 +49,13 @@ jobs:
       - name: Milestone gate
         run: uv run python .claude/skills/milestone-gate/scripts/run_gate.py --milestone ${{ env.GATE_MILESTONE }}
 
+      # The report names each failing test and its error, so a failure can be read in the log
+      # without downloading the artifact.
+      - name: Show gate report (on failure)
+        if: failure()
+        shell: bash
+        run: cat .gate/report-*.md
+
       - name: Upload gate report
         if: always()
         uses: actions/upload-artifact@v4

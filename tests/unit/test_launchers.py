@@ -117,6 +117,16 @@ def _path_without_uv(tmp_path: Path) -> str:
     return str(bin_dir)
 
 
+def _assert_uv_not_installed(home: Path) -> None:
+    """Nothing was installed: no uv anywhere in the fake home, and none of the uv installer's
+    bin folders exist. (PowerShell on Linux and macOS creates ~/.local/share/powershell for its
+    own settings, so the mere existence of ~/.local proves nothing.)"""
+    installed = [p for p in home.rglob("*") if p.name in ("uv", "uv.exe", "uvx", "uvx.exe")]
+    assert not installed, installed
+    assert not (home / ".local" / "bin").exists()
+    assert not (home / ".cargo" / "bin").exists()
+
+
 @needs_bash
 def test_AT_PLAT_05_sh_without_uv_and_no_tty_prints_instructions_and_installs_nothing(
     tmp_path: Path,
@@ -140,7 +150,7 @@ def test_AT_PLAT_05_sh_without_uv_and_no_tty_prints_instructions_and_installs_no
     assert result.returncode == 1, result.stdout + result.stderr
     assert "curl -LsSf https://astral.sh/uv/install.sh | sh" in result.stdout
     assert "nothing will be installed" in result.stdout
-    assert not (home / ".local").exists()
+    _assert_uv_not_installed(home)
 
 
 @needs_powershell
@@ -174,4 +184,4 @@ def test_AT_PLAT_05_ps1_without_uv_and_no_tty_prints_instructions_and_installs_n
     assert result.returncode == 1, result.stdout + result.stderr
     assert "irm https://astral.sh/uv/install.ps1 | iex" in result.stdout
     assert "nothing will be installed" in result.stdout
-    assert not (home / ".local").exists()
+    _assert_uv_not_installed(home)
