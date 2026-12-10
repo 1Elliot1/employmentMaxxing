@@ -1,0 +1,284 @@
+"""The `employmentmaxxing` CLI: doctor, init and serve (AT-PLAT-01..04)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+from typer.testing import CliRunner
+
+from employmentmaxxing import __version__, cli
+from employmentmaxxing.config import ENV_DB_URL
+from employmentmaxxing.db.migrate import head_revision
+from employmentmaxxing.db.session import create_db_engine
+from employmentmaxxing.doctor import Status, check_python
+
+runner = CliRunner()
+
+
+class FakeServer:
+    """Stands in for uvicorn.Server: records what `serve` asked for and never binds a socket."""
+
+    instances: list[FakeServer] = []  # noqa: RUF012 - test registry
+
+    def __init__(self, config: Any) -> None:
+        self.config = config
+        self.started = True
+        self.ran = False
+        FakeServer.instances.append(self)
+
+    def run(self) -> None:
+        self.ran = True
+
+
+@pytest.fixture
+def fake_server(monkeypatch: pytest.MonkeyPatch) -> type[FakeServer]:
+    FakeServer.instances = []
+    monkeypatch.setattr(cli.uvicorn, "Server", FakeServer)
+    monkeypatch.setattr(cli, "_something_listening", lambda url, port: False)
+    return FakeServer
+
+
+def _doctor_json(*args: str) -> tuple[int, dict[str, Any]]:
+    result = runner.invoke(cli.app, ["doctor", "--json", *args])
+    return result.exit_code, json.loads(result.output)
+
+
+def test_AT_PLAT_01_doctor_on_a_clean_checkout_exits_0_and_reports_everything(data_dir: Path) -> None:
+    """AT-PLAT-01: doctor exits 0 and reports Python, data dir, migration state, FTS5 and sources."""
+    assert not data_dir.exists()
+    result = runner.invoke(cli.app, ["doctor"])
+    assert result.exit_code == 0, result.output
+    for expected in (
+        "Python 3.12",
+        "Data folder",
+        "Database",
+        "Full-text search (FTS5)",
+        "Job sources",
+        "API keys",
+    ):
+        assert expected in result.output
+    assert "All good." in result.output
+
+    code, report = _doctor_json()
+    assert code == 0
+    assert report["ok"] is True
+    assert report["version"] == __version__
+    by_id = {check["id"]: check for check in report["checks"]}
+    assert {
+        "python",
+        "data_dir",
+        "settings",
+        "database",
+        "fts5",
+        "sources",
+        "keys",
+        "contact",
+        "reachable",
+    } <= set(by_id)
+    assert by_id["database"]["status"] == "warn"  # not created yet: set up on first start
+    assert by_id["fts5"]["status"] == "ok"
+    assert data_dir.is_dir()  # created to prove it is writable
+    assert not (data_dir / "employmentmaxxing.db").exists()  # doctor never creates the database
+
+
+def test_AT_PLAT_01_doctor_after_init_reports_migrations_current(data_dir: Path) -> None:
+    """AT-PLAT-01: after init, the migration state is current."""
+    init = runner.invoke(cli.app, ["init"])
+    assert init.exit_code == 0, init.output
+    assert "(created)" in init.output
+    code, report = _doctor_json()
+    assert code == 0
+    database = next(c for c in report["checks"] if c["id"] == "database")
+    assert database["status"] == "ok"
+    assert head_revision() in database["detail"]
+    assert runner.invoke(cli.app, ["init"]).exit_code == 0  # re-runnable
+    assert "(created)" not in runner.invoke(cli.app, ["init"]).output
+
+
+def test_doctor_reports_key_names_but_never_values(data_dir: Path) -> None:
+    data_dir.mkdir(parents=True)
+    (data_dir / ".env").write_text("ADZUNA_APP_KEY=CANARY-SECRET-1234\n", encoding="utf-8")
+    result = runner.invoke(cli.app, ["doctor"])
+    assert "ADZUNA_APP_KEY" in result.output
+    assert "CANARY-SECRET-1234" not in result.output
+
+
+def test_doctor_fails_on_bad_settings(data_dir: Path) -> None:
+    data_dir.mkdir(parents=True)
+    (data_dir / "config.toml").write_text("followup_days = 0\n", encoding="utf-8")
+    code, report = _doctor_json()
+    assert code == 1
+    assert report["ok"] is False
+    failed = {c["id"] for c in report["checks"] if c["status"] == "fail"}
+    assert failed == {"settings", "contact"}
+
+
+def test_doctor_fails_when_database_is_from_a_newer_version(data_dir: Path) -> None:
+    assert runner.invoke(cli.app, ["init"]).exit_code == 0
+    engine = create_db_engine(f"sqlite:///{(data_dir / 'employmentmaxxing.db').as_posix()}")
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE alembic_version SET version_num = 'zzzz'"))
+    engine.dispose()
+    code, report = _doctor_json()
+    assert code == 1
+    database = next(c for c in report["checks"] if c["id"] == "database")
+    assert database["status"] == "fail"
+    assert "newer" in database["detail"]
+
+
+def test_doctor_offline_flag_skips_reachability() -> None:
+    _, report = _doctor_json("--offline")
+    reachable = next(c for c in report["checks"] if c["id"] == "reachable")
+    assert reachable["status"] == "skip"
+    assert "offline" in reachable["detail"]
+
+
+def test_python_check_rejects_old_versions() -> None:
+    assert check_python((3, 11, 9)).status is Status.FAIL
+    assert check_python((3, 12, 0)).status is Status.OK
+
+
+def test_AT_PLAT_02_serve_binds_127_0_0_1_8765_by_default(
+    fake_server: type[FakeServer], data_dir: Path
+) -> None:
+    """AT-PLAT-02: serve defaults to 127.0.0.1:8765, and the app it serves answers /api/health."""
+    result = runner.invoke(cli.app, ["serve"])
+    assert result.exit_code == 0, result.output
+    (server,) = fake_server.instances
+    assert server.ran
+    assert server.config.host == "127.0.0.1"
+    assert server.config.port == 8765
+    assert "http://127.0.0.1:8765/" in result.output
+    with TestClient(server.config.app, base_url="http://127.0.0.1:8765") as client:
+        response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+    assert (data_dir / "employmentmaxxing.db").exists()  # serve migrates a fresh data dir
+
+
+@pytest.mark.parametrize("host", ["0.0.0.0", "192.168.1.20", "::"])
+def test_AT_PLAT_03_non_local_host_without_flag_exits_non_zero(
+    fake_server: type[FakeServer], host: str
+) -> None:
+    """AT-PLAT-03: --host 0.0.0.0 without the explicit flag refuses to start, with an explanation."""
+    result = runner.invoke(cli.app, ["serve", "--host", host])
+    assert result.exit_code == 2
+    assert "--i-understand-this-exposes-my-data" in result.output
+    assert "other computers" in result.output
+    assert fake_server.instances == []
+
+
+def test_AT_PLAT_03_non_local_host_with_flag_starts_and_warns(fake_server: type[FakeServer]) -> None:
+    """AT-PLAT-03: with the flag it starts, warns in the console and shows a banner in the UI."""
+    result = runner.invoke(cli.app, ["serve", "--host", "0.0.0.0", "--i-understand-this-exposes-my-data"])
+    assert result.exit_code == 0, result.output
+    assert "WARNING" in result.output
+    (server,) = fake_server.instances
+    assert server.config.host == "0.0.0.0"
+    with TestClient(server.config.app, base_url="http://127.0.0.1:8765") as client:
+        page = client.get("/status")
+    assert "reachable from other computers" in page.text
+
+
+@pytest.mark.parametrize("host", ["localhost", "::1"])
+def test_other_loopback_hosts_need_no_flag(fake_server: type[FakeServer], host: str) -> None:
+    assert runner.invoke(cli.app, ["serve", "--host", host]).exit_code == 0
+    assert fake_server.instances[0].config.host == host
+
+
+def test_AT_PLAT_04_data_dir_option_isolates_all_state(
+    fake_server: type[FakeServer], tmp_path: Path, data_dir: Path
+) -> None:
+    """AT-PLAT-04: --data-dir isolates state; two instances with different dirs and ports don't share it."""
+    first, second = tmp_path / "first", tmp_path / "second"
+    assert runner.invoke(cli.app, ["serve", "--data-dir", str(first), "--port", "8801"]).exit_code == 0
+    assert runner.invoke(cli.app, ["serve", "--data-dir", str(second), "--port", "8802"]).exit_code == 0
+    for folder in (first, second):
+        assert (folder / "employmentmaxxing.db").exists()
+        assert (folder / "logs").is_dir()
+    assert not data_dir.exists()  # the env-var data dir was never touched
+    app_one, app_two = (server.config.app for server in fake_server.instances)
+    assert app_one.state.ctx.paths.data_dir == first.resolve()
+    assert app_two.state.ctx.paths.data_dir == second.resolve()
+    with TestClient(app_one, base_url="http://127.0.0.1:8802") as client:
+        assert client.get("/api/health").status_code == 400  # each app only answers on its own port
+
+
+def test_env_db_url_override_is_used_by_serve(
+    fake_server: type[FakeServer], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / "elsewhere.db"
+    monkeypatch.setenv(ENV_DB_URL, f"sqlite:///{target.as_posix()}")
+    assert runner.invoke(cli.app, ["serve"]).exit_code == 0
+    assert target.exists()
+
+
+def test_serve_when_already_running_just_opens_the_browser(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The launcher is re-runnable: a second start finds the running app and opens it."""
+    opened: list[str] = []
+    monkeypatch.setattr(cli, "_something_listening", lambda url, port: True)
+    monkeypatch.setattr(cli, "_is_employmentmaxxing", lambda url: True)
+    monkeypatch.setattr(cli.webbrowser, "open", opened.append)
+    result = runner.invoke(cli.app, ["serve", "--open"])
+    assert result.exit_code == 0
+    assert "already running" in result.output
+    assert opened == ["http://127.0.0.1:8765/"]
+
+
+def test_serve_when_port_taken_by_something_else_explains(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cli, "_something_listening", lambda url, port: True)
+    monkeypatch.setattr(cli, "_is_employmentmaxxing", lambda url: False)
+    result = runner.invoke(cli.app, ["serve"])
+    assert result.exit_code == 1
+    assert "already in use" in result.output
+    assert "--port 8766" in result.output
+
+
+def test_serve_with_bad_settings_explains_and_exits(fake_server: type[FakeServer], data_dir: Path) -> None:
+    data_dir.mkdir(parents=True)
+    (data_dir / "config.toml").write_text("theme = 'neon'\n", encoding="utf-8")
+    result = runner.invoke(cli.app, ["serve"])
+    assert result.exit_code == 1
+    assert "Could not start" in result.output
+    assert fake_server.instances == []
+
+
+def test_serve_open_waits_for_startup_then_opens_browser(monkeypatch: pytest.MonkeyPatch) -> None:
+    opened: list[str] = []
+    monkeypatch.setattr(cli.webbrowser, "open", opened.append)
+    server = FakeServer(config=None)
+    cli._open_browser_when_started(server, "http://127.0.0.1:8765/")  # type: ignore[arg-type]
+    assert opened == ["http://127.0.0.1:8765/"]
+
+
+@pytest.mark.parametrize(
+    ("host", "url"),
+    [
+        ("127.0.0.1", "http://127.0.0.1:8765/"),
+        ("localhost", "http://localhost:8765/"),
+        ("::1", "http://[::1]:8765/"),
+        ("0.0.0.0", "http://127.0.0.1:8765/"),
+        ("192.168.1.5", "http://192.168.1.5:8765/"),
+    ],
+)
+def test_app_url(host: str, url: str) -> None:
+    assert cli.app_url(host, 8765) == url
+
+
+def test_version_flag() -> None:
+    result = runner.invoke(cli.app, ["--version"])
+    assert result.exit_code == 0
+    assert __version__ in result.output
+
+
+def test_init_with_bad_settings_explains(data_dir: Path) -> None:
+    data_dir.mkdir(parents=True)
+    (data_dir / "config.toml").write_text("timezone = 'Nowhere/Land'\n", encoding="utf-8")
+    result = runner.invoke(cli.app, ["init"])
+    assert result.exit_code == 1
+    assert "Could not initialise" in result.output

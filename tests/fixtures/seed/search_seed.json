@@ -1,0 +1,4625 @@
+{
+ "now": "2026-12-09T15:00:00+00:00",
+ "jobs": [
+  {
+   "id": 1,
+   "title": "Senior Copywriter",
+   "company": "Acme Inc",
+   "description": "Own our brand voice across campaigns.",
+   "hours_ago": 30,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 80,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 2,
+   "title": "Lead Writer",
+   "company": "Globex Corporation",
+   "description": "Lead Writer role at Globex Corporation.",
+   "hours_ago": 50,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 70,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 3,
+   "title": "Seniority Analyst",
+   "company": "Initech LLC",
+   "description": "Seniority Analyst role at Initech LLC.",
+   "hours_ago": 60,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 4,
+   "title": "Misleading Title Writer",
+   "company": "Umbrella Labs",
+   "description": "Misleading Title Writer role at Umbrella Labs.",
+   "hours_ago": 70,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 5,
+   "title": "Copywriter",
+   "company": "Acme Inc",
+   "description": "Write landing page copy with a clear brand voice.",
+   "hours_ago": 10,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 65,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 6,
+   "title": "Content Writer",
+   "company": "Globex Corporation",
+   "description": "Blog and email content.",
+   "hours_ago": 20,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 7,
+   "title": "Copywriter",
+   "company": "Globex Corporation",
+   "description": "Copy for ads.",
+   "hours_ago": 80,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 8,
+   "title": "Copywriting Specialist",
+   "company": "Initech LLC",
+   "description": "Copywriting Specialist role at Initech LLC.",
+   "hours_ago": 90,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "remotive"
+   ],
+   "verified": false,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 9,
+   "title": "Zephyrword Editor",
+   "company": "Bluefin Creative",
+   "description": "General editing.",
+   "hours_ago": 40,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 10,
+   "title": "Associate Editor",
+   "company": "Bluefin Creative",
+   "description": "You will love zephyrword tooling.",
+   "hours_ago": 12,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 11,
+   "title": "Copywriter",
+   "company": "Pinecrest Media",
+   "description": "Copywriter role at Pinecrest Media.",
+   "hours_ago": 100,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "New York",
+     "state": "NY",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    },
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "New York, NY; Remote (US)"
+  },
+  {
+   "id": 12,
+   "title": "Copywriter",
+   "company": "Pinecrest Media",
+   "description": "Copywriter role at Pinecrest Media.",
+   "hours_ago": 110,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Boston",
+     "state": "MA",
+     "country": "US",
+     "remote_type": "hybrid",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Hybrid: Boston, MA"
+  },
+  {
+   "id": 13,
+   "title": "Copywriter",
+   "company": "Pinecrest Media",
+   "description": "Copywriter role at Pinecrest Media.",
+   "hours_ago": 120,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "CA",
+     "remote_type": "remote",
+     "remote_scope": "country:CA"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (CA)"
+  },
+  {
+   "id": 14,
+   "title": "Copywriter",
+   "company": "Saltmarsh Studios",
+   "description": "Copywriter role at Saltmarsh Studios.",
+   "hours_ago": 130,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "worldwide"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (Anywhere)"
+  },
+  {
+   "id": 15,
+   "title": "Copywriter",
+   "company": "Saltmarsh Studios",
+   "description": "Copywriter role at Saltmarsh Studios.",
+   "hours_ago": 140,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Chicago",
+     "state": "IL",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Chicago, IL"
+  },
+  {
+   "id": 16,
+   "title": "Marketing Coordinator",
+   "company": "Harbor Lane Brands",
+   "description": "Marketing Coordinator role at Harbor Lane Brands.",
+   "hours_ago": 15,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 17,
+   "title": "Marketing Coordinator",
+   "company": "Harbor Lane Brands",
+   "description": "Marketing Coordinator role at Harbor Lane Brands.",
+   "hours_ago": 16,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": {
+    "min": 45000,
+    "max": 55000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "predicted",
+    "annual_min": 45000,
+    "annual_max": 55000
+   },
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 18,
+   "title": "Marketing Coordinator",
+   "company": "Harbor Lane Brands",
+   "description": "Marketing Coordinator role at Harbor Lane Brands.",
+   "hours_ago": 17,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": {
+    "min": 65000,
+    "max": 70000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "predicted",
+    "annual_min": 65000,
+    "annual_max": 70000
+   },
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 19,
+   "title": "Marketing Manager",
+   "company": "Harbor Lane Brands",
+   "description": "Marketing Manager role at Harbor Lane Brands.",
+   "hours_ago": 18,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": {
+    "min": 70000,
+    "max": 90000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 70000,
+    "annual_max": 90000
+   },
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 20,
+   "title": "Marketing Manager",
+   "company": "Harbor Lane Brands",
+   "description": "Marketing Manager role at Harbor Lane Brands.",
+   "hours_ago": 19,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": {
+    "min": 28,
+    "max": 32,
+    "period": "hour",
+    "currency": "USD",
+    "origin": "structured",
+    "annual_min": 58240,
+    "annual_max": 66560
+   },
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 21,
+   "title": "Brand Copywriter",
+   "company": "Lumen Copy Co",
+   "description": "Brand Copywriter role at Lumen Copy Co.",
+   "hours_ago": 21,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": {
+    "min": 40000,
+    "max": 50000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "structured",
+    "annual_min": 40000,
+    "annual_max": 50000
+   },
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 22,
+   "title": "Copywriter",
+   "company": "Lumen Copy Co",
+   "description": "Copywriter role at Lumen Copy Co.",
+   "hours_ago": 5,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": "dismissed",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 23,
+   "title": "Copywriter",
+   "company": "Lumen Copy Co",
+   "description": "Copywriter role at Lumen Copy Co.",
+   "hours_ago": 6,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": "saved",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 24,
+   "title": "Copywriter",
+   "company": "Lumen Copy Co",
+   "description": "Copywriter role at Lumen Copy Co.",
+   "hours_ago": 7,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": "seen",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 25,
+   "title": "Copywriter",
+   "company": "Lumen Copy Co",
+   "description": "Copywriter role at Lumen Copy Co.",
+   "hours_ago": 8,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": true,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 26,
+   "title": "Copywriter",
+   "company": "Brightpath Staffing",
+   "description": "Copywriter role at Brightpath Staffing.",
+   "hours_ago": 9,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "linkedin"
+   ],
+   "verified": false,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": true,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 27,
+   "title": "Copywriter",
+   "company": "Juniper Ledger",
+   "description": "Copywriter role at Juniper Ledger.",
+   "hours_ago": 200,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "closed",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 28,
+   "title": "Copywriter",
+   "company": "Juniper Ledger",
+   "description": "Copywriter role at Juniper Ledger.",
+   "hours_ago": 300,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "wwr"
+   ],
+   "verified": false,
+   "score": null,
+   "status": "stale",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 29,
+   "title": "Content Strategist",
+   "company": "Tidewater Health",
+   "description": "Content Strategist role at Tidewater Health.",
+   "hours_ago": 25,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "part_time",
+   "min_years": 2,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 30,
+   "title": "Senior Content Strategist",
+   "company": "Tidewater Health",
+   "description": "Senior Content Strategist role at Tidewater Health.",
+   "hours_ago": 26,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 7,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 31,
+   "title": "Head of Content",
+   "company": "Tidewater Health",
+   "description": "Head of Content role at Tidewater Health.",
+   "hours_ago": 27,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 10,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 40,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 32,
+   "title": "Copy Editor",
+   "company": "Northfield Analytics",
+   "description": "Copy Editor role at Northfield Analytics.",
+   "hours_ago": 28,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "freelance",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 90,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 33,
+   "title": "UX Writer",
+   "company": "Northfield Analytics",
+   "description": "UX Writer role at Northfield Analytics.",
+   "hours_ago": 29,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Brooklyn",
+     "state": "NY",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Brooklyn, NY"
+  },
+  {
+   "id": 34,
+   "title": "Copywriter",
+   "company": "Quartzline Security",
+   "description": "Commission only. Write sales copy.",
+   "hours_ago": 31,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 35,
+   "title": "Copywriter",
+   "company": "Quartzline Security",
+   "description": "Copywriter role at Quartzline Security.",
+   "hours_ago": 95,
+   "confidence": "lower_bound",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "workday"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 36,
+   "title": "Security Engineer",
+   "company": "Quartzline Security",
+   "description": "Python detection automation and SIEM.",
+   "hours_ago": 33,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Washington",
+     "state": "DC",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 75,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Washington, DC"
+  },
+  {
+   "id": 37,
+   "title": "Security Analyst",
+   "company": "Quartzline Security",
+   "description": "Security Analyst role at Quartzline Security.",
+   "hours_ago": 34,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Philadelphia",
+     "state": "PA",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Philadelphia, PA"
+  },
+  {
+   "id": 38,
+   "title": "Copywriter",
+   "company": "Redwood & Pike Agency",
+   "description": "Copywriter role at Redwood & Pike Agency.",
+   "hours_ago": 35,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse",
+    "linkedin",
+    "indeed"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 39,
+   "title": "Copywriter",
+   "company": "Redwood & Pike Agency",
+   "description": "Copywriter role at Redwood & Pike Agency.",
+   "hours_ago": 228.0,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": {
+    "min": 55000,
+    "max": 60000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "predicted",
+    "annual_min": 55000,
+    "annual_max": 60000
+   },
+   "sources": [
+    "adzuna"
+   ],
+   "verified": false,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 40,
+   "title": "Copywriter",
+   "company": "Redwood & Pike Agency",
+   "description": "Copywriter role at Redwood & Pike Agency.",
+   "hours_ago": 202.5,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 41,
+   "title": "Editor",
+   "company": "Pinecrest Media",
+   "description": "Brand voice and social.",
+   "hours_ago": 452.3,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Jersey City",
+     "state": "NJ",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "freelance",
+   "min_years": 1,
+   "salary": null,
+   "sources": [
+    "wwr"
+   ],
+   "verified": false,
+   "score": 62,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Jersey City, NJ"
+  },
+  {
+   "id": 42,
+   "title": "Content Writer",
+   "company": "Bluefin Creative",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 978.1,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "CA",
+     "remote_type": "remote",
+     "remote_scope": "country:CA"
+    }
+   ],
+   "employment_type": "freelance",
+   "min_years": 5,
+   "salary": null,
+   "sources": [
+    "remotive"
+   ],
+   "verified": false,
+   "score": null,
+   "status": "open",
+   "state": "dismissed",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (CA)"
+  },
+  {
+   "id": 43,
+   "title": "Junior Copywriter",
+   "company": "Northfield Analytics",
+   "description": "Write campaigns and email.",
+   "hours_ago": 163.7,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "wwr"
+   ],
+   "verified": false,
+   "score": 70,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote"
+  },
+  {
+   "id": 44,
+   "title": "Marketing Specialist",
+   "company": "Lumen Copy Co",
+   "description": "Generic duties.",
+   "hours_ago": 205.6,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 8,
+   "salary": {
+    "min": 70000,
+    "max": 85000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "predicted",
+    "annual_min": 70000,
+    "annual_max": 85000
+   },
+   "sources": [
+    "adzuna"
+   ],
+   "verified": false,
+   "score": 95,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote"
+  },
+  {
+   "id": 45,
+   "title": "Content Marketing Manager",
+   "company": "Bluefin Creative",
+   "description": "Generic duties.",
+   "hours_ago": 416.4,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "worldwide"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 3,
+   "salary": {
+    "min": 50000,
+    "max": 65000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "predicted",
+    "annual_min": 50000,
+    "annual_max": 65000
+   },
+   "sources": [
+    "greenhouse",
+    "linkedin"
+   ],
+   "verified": true,
+   "score": 62,
+   "status": "stale",
+   "state": "seen",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (Anywhere)"
+  },
+  {
+   "id": 46,
+   "title": "Social Media Coordinator",
+   "company": "Lumen Copy Co",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 1030.5,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Seattle",
+     "state": "WA",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    },
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "unknown",
+   "min_years": 5,
+   "salary": null,
+   "sources": [
+    "adzuna"
+   ],
+   "verified": false,
+   "score": 95,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Seattle, WA; Remote (US)"
+  },
+  {
+   "id": 47,
+   "title": "Content Writer",
+   "company": "Umbrella Labs",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 239.4,
+   "confidence": "lower_bound",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 5,
+   "salary": null,
+   "sources": [
+    "lever"
+   ],
+   "verified": true,
+   "score": 70,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote"
+  },
+  {
+   "id": 48,
+   "title": "Security Engineer",
+   "company": "Pinecrest Media",
+   "description": "Generic duties.",
+   "hours_ago": 281.5,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "CA",
+     "remote_type": "remote",
+     "remote_scope": "country:CA"
+    }
+   ],
+   "employment_type": "unknown",
+   "min_years": 2,
+   "salary": {
+    "min": 28,
+    "max": 38,
+    "period": "hour",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 58240,
+    "annual_max": 79040
+   },
+   "sources": [
+    "remotive"
+   ],
+   "verified": false,
+   "score": 85,
+   "status": "stale",
+   "state": null,
+   "applied": true,
+   "is_staffing": false,
+   "location_text": "Remote (CA)"
+  },
+  {
+   "id": 49,
+   "title": "Data Scientist",
+   "company": "Northfield Analytics",
+   "description": "Write campaigns and email.",
+   "hours_ago": 483.1,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Jersey City",
+     "state": "NJ",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": 3,
+   "salary": {
+    "min": 95000,
+    "max": 110000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "structured",
+    "annual_min": 95000,
+    "annual_max": 110000
+   },
+   "sources": [
+    "linkedin"
+   ],
+   "verified": false,
+   "score": 70,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Jersey City, NJ"
+  },
+  {
+   "id": 50,
+   "title": "Content Writer",
+   "company": "Tidewater Health",
+   "description": "Write campaigns and email.",
+   "hours_ago": 768.7,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": 2,
+   "salary": {
+    "min": 80000,
+    "max": 95000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 80000,
+    "annual_max": 95000
+   },
+   "sources": [
+    "ashby"
+   ],
+   "verified": true,
+   "score": 20,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 51,
+   "title": "Social Media Coordinator",
+   "company": "Pinecrest Media",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 778.8,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "New York",
+     "state": "NY",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "freelance",
+   "min_years": 8,
+   "salary": null,
+   "sources": [
+    "lever"
+   ],
+   "verified": true,
+   "score": 95,
+   "status": "open",
+   "state": null,
+   "applied": true,
+   "is_staffing": false,
+   "location_text": "New York, NY"
+  },
+  {
+   "id": 52,
+   "title": "Communications Manager",
+   "company": "Umbrella Labs",
+   "description": "Generic duties.",
+   "hours_ago": 925.2,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "CA",
+     "remote_type": "remote",
+     "remote_scope": "country:CA"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": 5,
+   "salary": {
+    "min": 50000,
+    "max": 65000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 50000,
+    "annual_max": 65000
+   },
+   "sources": [
+    "ashby"
+   ],
+   "verified": true,
+   "score": 62,
+   "status": "stale",
+   "state": "dismissed",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (CA)"
+  },
+  {
+   "id": 53,
+   "title": "Copywriter",
+   "company": "Globex Corporation",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 885.8,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "worldwide"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": 5,
+   "salary": null,
+   "sources": [
+    "adzuna"
+   ],
+   "verified": false,
+   "score": 95,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (Anywhere)"
+  },
+  {
+   "id": 54,
+   "title": "Technical Writer",
+   "company": "Northfield Analytics",
+   "description": "Write campaigns and email.",
+   "hours_ago": 868.9,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "part_time",
+   "min_years": 8,
+   "salary": null,
+   "sources": [
+    "remotive"
+   ],
+   "verified": false,
+   "score": 55,
+   "status": "open",
+   "state": "seen",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote"
+  },
+  {
+   "id": 55,
+   "title": "Copywriter",
+   "company": "Lumen Copy Co",
+   "description": "Generic duties.",
+   "hours_ago": 357.0,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Boston",
+     "state": "MA",
+     "country": "US",
+     "remote_type": "hybrid",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 5,
+   "salary": null,
+   "sources": [
+    "ashby"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Hybrid: Boston, MA"
+  },
+  {
+   "id": 56,
+   "title": "Marketing Specialist",
+   "company": "Bluefin Creative",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 524.7,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Austin",
+     "state": "TX",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 3,
+   "salary": null,
+   "sources": [
+    "greenhouse",
+    "linkedin"
+   ],
+   "verified": true,
+   "score": 62,
+   "status": "stale",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Austin, TX"
+  },
+  {
+   "id": 57,
+   "title": "Senior Copywriter",
+   "company": "Lumen Copy Co",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 289.2,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "New York",
+     "state": "NY",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": 1,
+   "salary": {
+    "min": 28,
+    "max": 38,
+    "period": "hour",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 58240,
+    "annual_max": 79040
+   },
+   "sources": [
+    "remotive"
+   ],
+   "verified": false,
+   "score": 20,
+   "status": "stale",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "New York, NY"
+  },
+  {
+   "id": 58,
+   "title": "Editor",
+   "company": "Harbor Lane Brands",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 358.2,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Austin",
+     "state": "TX",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 2,
+   "salary": {
+    "min": 50000,
+    "max": 65000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "predicted",
+    "annual_min": 50000,
+    "annual_max": 65000
+   },
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 35,
+   "status": "closed",
+   "state": null,
+   "applied": true,
+   "is_staffing": false,
+   "location_text": "Austin, TX"
+  },
+  {
+   "id": 59,
+   "title": "Data Scientist",
+   "company": "Saltmarsh Studios",
+   "description": "Write campaigns and email.",
+   "hours_ago": 188.3,
+   "confidence": "lower_bound",
+   "locations": [
+    {
+     "city": "Jersey City",
+     "state": "NJ",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 2,
+   "salary": null,
+   "sources": [
+    "lever"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Jersey City, NJ"
+  },
+  {
+   "id": 60,
+   "title": "Marketing Intern",
+   "company": "Lumen Copy Co",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 789.0,
+   "confidence": "lower_bound",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": 5,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 50,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote"
+  },
+  {
+   "id": 61,
+   "title": "Detection Engineer",
+   "company": "Bluefin Creative",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 795.5,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Jersey City",
+     "state": "NJ",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "freelance",
+   "min_years": 1,
+   "salary": {
+    "min": 60000,
+    "max": 75000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "predicted",
+    "annual_min": 60000,
+    "annual_max": 75000
+   },
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 95,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Jersey City, NJ"
+  },
+  {
+   "id": 62,
+   "title": "Communications Manager",
+   "company": "Northfield Analytics",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 51.3,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Jersey City",
+     "state": "NJ",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 1,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 20,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Jersey City, NJ"
+  },
+  {
+   "id": 63,
+   "title": "Social Media Coordinator",
+   "company": "Bluefin Creative",
+   "description": "Write campaigns and email.",
+   "hours_ago": 739.4,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "worldwide"
+    }
+   ],
+   "employment_type": "part_time",
+   "min_years": 2,
+   "salary": {
+    "min": 80000,
+    "max": 95000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "predicted",
+    "annual_min": 80000,
+    "annual_max": 95000
+   },
+   "sources": [
+    "adzuna"
+   ],
+   "verified": false,
+   "score": 95,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (Anywhere)"
+  },
+  {
+   "id": 64,
+   "title": "Marketing Specialist",
+   "company": "Globex Corporation",
+   "description": "Brand voice and social.",
+   "hours_ago": 727.9,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "adzuna"
+   ],
+   "verified": false,
+   "score": 95,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 65,
+   "title": "Security Engineer",
+   "company": "Tidewater Health",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 766.8,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Austin",
+     "state": "TX",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "part_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 55,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Austin, TX"
+  },
+  {
+   "id": 66,
+   "title": "Detection Engineer",
+   "company": "Lumen Copy Co",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 354.3,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Jersey City",
+     "state": "NJ",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 8,
+   "salary": null,
+   "sources": [
+    "problogger"
+   ],
+   "verified": false,
+   "score": null,
+   "status": "open",
+   "state": "dismissed",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Jersey City, NJ"
+  },
+  {
+   "id": 67,
+   "title": "Senior Copywriter",
+   "company": "Saltmarsh Studios",
+   "description": "Write campaigns and email.",
+   "hours_ago": 1024.2,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Austin",
+     "state": "TX",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 1,
+   "salary": null,
+   "sources": [
+    "problogger"
+   ],
+   "verified": false,
+   "score": 95,
+   "status": "stale",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Austin, TX"
+  },
+  {
+   "id": 68,
+   "title": "Data Scientist",
+   "company": "Initech LLC",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 111.6,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Jersey City",
+     "state": "NJ",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "unknown",
+   "min_years": 2,
+   "salary": {
+    "min": 95000,
+    "max": 110000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "predicted",
+    "annual_min": 95000,
+    "annual_max": 110000
+   },
+   "sources": [
+    "ashby"
+   ],
+   "verified": true,
+   "score": 95,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Jersey City, NJ"
+  },
+  {
+   "id": 69,
+   "title": "Technical Writer",
+   "company": "Initech LLC",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 164.2,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Austin",
+     "state": "TX",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 1,
+   "salary": null,
+   "sources": [
+    "ashby"
+   ],
+   "verified": true,
+   "score": 85,
+   "status": "open",
+   "state": "seen",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Austin, TX"
+  },
+  {
+   "id": 70,
+   "title": "Principal Engineer",
+   "company": "Initech LLC",
+   "description": "Generic duties.",
+   "hours_ago": 331.4,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Austin",
+     "state": "TX",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "unknown",
+   "min_years": 3,
+   "salary": null,
+   "sources": [
+    "problogger"
+   ],
+   "verified": false,
+   "score": 50,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Austin, TX"
+  },
+  {
+   "id": 71,
+   "title": "Technical Writer",
+   "company": "Northfield Analytics",
+   "description": "Brand voice and social.",
+   "hours_ago": 932.9,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Boston",
+     "state": "MA",
+     "country": "US",
+     "remote_type": "hybrid",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": 1,
+   "salary": null,
+   "sources": [
+    "adzuna"
+   ],
+   "verified": false,
+   "score": 62,
+   "status": "stale",
+   "state": "dismissed",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Hybrid: Boston, MA"
+  },
+  {
+   "id": 72,
+   "title": "Security Engineer",
+   "company": "Saltmarsh Studios",
+   "description": "Generic duties.",
+   "hours_ago": 775.9,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Austin",
+     "state": "TX",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 1,
+   "salary": null,
+   "sources": [
+    "problogger"
+   ],
+   "verified": false,
+   "score": 95,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Austin, TX"
+  },
+  {
+   "id": 73,
+   "title": "Technical Writer",
+   "company": "Pinecrest Media",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 1079.6,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Seattle",
+     "state": "WA",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    },
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 3,
+   "salary": null,
+   "sources": [
+    "ashby"
+   ],
+   "verified": true,
+   "score": 70,
+   "status": "closed",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Seattle, WA; Remote (US)"
+  },
+  {
+   "id": 74,
+   "title": "Copywriter",
+   "company": "Saltmarsh Studios",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 971.3,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "New York",
+     "state": "NY",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "freelance",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 62,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "New York, NY"
+  },
+  {
+   "id": 75,
+   "title": "Security Engineer",
+   "company": "Tidewater Health",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 635.9,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Austin",
+     "state": "TX",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "unknown",
+   "min_years": 1,
+   "salary": null,
+   "sources": [
+    "lever"
+   ],
+   "verified": true,
+   "score": 55,
+   "status": "open",
+   "state": "seen",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Austin, TX"
+  },
+  {
+   "id": 76,
+   "title": "Technical Writer",
+   "company": "Initech LLC",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 871.7,
+   "confidence": "lower_bound",
+   "locations": [
+    {
+     "city": "Jersey City",
+     "state": "NJ",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 2,
+   "salary": {
+    "min": 50000,
+    "max": 65000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "predicted",
+    "annual_min": 50000,
+    "annual_max": 65000
+   },
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 85,
+   "status": "closed",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Jersey City, NJ"
+  },
+  {
+   "id": 77,
+   "title": "Detection Engineer",
+   "company": "Harbor Lane Brands",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 76.9,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "New York",
+     "state": "NY",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 5,
+   "salary": null,
+   "sources": [
+    "wwr"
+   ],
+   "verified": false,
+   "score": null,
+   "status": "open",
+   "state": "dismissed",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "New York, NY"
+  },
+  {
+   "id": 78,
+   "title": "Detection Engineer",
+   "company": "Pinecrest Media",
+   "description": "Write campaigns and email.",
+   "hours_ago": 407.4,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "freelance",
+   "min_years": 8,
+   "salary": null,
+   "sources": [
+    "ashby"
+   ],
+   "verified": true,
+   "score": 70,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote"
+  },
+  {
+   "id": 79,
+   "title": "Social Media Coordinator",
+   "company": "Initech LLC",
+   "description": "Write campaigns and email.",
+   "hours_ago": 136.0,
+   "confidence": "lower_bound",
+   "locations": [
+    {
+     "city": "Austin",
+     "state": "TX",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "unknown",
+   "min_years": 5,
+   "salary": {
+    "min": 35,
+    "max": 45,
+    "period": "hour",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 72800,
+    "annual_max": 93600
+   },
+   "sources": [
+    "lever"
+   ],
+   "verified": true,
+   "score": 20,
+   "status": "closed",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Austin, TX"
+  },
+  {
+   "id": 80,
+   "title": "Data Scientist",
+   "company": "Northfield Analytics",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 721.5,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Jersey City",
+     "state": "NJ",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse",
+    "linkedin"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": "seen",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Jersey City, NJ"
+  },
+  {
+   "id": 81,
+   "title": "Content Writer",
+   "company": "Acme Inc",
+   "description": "Generic duties.",
+   "hours_ago": 413.1,
+   "confidence": "lower_bound",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "CA",
+     "remote_type": "remote",
+     "remote_scope": "country:CA"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": 3,
+   "salary": {
+    "min": 80000,
+    "max": 95000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 80000,
+    "annual_max": 95000
+   },
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 50,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (CA)"
+  },
+  {
+   "id": 82,
+   "title": "Junior Copywriter",
+   "company": "Saltmarsh Studios",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 1075.6,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "freelance",
+   "min_years": 1,
+   "salary": null,
+   "sources": [
+    "greenhouse",
+    "linkedin"
+   ],
+   "verified": true,
+   "score": 35,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 83,
+   "title": "Principal Engineer",
+   "company": "Umbrella Labs",
+   "description": "Brand voice and social.",
+   "hours_ago": 612.1,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 8,
+   "salary": {
+    "min": 35,
+    "max": 38,
+    "period": "hour",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 72800,
+    "annual_max": 79040
+   },
+   "sources": [
+    "remotive"
+   ],
+   "verified": false,
+   "score": 55,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote"
+  },
+  {
+   "id": 84,
+   "title": "Senior Copywriter",
+   "company": "Northfield Analytics",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 966.6,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Boston",
+     "state": "MA",
+     "country": "US",
+     "remote_type": "hybrid",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 5,
+   "salary": null,
+   "sources": [
+    "problogger"
+   ],
+   "verified": false,
+   "score": 95,
+   "status": "open",
+   "state": null,
+   "applied": true,
+   "is_staffing": false,
+   "location_text": "Hybrid: Boston, MA"
+  },
+  {
+   "id": 85,
+   "title": "Editor",
+   "company": "Pinecrest Media",
+   "description": "Brand voice and social.",
+   "hours_ago": 182.5,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Jersey City",
+     "state": "NJ",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "unknown",
+   "min_years": 5,
+   "salary": null,
+   "sources": [
+    "remotive"
+   ],
+   "verified": false,
+   "score": 35,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Jersey City, NJ"
+  },
+  {
+   "id": 86,
+   "title": "Marketing Specialist",
+   "company": "Umbrella Labs",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 48.2,
+   "confidence": "lower_bound",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "worldwide"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": 3,
+   "salary": null,
+   "sources": [
+    "greenhouse",
+    "linkedin"
+   ],
+   "verified": true,
+   "score": 70,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (Anywhere)"
+  },
+  {
+   "id": 87,
+   "title": "Junior Copywriter",
+   "company": "Initech LLC",
+   "description": "Brand voice and social.",
+   "hours_ago": 689.0,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Austin",
+     "state": "TX",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": {
+    "min": 70000,
+    "max": 85000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 70000,
+    "annual_max": 85000
+   },
+   "sources": [
+    "wwr"
+   ],
+   "verified": false,
+   "score": 55,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Austin, TX"
+  },
+  {
+   "id": 88,
+   "title": "Editor",
+   "company": "Initech LLC",
+   "description": "Brand voice and social.",
+   "hours_ago": 41.1,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Jersey City",
+     "state": "NJ",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "linkedin"
+   ],
+   "verified": false,
+   "score": 62,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Jersey City, NJ"
+  },
+  {
+   "id": 89,
+   "title": "Communications Manager",
+   "company": "Pinecrest Media",
+   "description": "Generic duties.",
+   "hours_ago": 435.1,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Jersey City",
+     "state": "NJ",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "lever"
+   ],
+   "verified": true,
+   "score": 70,
+   "status": "closed",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Jersey City, NJ"
+  },
+  {
+   "id": 90,
+   "title": "Detection Engineer",
+   "company": "Tidewater Health",
+   "description": "Brand voice and social.",
+   "hours_ago": 306.8,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "CA",
+     "remote_type": "remote",
+     "remote_scope": "country:CA"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": 3,
+   "salary": {
+    "min": 28,
+    "max": 38,
+    "period": "hour",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 58240,
+    "annual_max": 79040
+   },
+   "sources": [
+    "ashby"
+   ],
+   "verified": true,
+   "score": 55,
+   "status": "closed",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (CA)"
+  },
+  {
+   "id": 91,
+   "title": "Technical Writer",
+   "company": "Saltmarsh Studios",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 797.9,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Austin",
+     "state": "TX",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": 5,
+   "salary": {
+    "min": 95000,
+    "max": 110000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "predicted",
+    "annual_min": 95000,
+    "annual_max": 110000
+   },
+   "sources": [
+    "problogger"
+   ],
+   "verified": false,
+   "score": 55,
+   "status": "stale",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Austin, TX"
+  },
+  {
+   "id": 92,
+   "title": "Marketing Specialist",
+   "company": "Globex Corporation",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 605.5,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Austin",
+     "state": "TX",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "freelance",
+   "min_years": 3,
+   "salary": {
+    "min": 28,
+    "max": 38,
+    "period": "hour",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 58240,
+    "annual_max": 79040
+   },
+   "sources": [
+    "remotive"
+   ],
+   "verified": false,
+   "score": 35,
+   "status": "stale",
+   "state": "dismissed",
+   "applied": false,
+   "is_staffing": true,
+   "location_text": "Austin, TX"
+  },
+  {
+   "id": 93,
+   "title": "Content Writer",
+   "company": "Initech LLC",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 670.9,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "worldwide"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 3,
+   "salary": {
+    "min": 40000,
+    "max": 55000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "structured",
+    "annual_min": 40000,
+    "annual_max": 55000
+   },
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 95,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (Anywhere)"
+  },
+  {
+   "id": 94,
+   "title": "Communications Manager",
+   "company": "Bluefin Creative",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 867.5,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": 8,
+   "salary": null,
+   "sources": [
+    "linkedin"
+   ],
+   "verified": false,
+   "score": 55,
+   "status": "open",
+   "state": "dismissed",
+   "applied": false,
+   "is_staffing": true,
+   "location_text": "Remote"
+  },
+  {
+   "id": 95,
+   "title": "Marketing Specialist",
+   "company": "Northfield Analytics",
+   "description": "Brand voice and social.",
+   "hours_ago": 511.9,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "CA",
+     "remote_type": "remote",
+     "remote_scope": "country:CA"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": null,
+   "salary": {
+    "min": 60000,
+    "max": 75000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "predicted",
+    "annual_min": 60000,
+    "annual_max": 75000
+   },
+   "sources": [
+    "problogger"
+   ],
+   "verified": false,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (CA)"
+  },
+  {
+   "id": 96,
+   "title": "Communications Manager",
+   "company": "Acme Inc",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 30.5,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Boston",
+     "state": "MA",
+     "country": "US",
+     "remote_type": "hybrid",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": 1,
+   "salary": null,
+   "sources": [
+    "wwr"
+   ],
+   "verified": false,
+   "score": 85,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Hybrid: Boston, MA"
+  },
+  {
+   "id": 97,
+   "title": "Security Engineer",
+   "company": "Northfield Analytics",
+   "description": "Brand voice and social.",
+   "hours_ago": 221.8,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Seattle",
+     "state": "WA",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    },
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 3,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 70,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Seattle, WA; Remote (US)"
+  },
+  {
+   "id": 98,
+   "title": "Marketing Specialist",
+   "company": "Harbor Lane Brands",
+   "description": "Write campaigns and email.",
+   "hours_ago": 798.5,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "New York",
+     "state": "NY",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "unknown",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 95,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "New York, NY"
+  },
+  {
+   "id": 99,
+   "title": "Security Engineer",
+   "company": "Tidewater Health",
+   "description": "Write campaigns and email.",
+   "hours_ago": 776.4,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Jersey City",
+     "state": "NJ",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "part_time",
+   "min_years": 3,
+   "salary": {
+    "min": 70000,
+    "max": 85000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "predicted",
+    "annual_min": 70000,
+    "annual_max": 85000
+   },
+   "sources": [
+    "linkedin"
+   ],
+   "verified": false,
+   "score": 95,
+   "status": "stale",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Jersey City, NJ"
+  },
+  {
+   "id": 100,
+   "title": "Social Media Coordinator",
+   "company": "Tidewater Health",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 195.5,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 1,
+   "salary": {
+    "min": 70000,
+    "max": 85000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 70000,
+    "annual_max": 85000
+   },
+   "sources": [
+    "remotive"
+   ],
+   "verified": false,
+   "score": 70,
+   "status": "open",
+   "state": "seen",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote"
+  },
+  {
+   "id": 101,
+   "title": "Marketing Specialist",
+   "company": "Pinecrest Media",
+   "description": "Brand voice and social.",
+   "hours_ago": 838.1,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Seattle",
+     "state": "WA",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    },
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "part_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "greenhouse",
+    "linkedin"
+   ],
+   "verified": true,
+   "score": 20,
+   "status": "open",
+   "state": null,
+   "applied": true,
+   "is_staffing": false,
+   "location_text": "Seattle, WA; Remote (US)"
+  },
+  {
+   "id": 102,
+   "title": "Marketing Specialist",
+   "company": "Harbor Lane Brands",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 249.5,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Boston",
+     "state": "MA",
+     "country": "US",
+     "remote_type": "hybrid",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "unknown",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "lever"
+   ],
+   "verified": true,
+   "score": 55,
+   "status": "closed",
+   "state": "seen",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Hybrid: Boston, MA"
+  },
+  {
+   "id": 103,
+   "title": "Social Media Coordinator",
+   "company": "Pinecrest Media",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 807.4,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "New York",
+     "state": "NY",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 3,
+   "salary": {
+    "min": 35,
+    "max": 45,
+    "period": "hour",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 72800,
+    "annual_max": 93600
+   },
+   "sources": [
+    "wwr"
+   ],
+   "verified": false,
+   "score": 55,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "New York, NY"
+  },
+  {
+   "id": 104,
+   "title": "Security Engineer",
+   "company": "Umbrella Labs",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 544.5,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Seattle",
+     "state": "WA",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    },
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 1,
+   "salary": {
+    "min": 22,
+    "max": 45,
+    "period": "hour",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 45760,
+    "annual_max": 93600
+   },
+   "sources": [
+    "wwr"
+   ],
+   "verified": false,
+   "score": 95,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Seattle, WA; Remote (US)"
+  },
+  {
+   "id": 105,
+   "title": "Content Writer",
+   "company": "Northfield Analytics",
+   "description": "Generic duties.",
+   "hours_ago": 93.7,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "worldwide"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": 2,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 85,
+   "status": "open",
+   "state": "saved",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (Anywhere)"
+  },
+  {
+   "id": 106,
+   "title": "Junior Copywriter",
+   "company": "Globex Corporation",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 588.0,
+   "confidence": "lower_bound",
+   "locations": [
+    {
+     "city": "Seattle",
+     "state": "WA",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    },
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": 3,
+   "salary": null,
+   "sources": [
+    "greenhouse",
+    "linkedin"
+   ],
+   "verified": true,
+   "score": 70,
+   "status": "open",
+   "state": "dismissed",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Seattle, WA; Remote (US)"
+  },
+  {
+   "id": 107,
+   "title": "Content Marketing Manager",
+   "company": "Saltmarsh Studios",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 880.2,
+   "confidence": "lower_bound",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "worldwide"
+    }
+   ],
+   "employment_type": "freelance",
+   "min_years": null,
+   "salary": {
+    "min": 22,
+    "max": 38,
+    "period": "hour",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 45760,
+    "annual_max": 79040
+   },
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (Anywhere)"
+  },
+  {
+   "id": 108,
+   "title": "Junior Copywriter",
+   "company": "Globex Corporation",
+   "description": "Brand voice and social.",
+   "hours_ago": 422.6,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "worldwide"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "remotive"
+   ],
+   "verified": false,
+   "score": 35,
+   "status": "stale",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (Anywhere)"
+  },
+  {
+   "id": 109,
+   "title": "Editor",
+   "company": "Bluefin Creative",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 525.8,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Boston",
+     "state": "MA",
+     "country": "US",
+     "remote_type": "hybrid",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": 1,
+   "salary": null,
+   "sources": [
+    "remotive"
+   ],
+   "verified": false,
+   "score": 62,
+   "status": "closed",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Hybrid: Boston, MA"
+  },
+  {
+   "id": 110,
+   "title": "Detection Engineer",
+   "company": "Tidewater Health",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 245.7,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Austin",
+     "state": "TX",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 5,
+   "salary": null,
+   "sources": [
+    "adzuna"
+   ],
+   "verified": false,
+   "score": 95,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Austin, TX"
+  },
+  {
+   "id": 111,
+   "title": "Marketing Specialist",
+   "company": "Lumen Copy Co",
+   "description": "Generic duties.",
+   "hours_ago": 641.0,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 5,
+   "salary": {
+    "min": 22,
+    "max": 45,
+    "period": "hour",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 45760,
+    "annual_max": 93600
+   },
+   "sources": [
+    "greenhouse",
+    "linkedin"
+   ],
+   "verified": true,
+   "score": 62,
+   "status": "stale",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 112,
+   "title": "Editor",
+   "company": "Tidewater Health",
+   "description": "Brand voice and social.",
+   "hours_ago": 1064.4,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 1,
+   "salary": {
+    "min": 110000,
+    "max": 125000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "structured",
+    "annual_min": 110000,
+    "annual_max": 125000
+   },
+   "sources": [
+    "greenhouse",
+    "linkedin"
+   ],
+   "verified": true,
+   "score": 20,
+   "status": "open",
+   "state": "seen",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote"
+  },
+  {
+   "id": 113,
+   "title": "Detection Engineer",
+   "company": "Globex Corporation",
+   "description": "Brand voice and social.",
+   "hours_ago": 1040.6,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "worldwide"
+    }
+   ],
+   "employment_type": "freelance",
+   "min_years": 8,
+   "salary": null,
+   "sources": [
+    "adzuna"
+   ],
+   "verified": false,
+   "score": 20,
+   "status": "open",
+   "state": null,
+   "applied": true,
+   "is_staffing": false,
+   "location_text": "Remote (Anywhere)"
+  },
+  {
+   "id": 114,
+   "title": "Data Scientist",
+   "company": "Acme Inc",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 827.0,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "worldwide"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 8,
+   "salary": null,
+   "sources": [
+    "remotive"
+   ],
+   "verified": false,
+   "score": 70,
+   "status": "open",
+   "state": "seen",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (Anywhere)"
+  },
+  {
+   "id": 115,
+   "title": "Copywriter",
+   "company": "Globex Corporation",
+   "description": "Brand voice and social.",
+   "hours_ago": 998.4,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "unknown",
+   "min_years": 1,
+   "salary": null,
+   "sources": [
+    "greenhouse",
+    "linkedin"
+   ],
+   "verified": true,
+   "score": 50,
+   "status": "open",
+   "state": "dismissed",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 116,
+   "title": "Data Scientist",
+   "company": "Initech LLC",
+   "description": "Write campaigns and email.",
+   "hours_ago": 451.4,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Jersey City",
+     "state": "NJ",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 3,
+   "salary": null,
+   "sources": [
+    "greenhouse",
+    "linkedin"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Jersey City, NJ"
+  },
+  {
+   "id": 117,
+   "title": "Technical Writer",
+   "company": "Northfield Analytics",
+   "description": "Brand voice and social.",
+   "hours_ago": 985.6,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Seattle",
+     "state": "WA",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    },
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "lever"
+   ],
+   "verified": true,
+   "score": null,
+   "status": "closed",
+   "state": "dismissed",
+   "applied": false,
+   "is_staffing": true,
+   "location_text": "Seattle, WA; Remote (US)"
+  },
+  {
+   "id": 118,
+   "title": "Security Engineer",
+   "company": "Saltmarsh Studios",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 1065.9,
+   "confidence": "lower_bound",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": {
+    "min": 40000,
+    "max": 55000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 40000,
+    "annual_max": 55000
+   },
+   "sources": [
+    "greenhouse",
+    "linkedin"
+   ],
+   "verified": true,
+   "score": 70,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 119,
+   "title": "Copywriter",
+   "company": "Lumen Copy Co",
+   "description": "Brand voice and social.",
+   "hours_ago": 1021.3,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "part_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "remotive"
+   ],
+   "verified": false,
+   "score": 50,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote"
+  },
+  {
+   "id": 120,
+   "title": "Senior Copywriter",
+   "company": "Pinecrest Media",
+   "description": "Brand voice and social.",
+   "hours_ago": 176.4,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 8,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 55,
+   "status": "closed",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 121,
+   "title": "Technical Writer",
+   "company": "Initech LLC",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 129.0,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Austin",
+     "state": "TX",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": 3,
+   "salary": null,
+   "sources": [
+    "wwr"
+   ],
+   "verified": false,
+   "score": 55,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": true,
+   "location_text": "Austin, TX"
+  },
+  {
+   "id": 122,
+   "title": "Data Scientist",
+   "company": "Tidewater Health",
+   "description": "Brand voice and social.",
+   "hours_ago": 588.6,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "New York",
+     "state": "NY",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 5,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 50,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "New York, NY"
+  },
+  {
+   "id": 123,
+   "title": "Security Engineer",
+   "company": "Bluefin Creative",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 719.2,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Seattle",
+     "state": "WA",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    },
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "part_time",
+   "min_years": 3,
+   "salary": {
+    "min": 50000,
+    "max": 65000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 50000,
+    "annual_max": 65000
+   },
+   "sources": [
+    "adzuna"
+   ],
+   "verified": false,
+   "score": 55,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Seattle, WA; Remote (US)"
+  },
+  {
+   "id": 124,
+   "title": "Marketing Specialist",
+   "company": "Bluefin Creative",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 479.4,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 5,
+   "salary": null,
+   "sources": [
+    "linkedin"
+   ],
+   "verified": false,
+   "score": 70,
+   "status": "closed",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 125,
+   "title": "Content Marketing Manager",
+   "company": "Lumen Copy Co",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 487.6,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "New York",
+     "state": "NY",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "unknown",
+   "min_years": 5,
+   "salary": {
+    "min": 28,
+    "max": 38,
+    "period": "hour",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 58240,
+    "annual_max": 79040
+   },
+   "sources": [
+    "linkedin"
+   ],
+   "verified": false,
+   "score": 50,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "New York, NY"
+  },
+  {
+   "id": 126,
+   "title": "Junior Copywriter",
+   "company": "Initech LLC",
+   "description": "Write campaigns and email.",
+   "hours_ago": 1048.4,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Jersey City",
+     "state": "NJ",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 8,
+   "salary": {
+    "min": 95000,
+    "max": 110000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "parsed",
+    "annual_min": 95000,
+    "annual_max": 110000
+   },
+   "sources": [
+    "lever"
+   ],
+   "verified": true,
+   "score": 70,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Jersey City, NJ"
+  },
+  {
+   "id": 127,
+   "title": "Data Scientist",
+   "company": "Pinecrest Media",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 674.3,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "contract",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "lever"
+   ],
+   "verified": true,
+   "score": 95,
+   "status": "stale",
+   "state": "saved",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 128,
+   "title": "Junior Copywriter",
+   "company": "Northfield Analytics",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 666.5,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "New York",
+     "state": "NY",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "part_time",
+   "min_years": 2,
+   "salary": null,
+   "sources": [
+    "greenhouse",
+    "linkedin"
+   ],
+   "verified": true,
+   "score": 62,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "New York, NY"
+  },
+  {
+   "id": 129,
+   "title": "Junior Copywriter",
+   "company": "Saltmarsh Studios",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 571.6,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Austin",
+     "state": "TX",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "part_time",
+   "min_years": 5,
+   "salary": null,
+   "sources": [
+    "adzuna"
+   ],
+   "verified": false,
+   "score": null,
+   "status": "open",
+   "state": "dismissed",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Austin, TX"
+  },
+  {
+   "id": 130,
+   "title": "Communications Manager",
+   "company": "Harbor Lane Brands",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 952.1,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 8,
+   "salary": null,
+   "sources": [
+    "adzuna"
+   ],
+   "verified": false,
+   "score": null,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote"
+  },
+  {
+   "id": 131,
+   "title": "Data Scientist",
+   "company": "Acme Inc",
+   "description": "Write campaigns and email.",
+   "hours_ago": 76.7,
+   "confidence": "exact",
+   "locations": [
+    {
+     "city": "Jersey City",
+     "state": "NJ",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 3,
+   "salary": {
+    "min": 110000,
+    "max": 125000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "predicted",
+    "annual_min": 110000,
+    "annual_max": 125000
+   },
+   "sources": [
+    "ashby"
+   ],
+   "verified": true,
+   "score": 55,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": true,
+   "location_text": "Jersey City, NJ"
+  },
+  {
+   "id": 132,
+   "title": "Junior Copywriter",
+   "company": "Globex Corporation",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 965.0,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Boston",
+     "state": "MA",
+     "country": "US",
+     "remote_type": "hybrid",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "part_time",
+   "min_years": null,
+   "salary": {
+    "min": 95000,
+    "max": 110000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "structured",
+    "annual_min": 95000,
+    "annual_max": 110000
+   },
+   "sources": [
+    "linkedin"
+   ],
+   "verified": false,
+   "score": 95,
+   "status": "stale",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Hybrid: Boston, MA"
+  },
+  {
+   "id": 133,
+   "title": "Senior Copywriter",
+   "company": "Lumen Copy Co",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 215.0,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Jersey City",
+     "state": "NJ",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "remotive"
+   ],
+   "verified": false,
+   "score": 20,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Jersey City, NJ"
+  },
+  {
+   "id": 134,
+   "title": "Marketing Specialist",
+   "company": "Umbrella Labs",
+   "description": "Generic duties.",
+   "hours_ago": 641.2,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "New York",
+     "state": "NY",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "freelance",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "wwr"
+   ],
+   "verified": false,
+   "score": 85,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "New York, NY"
+  },
+  {
+   "id": 135,
+   "title": "Content Marketing Manager",
+   "company": "Umbrella Labs",
+   "description": "Write campaigns and email.",
+   "hours_ago": 130.3,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "unknown",
+   "min_years": 8,
+   "salary": null,
+   "sources": [
+    "linkedin"
+   ],
+   "verified": false,
+   "score": 55,
+   "status": "open",
+   "state": "seen",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (US)"
+  },
+  {
+   "id": 136,
+   "title": "Copywriter",
+   "company": "Pinecrest Media",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 935.4,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": "CA",
+     "remote_type": "remote",
+     "remote_scope": "country:CA"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 5,
+   "salary": null,
+   "sources": [
+    "greenhouse"
+   ],
+   "verified": true,
+   "score": 62,
+   "status": "open",
+   "state": "dismissed",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (CA)"
+  },
+  {
+   "id": 137,
+   "title": "Communications Manager",
+   "company": "Northfield Analytics",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 634.9,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Seattle",
+     "state": "WA",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    },
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "part_time",
+   "min_years": 8,
+   "salary": null,
+   "sources": [
+    "linkedin"
+   ],
+   "verified": false,
+   "score": 70,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Seattle, WA; Remote (US)"
+  },
+  {
+   "id": 138,
+   "title": "Senior Copywriter",
+   "company": "Acme Inc",
+   "description": "Editorial calendar ownership.",
+   "hours_ago": 128.9,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Boston",
+     "state": "MA",
+     "country": "US",
+     "remote_type": "hybrid",
+     "remote_scope": "unknown"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": 5,
+   "salary": {
+    "min": 95000,
+    "max": 110000,
+    "period": "year",
+    "currency": "USD",
+    "origin": "predicted",
+    "annual_min": 95000,
+    "annual_max": 110000
+   },
+   "sources": [
+    "linkedin"
+   ],
+   "verified": false,
+   "score": 95,
+   "status": "open",
+   "state": null,
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Hybrid: Boston, MA"
+  },
+  {
+   "id": 139,
+   "title": "Marketing Intern",
+   "company": "Bluefin Creative",
+   "description": "Write campaigns and email.",
+   "hours_ago": 404.4,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": null,
+     "state": null,
+     "country": null,
+     "remote_type": "remote",
+     "remote_scope": "worldwide"
+    }
+   ],
+   "employment_type": "full_time",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "adzuna"
+   ],
+   "verified": false,
+   "score": 20,
+   "status": "open",
+   "state": "seen",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Remote (Anywhere)"
+  },
+  {
+   "id": 140,
+   "title": "Marketing Specialist",
+   "company": "Umbrella Labs",
+   "description": "Python and SIEM detection.",
+   "hours_ago": 504.5,
+   "confidence": "approx",
+   "locations": [
+    {
+     "city": "Seattle",
+     "state": "WA",
+     "country": "US",
+     "remote_type": "onsite",
+     "remote_scope": "unknown"
+    },
+    {
+     "city": null,
+     "state": null,
+     "country": "US",
+     "remote_type": "remote",
+     "remote_scope": "us"
+    }
+   ],
+   "employment_type": "freelance",
+   "min_years": null,
+   "salary": null,
+   "sources": [
+    "adzuna"
+   ],
+   "verified": false,
+   "score": 95,
+   "status": "stale",
+   "state": "seen",
+   "applied": false,
+   "is_staffing": false,
+   "location_text": "Seattle, WA; Remote (US)"
+  }
+ ]
+}

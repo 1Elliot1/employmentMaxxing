@@ -1,0 +1,218 @@
+"""Recognize ATS boards and jobs from URLs (FR-301 detection step 1, FR-303 discovery, FR-407 rule 1).
+
+Pure functions: no network. `AtsJobRef.key` matches `Posting.ats_ref` for postings fetched from
+that ATS, so a link found anywhere ties back to the employer's own posting.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Any
+from urllib.parse import parse_qs, urlsplit
+
+_GREENHOUSE_HOSTS = {
+    "boards.greenhouse.io",
+    "job-boards.greenhouse.io",
+    "boards.eu.greenhouse.io",
+    "job-boards.eu.greenhouse.io",
+}
+_LEVER_HOSTS = {"jobs.lever.co": "global", "jobs.eu.lever.co": "eu"}
+_LEVER_API = {"api.lever.co": "global", "api.eu.lever.co": "eu"}
+_SR_HOSTS = {"jobs.smartrecruiters.com", "careers.smartrecruiters.com"}
+_WORKABLE_RESERVED = {"www", "apply", "help", "resources", "jobs", "api", "careers"}
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
+_LOCALE = re.compile(r"^[a-z]{2}-[A-Z]{2}$")
+_WORKDAY_HOST = re.compile(r"^(?P<tenant>[a-z0-9-]+)\.(?P<wd>wd\d+)\.myworkdayjobs\.com$")
+_WORKDAY_SITE_HOST = re.compile(r"^(?P<wd>wd\d+)\.myworkdaysite\.com$")
+_SLUG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+
+# Seen on careers pages, but not supported yet (shown as "detected but unsupported").
+UNSUPPORTED: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("icims", re.compile(r"(^|\.)icims\.com$")),
+    ("jobvite", re.compile(r"(^|\.)jobvite\.com$")),
+    ("bamboohr", re.compile(r"(^|\.)bamboohr\.com$")),
+    ("recruitee", re.compile(r"(^|\.)recruitee\.com$")),
+    ("teamtailor", re.compile(r"(^|\.)teamtailor\.com$")),
+    ("rippling", re.compile(r"^ats\.rippling\.com$")),
+    ("paylocity", re.compile(r"(^|\.)paylocity\.com$")),
+    ("ukg", re.compile(r"(^|\.)(ultipro\.com|ukg\.net)$")),
+)
+
+
+@dataclass(frozen=True)
+class AtsJobRef:
+    """An ATS job identified by a URL. `slug` is None when only the job id is known (gh_jid)."""
+
+    ats: str
+    slug: str | None
+    job_id: str
+
+    @property
+    def key(self) -> str:
+        """The value stored in `Posting.ats_ref`."""
+        return f"{self.ats}:{self.job_id}"
+
+
+@dataclass(frozen=True)
+class AtsBoard:
+    """A company's board on a supported ATS."""
+
+    ats: str
+    slug: str
+    board_url: str
+    meta: dict[str, Any] = field(default_factory=dict)
+
+
+def _split(url: str | None) -> tuple[str, list[str], dict[str, list[str]]] | None:
+    if not url:
+        return None
+    try:
+        parts = urlsplit(url.strip())
+    except ValueError:
+        return None
+    if parts.scheme not in ("http", "https", ""):
+        return None
+    host = (parts.hostname or "").lower()
+    if not host:
+        return None
+    return host, [s for s in parts.path.split("/") if s], parse_qs(parts.query)
+
+
+def _ok(slug: str | None) -> bool:
+    return bool(slug and _SLUG.match(slug))
+
+
+def _workday(host: str, segments: list[str]) -> tuple[str, str, str, list[str]] | None:
+    """(tenant, wd_host, site, rest-of-path) for either Workday URL form."""
+    match = _WORKDAY_HOST.match(host)
+    if match:
+        tenant, wd = match.group("tenant"), match.group("wd")
+        rest = list(segments)
+        if rest[:2] == ["wday", "cxs"] and len(rest) >= 4:
+            return tenant, wd, rest[3], rest[4:]
+        if rest and _LOCALE.match(rest[0]):
+            rest = rest[1:]
+        if not rest:
+            return None
+        return tenant, wd, rest[0], rest[1:]
+    match = _WORKDAY_SITE_HOST.match(host)
+    if match:
+        rest = list(segments)
+        if rest and _LOCALE.match(rest[0]):
+            rest = rest[1:]
+        if len(rest) >= 3 and rest[0] == "recruiting":
+            return rest[1], match.group("wd"), rest[2], rest[3:]
+    return None
+
+
+def parse_ats_board_url(url: str | None) -> AtsBoard | None:
+    """The board a careers/ATS URL points at, for any supported ATS."""
+    split = _split(url)
+    if split is None:
+        return None
+    host, seg, query = split
+    if host in _GREENHOUSE_HOSTS:
+        token = query.get("for", [None])[0] if seg[:1] == ["embed"] else (seg[0] if seg else None)
+        if _ok(token):
+            return AtsBoard("greenhouse", str(token), f"https://boards.greenhouse.io/{token}")
+    if host == "boards-api.greenhouse.io" and len(seg) >= 3 and seg[:2] == ["v1", "boards"] and _ok(seg[2]):
+        return AtsBoard("greenhouse", seg[2], f"https://boards.greenhouse.io/{seg[2]}")
+    if host in _LEVER_HOSTS and seg and _ok(seg[0]):
+        region = _LEVER_HOSTS[host]
+        return AtsBoard(
+            "lever", seg[0], f"https://{host}/{seg[0]}", {"region": region} if region == "eu" else {}
+        )
+    if host in _LEVER_API and len(seg) >= 3 and seg[:2] == ["v0", "postings"] and _ok(seg[2]):
+        region = _LEVER_API[host]
+        web = "jobs.eu.lever.co" if region == "eu" else "jobs.lever.co"
+        return AtsBoard(
+            "lever", seg[2], f"https://{web}/{seg[2]}", {"region": region} if region == "eu" else {}
+        )
+    if host == "jobs.ashbyhq.com" and seg and _ok(seg[0]):
+        return AtsBoard("ashby", seg[0], f"https://jobs.ashbyhq.com/{seg[0]}")
+    if (
+        host == "api.ashbyhq.com"
+        and len(seg) >= 3
+        and seg[:2] == ["posting-api", "job-board"]
+        and _ok(seg[2])
+    ):
+        return AtsBoard("ashby", seg[2], f"https://jobs.ashbyhq.com/{seg[2]}")
+    if host in _SR_HOSTS and seg and _ok(seg[0]):
+        return AtsBoard("smartrecruiters", seg[0], f"https://jobs.smartrecruiters.com/{seg[0]}")
+    if host == "api.smartrecruiters.com" and len(seg) >= 3 and seg[:2] == ["v1", "companies"] and _ok(seg[2]):
+        return AtsBoard("smartrecruiters", seg[2], f"https://jobs.smartrecruiters.com/{seg[2]}")
+    if host == "apply.workable.com":
+        slug = (
+            seg[4]
+            if seg[:4] == ["api", "v1", "widget", "accounts"] and len(seg) > 4
+            else (seg[0] if seg else None)
+        )
+        if _ok(slug) and slug not in ("api", "j"):
+            return AtsBoard("workable", str(slug), f"https://apply.workable.com/{slug}/")
+    if host == "www.workable.com" and len(seg) >= 3 and seg[:2] == ["api", "accounts"] and _ok(seg[2]):
+        return AtsBoard("workable", seg[2], f"https://apply.workable.com/{seg[2]}/")
+    if host.endswith(".workable.com") and host.count(".") == 2:
+        slug = host.split(".")[0]
+        if slug not in _WORKABLE_RESERVED:
+            return AtsBoard("workable", slug, f"https://apply.workable.com/{slug}/")
+    workday = _workday(host, seg)
+    if workday is not None:
+        tenant, wd, site, _ = workday
+        meta = {"tenant": tenant, "wd_host": wd, "site": site}
+        return AtsBoard(
+            "workday", f"{tenant}/{site}", f"https://{tenant}.{wd}.myworkdayjobs.com/{site}", meta
+        )
+    return None
+
+
+def parse_ats_job_url(url: str | None) -> AtsJobRef | None:
+    """A specific ATS job behind a URL (Greenhouse also via any `?gh_jid=`)."""
+    split = _split(url)
+    if split is None:
+        return None
+    host, seg, query = split
+    if host in _GREENHOUSE_HOSTS:
+        if seg[:1] == ["embed"]:
+            slug, token = query.get("for", [None])[0], query.get("token", [""])[0]
+            if token.isdigit():
+                return AtsJobRef("greenhouse", slug, token)
+        elif len(seg) >= 3 and seg[1] == "jobs" and seg[2].isdigit():
+            return AtsJobRef("greenhouse", seg[0], seg[2])
+    gh_jid = query.get("gh_jid", [""])[0]
+    if gh_jid.isdigit():
+        return AtsJobRef("greenhouse", None, gh_jid)
+    if host in _LEVER_HOSTS and len(seg) >= 2 and _UUID.match(seg[1]):
+        return AtsJobRef("lever", seg[0], seg[1].lower())
+    if host == "jobs.ashbyhq.com" and len(seg) >= 2 and _UUID.match(seg[1]):
+        return AtsJobRef("ashby", seg[0], seg[1].lower())
+    if host in _SR_HOSTS and len(seg) >= 2:
+        job_id = seg[1].split("-", 1)[0]
+        if job_id.isdigit():
+            return AtsJobRef("smartrecruiters", seg[0], job_id)
+    if host == "apply.workable.com" and len(seg) >= 2 and seg[0] == "j":
+        return AtsJobRef("workable", None, seg[1])
+    if host == "apply.workable.com" and len(seg) >= 3 and seg[1] == "j":
+        return AtsJobRef("workable", seg[0], seg[2])
+    if host.endswith(".workable.com") and len(seg) >= 2 and seg[0] == "j":
+        slug = host.split(".")[0]
+        if slug not in _WORKABLE_RESERVED:
+            return AtsJobRef("workable", slug, seg[1])
+    workday = _workday(host, seg)
+    if workday is not None:
+        tenant, _, site, rest = workday
+        if rest and rest[0] == "job":
+            return AtsJobRef("workday", f"{tenant}/{site}", f"{tenant}:/" + "/".join(rest))
+    return None
+
+
+def unsupported_ats(url: str | None) -> str | None:
+    """The name of a known-but-unsupported ATS hosting this URL, if any."""
+    split = _split(url)
+    if split is None:
+        return None
+    host = split[0]
+    for name, pattern in UNSUPPORTED:
+        if pattern.search(host):
+            return name
+    return None

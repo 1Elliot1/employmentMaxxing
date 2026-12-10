@@ -1,0 +1,374 @@
+/* Tracker and Insights styles (FR-907, FR-1001..1004). The CSP forbids inline styles, so the
+   bar widths in Insights are SVG attributes and everything else lives here. */
+
+.nav-count {
+  display: inline-block;
+  min-width: 1.25rem;
+  margin-left: 0.25rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.page-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+button.small,
+.button-link.small {
+  padding: 0.2rem 0.55rem;
+  font-size: 0.85rem;
+}
+
+.notice--ok {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.notice--due {
+  margin-bottom: 1rem;
+}
+
+.inline-form {
+  display: inline-block;
+  margin: 0 0 0 0.35rem;
+}
+
+.pre-line {
+  white-space: pre-line;
+}
+
+/* Filters */
+.filter-grid,
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.5rem 1.25rem;
+}
+
+.tracker-filters {
+  margin-bottom: 1rem;
+}
+
+/* Layout: the drawer sits beside the board on wide screens and only takes room when open. */
+.tracker-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.drawer:empty {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  .tracker-layout:has(.drawer:not(:empty)) {
+    grid-template-columns: minmax(0, 1fr) 26rem;
+  }
+
+  .drawer {
+    position: sticky;
+    top: 0.5rem;
+    max-height: calc(100vh - 1rem);
+    overflow-y: auto;
+  }
+}
+
+.drawer {
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.drawer__tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 0.5rem;
+}
+
+/* Needs attention */
+.attention {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--focus);
+  border-radius: var(--radius);
+}
+
+.attention h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+}
+
+.attention__summary {
+  margin: 0 0 0.25rem;
+}
+
+.attention__list {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.attention__list li {
+  padding: 0.2rem 0;
+}
+
+.ghost-suggestion {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.ghost-suggestion p {
+  margin: 0 0 0.35rem;
+}
+
+/* Kanban */
+.board {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+
+.board-col {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.board-col__title {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.board-sub {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.count {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.board-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  border: 2px dashed transparent;
+  border-radius: var(--radius);
+}
+
+.board-list.is-drop-target {
+  border-color: var(--accent);
+  background: var(--skip-bg);
+}
+
+.app-card {
+  padding: 0.5rem 0.6rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: grab;
+}
+
+.app-card.is-dragging {
+  opacity: 0.5;
+}
+
+.app-card--posting-closed {
+  border-style: dashed;
+}
+
+.app-card__title {
+  margin: 0;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.app-card__company,
+.app-card__meta {
+  margin: 0.15rem 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.app-card .chips {
+  margin: 0.25rem 0;
+}
+
+.move-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+}
+
+.move-form label {
+  margin: 0;
+}
+
+.move-form select {
+  max-width: 9rem;
+  font-size: 0.85rem;
+}
+
+/* Table */
+.tracker-table {
+  width: 100%;
+}
+
+.tracker-table th a,
+.tracker-table td {
+  overflow-wrap: anywhere;
+}
+
+.tracker-table .move-form {
+  margin-top: 0;
+}
+
+/* Application detail */
+.application-detail h1,
+.application-detail h2 {
+  margin-bottom: 0.2rem;
+}
+
+.app-detail__company {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+}
+
+.application-form fieldset {
+  margin-top: 1rem;
+}
+
+.application-form textarea {
+  width: 100%;
+}
+
+.history {
+  padding-left: 1.25rem;
+}
+
+.history li {
+  margin: 0.2rem 0;
+}
+
+.snapshot summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.danger-zone {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+/* Import */
+.mapping select {
+  max-width: 18rem;
+}
+
+.import-summary {
+  padding-left: 1.25rem;
+}
+
+/* Insights */
+.insight-total {
+  font-size: 1.05rem;
+}
+
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 1.5rem;
+}
+
+.insight {
+  margin-top: 1.5rem;
+}
+
+.rates td,
+.rates th {
+  vertical-align: middle;
+}
+
+.rate--low,
+.rate--low th {
+  color: var(--muted);
+}
+
+.rate--low .bar__fill {
+  fill: var(--muted);
+  opacity: 0.5;
+}
+
+.low-n {
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+.bar {
+  vertical-align: middle;
+  margin-right: 0.4rem;
+}
+
+.bar__track {
+  fill: var(--skip-bg);
+}
+
+.bar__fill {
+  fill: var(--accent);
+}
+
+.week-chart {
+  width: 100%;
+  max-width: 36rem;
+  height: auto;
+}
+
+.week-chart__bar {
+  fill: var(--accent);
+}
+
+.week-chart__count,
+.week-chart__label {
+  fill: var(--text);
+  font-size: 10px;
+}
+
+.week-chart__label {
+  fill: var(--muted);
+}

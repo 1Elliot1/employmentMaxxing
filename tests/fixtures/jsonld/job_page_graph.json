@@ -1,0 +1,15 @@
+{
+  "_meta": {
+    "source": "jsonld",
+    "case": "job_page_graph",
+    "synthetic": true,
+    "derived_from": null,
+    "why": "job page with JobPosting inside @graph, expired validThrough"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body_format": "html",
+  "body": "<html><head><script type=\"application/ld+json\">\n<!--\n{\"@context\": \"https://schema.org\", \"@graph\": [{\"@type\": \"WebPage\", \"name\": \"UX Writer\"}, {\"@type\": \"JobPosting\", \"title\": \"UX Writer\", \"datePosted\": \"2026-11-20T09:00:00-05:00\", \"validThrough\": \"2026-11-30\", \"hiringOrganization\": \"Initech\", \"jobLocationType\": \"TELECOMMUTE\", \"applicantLocationRequirements\": {\"@type\": \"Country\", \"name\": \"USA\"}, \"employmentType\": [\"PART_TIME\", \"CONTRACTOR\"], \"baseSalary\": {\"currency\": \"USD\", \"value\": 45, \"unitText\": \"HOUR\"}, \"description\": \"Write product copy.\"}]}\n-->\n</script><script type=\"application/ld+json\">{not valid json</script></head><body>UX Writer</body></html>"
+}

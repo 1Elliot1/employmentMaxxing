@@ -1,0 +1,36 @@
+{# Import step 2: which column holds which field (FR-908). #}
+<div id="import-step" class="import-step">
+  <h2 id="mapping-heading" tabindex="-1" data-focus-on-swap>Match the columns in {{ filename }}</h2>
+  <p>{{ parsed.rows|length }} row{{ '' if parsed.rows|length == 1 else 's' }} found. We guessed where we could. Choose “Not in this file” for anything your spreadsheet doesn't have; at least one of job title, company or link is needed.</p>
+  {% if error %}
+  <div class="notice notice--problem" role="alert" tabindex="-1"><p>{{ error }}</p></div>
+  {% endif %}
+  <form method="post" action="/tracker/import/confirm" hx-post="/tracker/import/confirm" hx-target="#import-step" hx-swap="outerHTML" hx-indicator="#import-saving">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="filename" value="{{ filename }}">
+    <table class="mapping">
+      <caption class="visually-hidden">Column for each field</caption>
+      <thead><tr><th scope="col">Field</th><th scope="col">Column in your file</th><th scope="col">First row says</th></tr></thead>
+      <tbody>
+        {% for spec in fields %}
+        {% set chosen = mapping.get(spec.key) %}
+        <tr>
+          <th scope="row"><label for="map-{{ spec.key }}">{{ spec.label }}</label></th>
+          <td>
+            <select id="map-{{ spec.key }}" name="map_{{ spec.key }}">
+              <option value="">Not in this file</option>
+              {% for header in parsed.headers %}<option value="{{ loop.index0 }}"{% if chosen == loop.index0 %} selected{% endif %}>{{ header or ('Column ' ~ loop.index) }}</option>{% endfor %}
+            </select>
+          </td>
+          <td class="muted">{% if chosen is not none and parsed.rows and chosen < parsed.rows[0]|length %}{{ parsed.rows[0][chosen]|truncate(60) }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="row-actions">
+      <button type="submit">Import {{ parsed.rows|length }} row{{ '' if parsed.rows|length == 1 else 's' }}</button>
+      <a href="/tracker/import">Choose a different file</a>
+    </p>
+  </form>
+  <p id="import-saving" class="htmx-indicator" role="status">Importing…</p>
+</div>

@@ -1,0 +1,20 @@
+{
+  "_meta": {
+    "source": "greenhouse",
+    "case": "empty_board",
+    "synthetic": true,
+    "derived_from": null,
+    "why": "a board with no open jobs"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body_format": "json",
+  "body": {
+    "jobs": [],
+    "meta": {
+      "total": 0
+    }
+  }
+}

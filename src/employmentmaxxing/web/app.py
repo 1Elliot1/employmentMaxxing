@@ -1,0 +1,207 @@
+"""The FastAPI application factory."""
+
+from __future__ import annotations
+
+import traceback
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from employmentmaxxing import APP_NAME, __version__
+from employmentmaxxing.clock import local_timezone
+from employmentmaxxing.config import DEFAULT_HOST, DEFAULT_PORT, is_loopback_host
+from employmentmaxxing.ingest.http import HttpClient
+from employmentmaxxing.ingest.refresh_manager import RefreshManager
+from employmentmaxxing.ingest.ssrf import Resolver, default_resolver
+from employmentmaxxing.logging import get_logger, redactor
+from employmentmaxxing.normalize.text import SanitizedHtml, sanitize_html
+from employmentmaxxing.runtime import AppContext
+from employmentmaxxing.scoring.engine import bucket
+from employmentmaxxing.scoring.weights import load_weights
+from employmentmaxxing.tracker.service import TrackerConfig
+from employmentmaxxing.tracker.statuses import method_label, status_label
+from employmentmaxxing.tracker.views import due_count
+from employmentmaxxing.web import timefmt
+from employmentmaxxing.web.routes import (
+    api,
+    api_tracker,
+    companies,
+    health,
+    profiles,
+    search,
+    setup,
+    sources,
+    tracker,
+    tracker_io,
+)
+from employmentmaxxing.web.security import SECURITY_HEADERS, SecurityMiddleware, allowed_host_headers
+
+WEB_DIR = Path(__file__).resolve().parent
+TEMPLATES_DIR = WEB_DIR / "templates"
+STATIC_DIR = WEB_DIR / "static"
+
+log = get_logger(__name__)
+
+
+@dataclass(frozen=True)
+class ServerInfo:
+    """How the server was started. `exposed` means reachable from other computers (NFR-SEC-1)."""
+
+    host: str
+    port: int
+
+    @property
+    def exposed(self) -> bool:
+        """True when bound to a non-loopback address."""
+        return not is_loopback_host(self.host)
+
+
+def _build_templates(ctx: AppContext, server: ServerInfo) -> Jinja2Templates:
+    tz = ctx.settings.tzinfo() or local_timezone(ctx.clock)
+
+    def page_context(request: Request) -> dict[str, Any]:
+        values: dict[str, Any] = {
+            "app_name": APP_NAME,
+            "version": __version__,
+            "exposed": server.exposed,
+            "theme": ctx.settings.theme,
+            "csrf_token": getattr(request.state, "csrf_token", ""),
+        }
+        if request.method == "GET" and not request.headers.get("HX-Request"):
+            values["scoring_error"] = load_weights(ctx.paths).error  # banner (SCORING.md §4 rule 8)
+            try:  # follow-ups due: the nav badge and the Search page widget (FR-904)
+                with ctx.session_factory() as session:
+                    values["tracker_due"] = due_count(
+                        session, ctx.clock.now(), TrackerConfig.from_context(ctx)
+                    )
+            except SQLAlchemyError:  # an error page must still render if the database is the problem
+                values["tracker_due"] = 0
+        manager = getattr(request.app.state, "refresh_manager", None)
+        if manager is not None and request.method == "GET" and not request.headers.get("HX-Request"):
+            values.update(sources.refresh_context(ctx, manager.snapshot()))  # the header widget
+        return values
+
+    def time_tag(when: datetime | None) -> Markup:
+        """<time> with relative text and the absolute local time on hover."""
+        if when is None:
+            return Markup("<span>never</span>")
+        return Markup('<time datetime="{iso}" title="{abs}">{rel}</time>').format(
+            iso=when.isoformat(),
+            abs=timefmt.absolute(when, tz),
+            rel=timefmt.relative(when, ctx.clock.now()),
+        )
+
+    def sanitized(value: object) -> Markup:
+        """Render third-party HTML: already-sanitized values pass, anything else is sanitized now."""
+        if isinstance(value, SanitizedHtml):
+            return Markup(str(value))  # noqa: S704 - produced by sanitize_html
+        return Markup(str(sanitize_html(str(value or ""))))  # noqa: S704 - sanitized on this line
+
+    templates = Jinja2Templates(directory=TEMPLATES_DIR, context_processors=[page_context])
+    templates.env.globals["time_tag"] = time_tag
+    templates.env.globals["score_bucket"] = bucket
+
+    def day(value: date | datetime | None) -> str:
+        """'Dec 17, 2026' (datetimes in the user's zone); '' for None."""
+        if value is None:
+            return ""
+        if isinstance(value, datetime):
+            value = value.astimezone(tz).date()
+        return f"{value:%b} {value.day}, {value.year}"
+
+    templates.env.filters["sanitized"] = sanitized
+    templates.env.filters["day"] = day
+    templates.env.globals["status_label"] = status_label
+    templates.env.globals["method_label"] = method_label
+    return templates
+
+
+def _install_error_handlers(app: FastAPI, templates: Jinja2Templates, server: ServerInfo) -> None:
+    async def http_error(request: Request, exc: Exception) -> Response:
+        if not isinstance(exc, StarletteHTTPException):  # pragma: no cover - registered for this type only
+            return await server_error(request, exc)
+        if request.url.path.startswith("/api/"):
+            return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=exc.headers)
+        message = "That page doesn't exist." if exc.status_code == 404 else str(exc.detail)
+        return templates.TemplateResponse(
+            request,
+            "pages/error.html",
+            {"status_code": exc.status_code, "message": message, "details": None},
+            status_code=exc.status_code,
+        )
+
+    async def server_error(request: Request, exc: Exception) -> Response:
+        # This runs outside the security middleware, so it sets the security headers itself.
+        log.exception("unhandled error", extra={"path": request.url.path})
+        details = None
+        if not server.exposed:  # never show tracebacks to other computers
+            details = redactor().redact("".join(traceback.format_exception(exc)))
+        if request.url.path.startswith("/api/"):
+            response: Response = JSONResponse({"detail": "Internal error"}, status_code=500)
+        else:
+            response = templates.TemplateResponse(
+                request,
+                "pages/error.html",
+                {
+                    "status_code": 500,
+                    "message": "Something went wrong. Your data is safe; try again, or check the details.",
+                    "details": details,
+                },
+                status_code=500,
+            )
+        response.headers.update(SECURITY_HEADERS)
+        return response
+
+    app.add_exception_handler(StarletteHTTPException, http_error)
+    app.add_exception_handler(Exception, server_error)
+
+
+def create_app(
+    ctx: AppContext,
+    *,
+    host: str = DEFAULT_HOST,
+    port: int = DEFAULT_PORT,
+    scheduler: bool = True,
+    http_factory: Callable[[], HttpClient] | None = None,
+    resolver: Resolver = default_resolver,
+) -> FastAPI:
+    """Build the app for a server bound to `host:port` (the Host allowlist depends on both).
+
+    `scheduler=False` keeps background refreshes off (E2E tests)."""
+    server = ServerInfo(host=host, port=port)
+    app = FastAPI(title=APP_NAME, version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
+    templates = _build_templates(ctx, server)
+    app.state.ctx = ctx
+    app.state.server = server
+    app.state.templates = templates
+    app.state.scheduler_enabled = scheduler
+    app.state.http_factory = http_factory or (lambda: HttpClient(user_agent=ctx.user_agent, clock=ctx.clock))
+    app.state.resolver = resolver
+    app.state.refresh_manager = RefreshManager(ctx, app.state.http_factory, resolver)
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    app.include_router(health.router)
+    app.include_router(search.router)
+    app.include_router(api.router)
+    app.include_router(companies.router)
+    app.include_router(sources.router)
+    app.include_router(setup.router)
+    app.include_router(profiles.router)
+    app.include_router(tracker_io.router)  # before tracker: /tracker/import must win over /tracker/{id}
+    app.include_router(tracker.router)
+    app.include_router(api_tracker.router)
+    _install_error_handlers(app, templates, server)
+    app.add_middleware(
+        SecurityMiddleware,
+        allowed_hosts=allowed_host_headers(port, host, ctx.settings.extra_allowed_hosts),
+    )
+    return app

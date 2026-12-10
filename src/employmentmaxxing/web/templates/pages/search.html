@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Search · {{ app_name }}{% endblock %}
+{% block content %}
+<h1 class="visually-hidden">Search jobs</h1>
+{% if request.query_params.get("welcome") %}
+<p class="notice" role="status">You're set up. Press "Refresh now" at the top to fetch jobs from your sources (it takes a minute or two), or load sample data to look around first.</p>
+{% endif %}
+{% if tracker_due %}
+<p class="notice notice--due" role="status"><strong>{{ tracker_due }} follow-up{{ '' if tracker_due == 1 else 's' }} due</strong> today or overdue. <a href="/tracker">Open the tracker</a></p>
+{% endif %}
+<div class="search-layout">
+  <form id="filters" class="filters" method="get" action="/search"
+        hx-get="/search" hx-target="#results" hx-push-url="true"
+        hx-trigger="change, submit, keyup changed delay:400ms from:#q" hx-indicator="#results-loading">
+    <div class="query-bar">
+      <label for="q">Search jobs</label>
+      <div class="query-row">
+        <input id="q" name="q" type="search" value="{{ filters.q }}" autocomplete="off"
+               placeholder='copywriter OR "content writer" -senior' aria-describedby="q-help">
+        <button type="submit">Search</button>
+      </div>
+      <p id="q-help" class="help">Tips: <code>OR</code>, <code>"exact phrase"</code>, <code>-exclude</code>, <code>title:</code>, <code>company:</code>, <code>desc:</code>, <code>copywrit*</code></p>
+      <label for="sort">Sort by</label>
+      <select id="sort" name="sort">
+        {% for value, label in sort_labels.items() %}<option value="{{ value }}"{% if filters.sort == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <details class="filter-panel" open>
+      <summary>Filters</summary>
+
+      <fieldset>
+        <legend>When</legend>
+        <label for="posted_within">Posted within</label>
+        <select id="posted_within" name="posted_within">
+          {% for value in posted_choices %}<option value="{{ value }}"{% if filters.posted_within == value %} selected{% endif %}>{{ posted_labels[value] }}</option>{% endfor %}
+        </select>
+        <label for="posted_from">From (date)</label>
+        <input id="posted_from" name="posted_from" type="date" value="{{ filters.posted_from or '' }}">
+        <label for="posted_to">To (date)</label>
+        <input id="posted_to" name="posted_to" type="date" value="{{ filters.posted_to or '' }}">
+        <label for="include_estimated_dates">Include estimated dates</label>
+        <select id="include_estimated_dates" name="include_estimated_dates">
+          <option value="true"{% if filters.include_estimated_dates %} selected{% endif %}>Yes</option>
+          <option value="false"{% if not filters.include_estimated_dates %} selected{% endif %}>No, exact dates only</option>
+        </select>
+      </fieldset>
+
+      <fieldset>
+        <legend>What</legend>
+        <label for="profile">Role profile</label>
+        <select id="profile" name="profile">
+          <option value="">Any (no profile)</option>
+          {% for p in profiles.profiles %}<option value="{{ p.id }}"{% if filters.profile == p.id %} selected{% endif %}>{{ p.name }}</option>{% endfor %}
+        </select>
+        <label for="title_include">Title includes (comma-separated)</label>
+        <input id="title_include" name="title_include" type="text" value="{{ filters.title_include|join(', ') }}">
+        <label for="title_exclude">Title excludes (comma-separated)</label>
+        <input id="title_exclude" name="title_exclude" type="text" value="{{ filters.title_exclude|join(', ') }}">
+        <fieldset class="checks">
+          <legend>Seniority</legend>
+          {% for value in seniorities %}<label><input type="checkbox" name="seniority" value="{{ value }}"{% if value in filters.seniority %} checked{% endif %}> {{ value|replace('_plus', '+')|replace('_', ' ')|capitalize }}</label>{% endfor %}
+        </fieldset>
+        <label for="max_years_required">Max years of experience required</label>
+        <input id="max_years_required" name="max_years_required" type="number" min="0" max="60" value="{{ filters.max_years_required if filters.max_years_required is not none else '' }}">
+        <fieldset class="checks">
+          <legend>Employment type</legend>
+          {% for value in employment_types %}<label><input type="checkbox" name="employment_type" value="{{ value }}"{% if value in filters.employment_type %} checked{% endif %}> {{ value|replace('_', ' ')|capitalize }}</label>{% endfor %}
+        </fieldset>
+      </fieldset>
+
+      <fieldset>
+        <legend>Where</legend>
+        <fieldset class="checks">
+          <legend>Work mode</legend>
+          {% for value, label in [("remote", "Remote"), ("hybrid", "Hybrid"), ("onsite", "On-site")] %}<label><input type="checkbox" name="remote" value="{{ value }}"{% if value in filters.remote %} checked{% endif %}> {{ label }}</label>{% endfor %}
+        </fieldset>
+        <label for="remote_scope">Remote for</label>
+        <select id="remote_scope" name="remote_scope">
+          {% for value, label in [("any", "Anyone"), ("us", "US-based people"), ("worldwide", "Anywhere in the world")] %}<option value="{{ value }}"{% if filters.remote_scope == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <label for="location">Locations (separate with ;)</label>
+        <input id="location" name="location" type="text" list="metro-list" value="{{ filters.location|join('; ') }}">
+        <datalist id="metro-list">{% for m in metros %}<option value="{{ m }}"></option>{% endfor %}</datalist>
+      </fieldset>
+
+      <fieldset>
+        <legend>Pay and companies</legend>
+        <label for="salary_min">Minimum yearly pay (USD)</label>
+        <input id="salary_min" name="salary_min" type="number" min="0" step="1000" value="{{ filters.salary_min if filters.salary_min is not none else '' }}">
+        <label for="include_unknown_salary">Jobs without a listed salary</label>
+        <select id="include_unknown_salary" name="include_unknown_salary">
+          <option value="true"{% if filters.include_unknown_salary %} selected{% endif %}>Include them</option>
+          <option value="false"{% if not filters.include_unknown_salary %} selected{% endif %}>Hide them</option>
+        </select>
+        <label for="company_include">Only these companies (comma-separated)</label>
+        <input id="company_include" name="company_include" type="text" value="{{ filters.company_include|join(', ') }}">
+        <label for="company_exclude">Never these companies (comma-separated)</label>
+        <input id="company_exclude" name="company_exclude" type="text" value="{{ filters.company_exclude|join(', ') }}">
+        <label class="check"><input type="checkbox" name="hide_staffing" value="true"{% if filters.hide_staffing %} checked{% endif %}> Hide staffing agencies</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Trust</legend>
+        <label class="check"><input type="checkbox" name="verified_only" value="true"{% if filters.verified_only %} checked{% endif %}> Only jobs confirmed on the company's own site</label>
+        <label for="min_score">Minimum Real Job Score (0-100)</label>
+        <input id="min_score" name="min_score" type="number" min="0" max="100" value="{{ filters.min_score or '' }}">
+        {% if sources %}
+        <fieldset class="checks">
+          <legend>Sources</legend>
+          {% for src in sources %}<label><input type="checkbox" name="sources" value="{{ src.id }}"{% if src.id in filters.sources %} checked{% endif %}> {{ src.name }}</label>{% endfor %}
+        </fieldset>
+        {% endif %}
+      </fieldset>
+
+      <fieldset>
+        <legend>Show</legend>
+        <fieldset class="checks">
+          <legend>Job status</legend>
+          <input type="hidden" name="status" value="">
+          {% for value, label in [("open", "Open"), ("stale", "Possibly stale"), ("closed", "Closed")] %}<label><input type="checkbox" name="status" value="{{ value }}"{% if value in filters.status %} checked{% endif %}> {{ label }}</label>{% endfor %}
+        </fieldset>
+        <fieldset class="checks">
+          <legend>Hide jobs I've</legend>
+          <input type="hidden" name="hide" value="">
+          {% for value, label in [("dismissed", "Dismissed"), ("applied", "Applied to"), ("saved", "Saved"), ("seen", "Already seen")] %}<label><input type="checkbox" name="hide" value="{{ value }}"{% if value in filters.hide %} checked{% endif %}> {{ label }}</label>{% endfor %}
+        </fieldset>
+      </fieldset>
+      <p><a href="/search">Clear all filters</a></p>
+    </details>
+  </form>
+
+  <div class="results-area">
+    <p id="results-loading" class="htmx-indicator" role="status">Loading…</p>
+    <section id="results" aria-live="polite" aria-label="Search results">
+      {% include "partials/results.html" %}
+    </section>
+  </div>
+</div>
+{% endblock %}

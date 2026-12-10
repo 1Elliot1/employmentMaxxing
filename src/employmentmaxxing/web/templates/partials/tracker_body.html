@@ -1,0 +1,26 @@
+{# The part of the tracker that changes: strip, view switch, board or table. Refreshes itself when
+   the drawer saves (HX-Trigger: tracker-changed). #}
+<div id="tracker-body" class="tracker-body" hx-get="{{ filters.url() }}" hx-trigger="tracker-changed from:body" hx-swap="outerHTML">
+  {% include "partials/tracker_strip.html" %}
+  <nav class="tabs" aria-label="Tracker views">
+    <ul>
+      <li><a href="{{ filters.url(view='kanban') }}"{% if filters.view == 'kanban' %} aria-current="page"{% endif %}>Board</a></li>
+      <li><a href="{{ filters.url(view='table') }}"{% if filters.view == 'table' %} aria-current="page"{% endif %}>Table</a></li>
+    </ul>
+  </nav>
+  {% if total == 0 %}
+  <div class="empty-state">
+    <h2>No applications yet</h2>
+    <p>Press <strong>Save</strong> or <strong>Mark applied</strong> on a job in <a href="/search">Search</a>, or <a href="/tracker/new">add an application by hand</a>. Already tracking jobs in a spreadsheet? <a href="/tracker/import">Import it</a>.</p>
+  </div>
+  {% elif shown == 0 %}
+  <div class="empty-state">
+    <h2>Nothing matches these filters</h2>
+    <p><a href="{{ '/tracker?view=table' if filters.view == 'table' else '/tracker' }}">Clear the filters</a> to see all {{ total }} applications.</p>
+  </div>
+  {% elif filters.view == 'table' %}
+  {% include "partials/tracker_table.html" %}
+  {% else %}
+  {% include "partials/tracker_board.html" %}
+  {% endif %}
+</div>

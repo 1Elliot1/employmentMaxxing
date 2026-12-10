@@ -1,0 +1,33 @@
+# Metro aliases for location matching (SPEC FR-403). Users may add their own.
+# A job location matches a metro if its city (case-insensitive) is in the list
+# and its state matches, when a state is given.
+metros:
+  "New York, NY":
+    state: [NY, NJ]
+    cities: [New York, NYC, Manhattan, Brooklyn, Queens, Bronx, Staten Island, Long Island City, Jersey City, Hoboken, Newark]
+  "Philadelphia, PA":
+    state: [PA, NJ]
+    cities: [Philadelphia, Philly, Camden, Cherry Hill, King of Prussia, Conshohocken]
+  "Washington, DC":
+    state: [DC, VA, MD]
+    cities: [Washington, Arlington, Alexandria, Reston, Herndon, McLean, Tysons, Bethesda, Silver Spring, Rockville]
+  "Boston, MA":
+    state: [MA]
+    cities: [Boston, Cambridge, Somerville, Waltham, Burlington, Woburn, Quincy]
+  "Chicago, IL":
+    state: [IL]
+    cities: [Chicago, Evanston, Oak Brook]
+  "San Francisco Bay Area, CA":
+    state: [CA]
+    cities: [San Francisco, Oakland, San Jose, Palo Alto, Mountain View, Sunnyvale, Menlo Park, Redwood City, Berkeley]
+  "Los Angeles, CA":
+    state: [CA]
+    cities: [Los Angeles, Santa Monica, Culver City, Pasadena, Burbank, Glendale, Irvine]
+  "Seattle, WA":
+    state: [WA]
+    cities: [Seattle, Bellevue, Redmond, Kirkland]
+  "Austin, TX":
+    state: [TX]
+    cities: [Austin, Round Rock]
+  "Remote (US)":
+    remote_scope: us

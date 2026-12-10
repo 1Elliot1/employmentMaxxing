@@ -1,0 +1,127 @@
+"""Writing settings and secrets from the UI (FR-101, FR-104).
+
+- `config.toml`: each key's line is replaced in place, so the file's comments survive. The new
+  text is validated before it's written; a bad value raises ConfigError and changes nothing.
+- `.env`: only known secret names, one `NAME='value'` line each. Values are never logged or shown
+  back in the UI; the redactor learns new values at once so they can't leak into logs later.
+- `apply_to_context` refreshes the running app's settings, secrets and User-Agent.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import json
+import re
+import stat
+import tomllib
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any
+
+from employmentmaxxing.config import (
+    DEFAULT_CONFIG_TOML,
+    SECRET_KEYS,
+    Paths,
+    Settings,
+    contact_email,
+    load_secrets,
+    parse_settings,
+    user_agent,
+)
+from employmentmaxxing.db.models import Setting
+from employmentmaxxing.errors import ConfigError
+from employmentmaxxing.logging import redactor
+from employmentmaxxing.runtime import AppContext
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
+
+SETUP_DONE_KEY = "setup_complete"
+
+_SAFE_SECRET = re.compile(r"^[\x21-\x7e]{1,200}$")  # printable ASCII, no spaces or line breaks
+
+
+def toml_value(value: Any) -> str:
+    """A Python value as TOML (strings, whole numbers, booleans and lists of strings)."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)  # JSON string escapes are valid TOML
+    if isinstance(value, list | tuple) and all(isinstance(v, str) for v in value):
+        return "[" + ", ".join(json.dumps(v, ensure_ascii=False) for v in value) + "]"
+    raise ConfigError(f"can't store {type(value).__name__} in config.toml")
+
+
+def save_settings(paths: Paths, updates: Mapping[str, Any]) -> Settings:
+    """Set top-level config.toml keys, keeping everything else. Returns the validated settings."""
+    text = (
+        paths.config_path.read_text(encoding="utf-8") if paths.config_path.exists() else DEFAULT_CONFIG_TOML
+    )
+    for key, value in updates.items():
+        if not re.fullmatch(r"[a-z_]+", key):
+            raise ConfigError(f"unknown setting {key!r}")
+        line = f"{key} = {toml_value(value)}"
+        pattern = re.compile(rf"(?m)^{re.escape(key)}\s*=.*$")
+        table = re.search(r"(?m)^\[", text)
+        head = text[: table.start()] if table else text
+        found = pattern.search(head)
+        if found:
+            head = head[: found.start()] + line + head[found.end() :]
+        else:
+            head = head.rstrip("\n") + f"\n{line}\n" + ("\n" if table else "")
+        text = head + (text[table.start() :] if table else "")
+    try:
+        settings = parse_settings(tomllib.loads(text))
+    except tomllib.TOMLDecodeError as exc:  # pragma: no cover - toml_value only writes valid TOML
+        raise ConfigError(f"the new settings aren't valid TOML: {exc}") from exc
+    paths.config_path.write_text(text, encoding="utf-8")
+    return settings
+
+
+def save_secrets(paths: Paths, updates: Mapping[str, str | None]) -> dict[str, str]:
+    """Set (or, with None/""), remove secrets in `.env`. Returns the secrets now stored."""
+    unknown = sorted(set(updates) - set(SECRET_KEYS))
+    if unknown:
+        raise ConfigError(f"unknown secret name(s): {', '.join(unknown)}")
+    for name, value in updates.items():
+        if value and not _SAFE_SECRET.match(value):
+            raise ConfigError(f"{name} contains spaces or characters a key never has; paste it again")
+    existing = (
+        paths.secrets_path.read_text(encoding="utf-8").splitlines() if paths.secrets_path.exists() else []
+    )
+    kept = [line for line in existing if line.split("=", 1)[0].strip() not in updates]
+    added = [f"{name}='{value}'" for name, value in updates.items() if value]
+    paths.secrets_path.write_text("\n".join([*kept, *added]) + "\n", encoding="utf-8")
+    with contextlib.suppress(OSError):  # owner only on POSIX; some filesystems can't
+        paths.secrets_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
+    redactor().add(value for value in updates.values() if value)
+    return load_secrets(paths)
+
+
+def apply_to_context(
+    ctx: AppContext, settings: Settings | None = None, secrets: dict[str, str] | None = None
+) -> None:
+    """Make new settings/secrets take effect without a restart."""
+    if settings is not None:
+        ctx.settings = settings
+        ctx.contact_email = contact_email(settings)
+        ctx.user_agent = user_agent(ctx.contact_email)
+    if secrets is not None:
+        ctx.secrets.clear()
+        ctx.secrets.update(secrets)
+
+
+def setup_done(session: Session) -> bool:
+    """True once the setup wizard has been saved."""
+    row = session.get(Setting, SETUP_DONE_KEY)
+    return bool(row is not None and row.value)
+
+
+def mark_setup_done(session: Session) -> None:
+    """Remember that the wizard was saved (caller commits)."""
+    row = session.get(Setting, SETUP_DONE_KEY)
+    if row is None:
+        session.add(Setting(key=SETUP_DONE_KEY, value=True))
+    else:
+        row.value = True

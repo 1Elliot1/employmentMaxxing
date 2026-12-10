@@ -1,0 +1,83 @@
+{# One application: fields, status history and the snapshot (FR-902, FR-903, FR-906).
+   Used as the tracker drawer (HTMX) and inside pages/application.html. #}
+{% set heading = 'h1' if on_page else 'h2' %}
+<section id="application-detail" class="application-detail" aria-labelledby="app-title">
+  {% if not on_page %}
+  <p class="drawer__tools">
+    <a href="/tracker/{{ app.id }}">Open as a page</a>
+    <button type="button" class="secondary small" data-close-drawer>Close<span class="visually-hidden"> application details</span></button>
+  </p>
+  {% endif %}
+  <{{ heading }} id="app-title" tabindex="-1" data-focus-on-swap>{{ snap.title or "Untitled job" }}</{{ heading }}>
+  <p class="app-detail__company">{% if snap.company %}{{ snap.company }}{% endif %}{% if snap.location %} · {{ snap.location }}{% endif %}</p>
+  <ul class="chips" aria-label="About this application">
+    <li class="badge badge--info">{{ status_label(app.status) }}</li>
+    {% if posting_closed %}<li class="badge badge--warn">Posting closed</li>{% endif %}
+    {% if app.applied_at %}<li class="chip">Applied {{ app.applied_at|day }}</li>{% endif %}
+    {% if app.next_action_due %}<li class="chip">{{ app.next_action or 'Next step' }}: due {{ app.next_action_due|day }}</li>{% endif %}
+  </ul>
+  <p class="row-actions">
+    {% if snap.url %}<a class="button-link" href="{{ snap.url }}" target="_blank" rel="noopener noreferrer">Open listing<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+    {% if job %}<a class="button-link" href="/jobs/{{ job.id }}">See this job in {{ app_name }}</a>{% endif %}
+  </p>
+  {% if posting_closed %}<p class="notice">The posting has closed since you tracked it. Your copy of it is kept below, and the status stays as you set it.</p>{% endif %}
+
+  {% if saved %}<p class="notice notice--ok" role="status">{{ saved }}</p>{% endif %}
+  {% if error %}
+  <div class="notice notice--problem" role="alert" tabindex="-1" data-focus-on-swap>
+    <p><strong>That wasn't saved:</strong> {{ error }}</p>
+  </div>
+  {% endif %}
+
+  {% if app.next_action_due %}
+  <form class="inline-form" method="post" action="/tracker/{{ app.id }}/done" hx-post="/tracker/{{ app.id }}/done" hx-target="#application-detail" hx-swap="outerHTML">
+    <button type="submit" class="secondary small">Mark “{{ app.next_action or 'next step' }}” done</button>
+  </form>
+  {% endif %}
+
+  <form class="application-form" method="post" action="/tracker/{{ app.id }}" hx-post="/tracker/{{ app.id }}" hx-target="#application-detail" hx-swap="outerHTML">
+    {% with f=form, with_description=False %}{% include "partials/application_fields.html" %}{% endwith %}
+    <button type="submit">Save changes</button>
+  </form>
+
+  {% if notes_html %}
+  <section aria-labelledby="notes-heading" class="app-notes">
+    <h3 id="notes-heading">Notes</h3>
+    <div class="description">{{ notes_html|sanitized }}</div>
+  </section>
+  {% endif %}
+
+  <section aria-labelledby="history-heading">
+    <h3 id="history-heading">History</h3>
+    <ol class="history">
+      {% for e in events %}
+      <li>{{ time_tag(e.at) }}: {% if e.from_status %}{{ status_label(e.from_status) }} → {{ status_label(e.to_status) }}{% else %}Added as {{ status_label(e.to_status) }}{% endif %}{% if e.note %} <span class="muted">({{ e.note }})</span>{% endif %}</li>
+      {% else %}
+      <li>No changes recorded.</li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <section aria-labelledby="snapshot-heading">
+    <h3 id="snapshot-heading">The job as you saw it</h3>
+    <dl class="facts">
+      {% if snap.salary %}<dt>Posted pay</dt><dd>{{ snap.salary }}</dd>{% endif %}
+      {% if snap.score_at_apply is not none %}<dt>Real Job Score then</dt><dd>{{ snap.score_at_apply }} · {{ score_bucket(snap.score_at_apply).label }}</dd>{% endif %}
+      {% if snap.best_posted_at_at_apply %}<dt>Posted</dt><dd>{{ snap.best_posted_at_at_apply[:10] }}</dd>{% endif %}
+      {% if snap.discovery_source %}<dt>Found on</dt><dd>{{ source_name(snap.discovery_source) }}</dd>{% endif %}
+      <dt>Added</dt><dd>{{ app.created_at|day }}</dd>
+    </dl>
+    {% if snap.description_html or snap.description_text %}
+    <details class="snapshot">
+      <summary>Job description (copy kept {{ (app.applied_at or app.created_at)|day }})</summary>
+      <div class="description">{% if snap.description_html %}{{ snap.description_html|sanitized }}{% else %}<p class="pre-line">{{ snap.description_text }}</p>{% endif %}</div>
+    </details>
+    {% else %}
+    <p class="muted">No description was saved for this one.</p>
+    {% endif %}
+  </section>
+
+  <form class="danger-zone" method="post" action="/tracker/{{ app.id }}/delete" hx-post="/tracker/{{ app.id }}/delete" hx-confirm="Delete this application and its history? This can't be undone.">
+    <button type="submit" class="secondary">Delete application</button>
+  </form>
+</section>

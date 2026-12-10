@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }} at {{ job.company_name }} · {{ app_name }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="/search">← Back to search</a></p>
+<article class="job-detail" aria-labelledby="job-title">
+  <header>
+    <h1 id="job-title">{{ job.title }}</h1>
+    <p class="lede">{{ job.company_name }}{% if job.location_text %} · {{ job.location_text }}{% endif %}</p>
+    <ul class="chips" aria-label="About this job">
+      <li><time class="posted posted--{{ posted.confidence }}" datetime="{{ posted.iso }}" title="{{ posted.absolute }}"><span aria-hidden="true">{{ posted.mark }}</span> Posted {{ posted.relative }}</time></li>
+      {% if salary %}<li class="chip chip--pay">{{ salary }}{% if job.salary_origin == 'predicted' %} (est.){% endif %}</li>{% endif %}
+      {% if job.employment_type != 'unknown' %}<li class="chip">{{ job.employment_type|replace('_', ' ')|capitalize }}</li>{% endif %}
+      {% if job.seniority %}<li class="chip">{{ job.seniority|replace('_plus', '+')|replace('_', ' ')|capitalize }} level</li>{% endif %}
+      {% if job.verified %}<li class="badge badge--ok">✓ On company site</li>{% endif %}
+      {% if job.status != 'open' %}<li class="badge badge--warn">{{ 'Closed' if job.status == 'closed' else 'Possibly stale' }}</li>{% endif %}
+      {% if job.repost_count %}<li class="badge badge--warn">Reposted ×{{ job.repost_count }}</li>{% endif %}
+      {% if job.is_staffing %}<li class="badge badge--warn">Staffing agency</li>{% endif %}
+    </ul>
+    <p class="posted-explainer">{{ posted.tooltip }}.</p>
+    {% if refresh_note %}
+    <p class="notice">The posted date was refreshed. {{ refresh_note }}.</p>
+    {% endif %}
+  </header>
+
+  <div class="detail-actions">
+    {% if detail.apply_url %}<a class="button-link button-link--primary" href="{{ detail.apply_url }}" target="_blank" rel="noopener noreferrer">Apply on company site<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+    {% with job_id=job.id, state=detail.state, reason=detail.dismissed_reason, open_url=None, where="page" %}{% include "partials/job_actions.html" %}{% endwith %}
+  </div>
+  <p class="muted">EmploymentMaxxing never applies or fills in forms for you.</p>
+
+  <div class="detail-grid">
+    <section aria-labelledby="desc-heading" class="description">
+      <h2 id="desc-heading">Description</h2>
+      {% if job.description_html %}{{ job.description_html|sanitized }}{% else %}<p>No description was provided by the source.</p>{% endif %}
+    </section>
+
+    <aside class="detail-side">
+      <section aria-labelledby="score-heading">
+        <h2 id="score-heading">Real Job Score</h2>
+        {% if job.score is not none %}{% set band = score_bucket(job.score) %}
+        <p class="score score--{{ band.key }}"><span aria-hidden="true" class="score-mark"></span>Score {{ job.score }} · {{ band.label }}</p>
+        <p class="help">{{ band.meaning }} The score starts at 50; each line below adds or takes away points.</p>
+        <ul class="breakdown">{% for line in job.score_breakdown %}<li><strong>{{ '%+g'|format(line.points) }}</strong> {{ line.label }}{% if line.evidence %}<br><span class="muted">{{ line.evidence }}</span>{% endif %}</li>{% endfor %}</ul>
+        {% if job.disclosure == "not_current_vacancy" %}<p class="notice">This posting says it is not for a current vacancy, so its score is capped.</p>{% endif %}
+        {% else %}
+        <p>Not scored yet.</p>
+        {% endif %}
+      </section>
+
+      <section aria-labelledby="company-heading">
+        <h2 id="company-heading">Company</h2>
+        <p><strong>{{ job.company_name }}</strong></p>
+        {% if detail.company %}
+        <dl class="facts">
+          {% if detail.company.ats_type %}<dt>Hiring system</dt><dd>{{ source_info(detail.company.ats_type).name }}</dd>{% endif %}
+          {% if board_url %}<dt>Job board</dt><dd><a href="{{ board_url }}" target="_blank" rel="noopener noreferrer">View all jobs</a></dd>{% endif %}
+          <dt>Watched</dt><dd>{{ "Yes" if detail.company.watched else "No" }}</dd>
+          <dt>Open jobs here</dt><dd>{{ detail.company_open_jobs }}</dd>
+        </dl>
+        {% endif %}
+      </section>
+    </aside>
+  </div>
+
+  <section aria-labelledby="postings-heading">
+    <h2 id="postings-heading">Where it's posted</h2>
+    <table>
+      <thead><tr><th scope="col">Source</th><th scope="col">Claims posted</th><th scope="col">First seen</th><th scope="col">Last seen</th></tr></thead>
+      <tbody>
+        {% for posting in detail.postings %}
+        <tr>
+          <th scope="row"><a href="{{ posting.url }}" target="_blank" rel="noopener noreferrer">{{ source_info(posting.source).name }}</a>{% if posting.closed_at %} (closed){% endif %}</th>
+          <td>{% if posting.posted_claim_at %}{{ time_tag(posting.posted_claim_at) }}{% else %}No date given{% endif %}</td>
+          <td>{{ time_tag(posting.first_seen_at) }}</td>
+          <td>{{ time_tag(posting.last_seen_at) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="timeline-heading">
+    <h2 id="timeline-heading">Timeline</h2>
+    <ol class="timeline">
+      {% for event in detail.events %}<li>{{ time_tag(event.at) }}: {{ {"created": "First seen", "reposted": "Reposted", "date_refreshed": "A board refreshed the posted date", "closed": "Closed", "reopened": "Reopened", "verified": "Confirmed on the company's site", "contradicted": "Not found on the company's site", "score_changed": "Score changed"}.get(event.kind, event.kind) }}</li>{% endfor %}
+    </ol>
+  </section>
+</article>
+{% endblock %}

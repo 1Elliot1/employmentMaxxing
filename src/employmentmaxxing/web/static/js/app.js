@@ -1,0 +1,185 @@
+// EmploymentMaxxing front-end behaviour.
+// The Content-Security-Policy forbids inline scripts and on*= attributes, so everything is wired
+// here with event listeners and data-* attributes.
+(function () {
+  "use strict";
+
+  function showError(message) {
+    var box = document.getElementById("flash");
+    if (!box) {
+      return;
+    }
+    box.textContent = message;
+    box.hidden = false;
+  }
+
+  function clearError() {
+    var box = document.getElementById("flash");
+    if (box) {
+      box.hidden = true;
+      box.textContent = "";
+    }
+  }
+
+  // Move keyboard/screen-reader focus to the new results after a search updates them.
+  document.addEventListener("htmx:afterSwap", function (event) {
+    var target = event.detail.target;
+    if (target && target.id === "results") {
+      var heading = target.querySelector("[data-focus-on-swap]");
+      if (heading && document.activeElement && document.activeElement.id !== "q") {
+        heading.focus({ preventScroll: true });
+      }
+    }
+  });
+
+  // Show/hide for key fields (FR-104): <button data-toggle-secret="input-id" aria-pressed="false">.
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest ? event.target.closest("[data-toggle-secret]") : null;
+    if (!button) {
+      return;
+    }
+    var input = document.getElementById(button.getAttribute("data-toggle-secret"));
+    if (!input) {
+      return;
+    }
+    var showing = input.type === "text";
+    input.type = showing ? "password" : "text";
+    button.setAttribute("aria-pressed", showing ? "false" : "true");
+    button.firstChild.textContent = showing ? "Show" : "Hide";
+  });
+
+  // After a form comes back with errors, move focus to the error summary.
+  document.addEventListener("htmx:afterSwap", function (event) {
+    var summary = event.detail.target && event.detail.target.querySelector
+      ? event.detail.target.querySelector(".notice--problem[data-focus-on-swap]")
+      : null;
+    if (summary) {
+      summary.focus();
+    }
+  });
+
+  // ---- Tracker (FR-907) ------------------------------------------------------------------
+  // Kanban drag and drop uses the browser's own drag events. Dropping a card on another list
+  // posts the new status; the server sends back the whole board. The "Move to" menu on every
+  // card does the same without a mouse.
+  var dragged = null;
+
+  function kanbanList(node) {
+    return node && node.closest ? node.closest("[data-kanban-column]") : null;
+  }
+
+  function clearDropTargets() {
+    document.querySelectorAll(".is-drop-target").forEach(function (el) {
+      el.classList.remove("is-drop-target");
+    });
+  }
+
+  document.addEventListener("dragstart", function (event) {
+    var card = event.target.closest ? event.target.closest("[data-application-id]") : null;
+    if (!card) {
+      return;
+    }
+    dragged = card;
+    card.classList.add("is-dragging");
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", card.getAttribute("data-application-id"));
+  });
+
+  document.addEventListener("dragend", function () {
+    if (dragged) {
+      dragged.classList.remove("is-dragging");
+    }
+    dragged = null;
+    clearDropTargets();
+  });
+
+  document.addEventListener("dragover", function (event) {
+    var list = kanbanList(event.target);
+    if (!list || !dragged) {
+      return;
+    }
+    event.preventDefault(); // allows the drop
+    event.dataTransfer.dropEffect = "move";
+    if (!list.classList.contains("is-drop-target")) {
+      clearDropTargets();
+      list.classList.add("is-drop-target");
+    }
+  });
+
+  document.addEventListener("drop", function (event) {
+    var list = kanbanList(event.target);
+    if (!list || !dragged) {
+      return;
+    }
+    event.preventDefault();
+    var card = dragged;
+    clearDropTargets();
+    if (kanbanList(card) === list || !window.htmx) {
+      return;
+    }
+    var id = card.getAttribute("data-application-id");
+    window.htmx.ajax("POST", "/tracker/" + id + "/status", {
+      source: card,
+      target: "#tracker-body",
+      swap: "outerHTML",
+      values: { status: list.getAttribute("data-kanban-column") }
+    });
+  });
+
+  // When a swap removed the focused control (the board was redrawn, a form came back), put focus
+  // somewhere sensible: the moved card's menu, an error summary, or the new content's heading.
+  document.addEventListener("htmx:afterSettle", function () {
+    if (document.activeElement && document.activeElement !== document.body) {
+      return;
+    }
+    var next =
+      document.querySelector("#tracker-body [data-focus-after-swap]") ||
+      document.querySelector(".notice--problem[data-focus-on-swap]") ||
+      document.querySelector("#application-detail [data-focus-on-swap], #import-step [data-focus-on-swap]");
+    if (next) {
+      next.focus();
+    }
+  });
+
+  // The application drawer: focus its heading when it opens; Close empties it and returns focus.
+  var drawerOpener = null;
+  document.addEventListener("htmx:beforeRequest", function (event) {
+    var target = event.detail.target;
+    if (target && target.id === "drawer") {
+      drawerOpener = event.detail.elt;
+    }
+  });
+  document.addEventListener("htmx:afterSwap", function (event) {
+    var target = event.detail.target;
+    if (target && target.id === "drawer") {
+      var heading = target.querySelector("[data-focus-on-swap]");
+      if (heading) {
+        heading.focus();
+      }
+    }
+  });
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest ? event.target.closest("[data-close-drawer]") : null;
+    if (!button) {
+      return;
+    }
+    var drawer = document.getElementById("drawer");
+    if (drawer) {
+      drawer.innerHTML = "";
+    }
+    if (drawerOpener && document.body.contains(drawerOpener)) {
+      drawerOpener.focus();
+    }
+  });
+
+  document.addEventListener("htmx:beforeRequest", clearError);
+
+  document.addEventListener("htmx:responseError", function (event) {
+    var status = event.detail.xhr ? event.detail.xhr.status : "?";
+    showError("Something went wrong (error " + status + "). Please try again.");
+  });
+
+  document.addEventListener("htmx:sendError", function () {
+    showError("EmploymentMaxxing isn't responding. Is its window still open?");
+  });
+})();

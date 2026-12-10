@@ -1,0 +1,15 @@
+{# The Sources page body. Polls every 2 s while a refresh runs (the server answers 286 when it ends);
+   when idle it wakes up on the "refresh-started" event (e.g. from the header's Refresh now button). #}
+<div id="sources-list" hx-get="/sources/list" hx-swap="outerHTML" hx-trigger="{{ 'every 2s' if state.running else 'refresh-started from:body' }}">
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  {% if state.running %}<p role="status" class="muted">A refresh is running. This page updates by itself.</p>{% endif %}
+  {% if state.error %}<p class="notice" role="alert">{{ state.error }}</p>{% endif %}
+  {% for label, cards in groups %}
+  <section class="source-group" aria-labelledby="group-{{ loop.index }}">
+    <h2 id="group-{{ loop.index }}">{{ label }}</h2>
+    <div class="source-cards">
+      {% for card in cards %}{% include "partials/source_card.html" %}{% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>

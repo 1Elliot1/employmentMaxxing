@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Role profiles · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>Role profiles</h1>
+<p class="lede">A role profile describes jobs you want: title words, places, remote preference and more. Search can filter by a profile, and job APIs and feeds are searched with your profiles' terms.</p>
+<p class="detail-actions">
+  <a class="button-link button-link--primary" href="/profiles/new">New profile</a>
+  <a class="button-link" href="/profiles/yaml">Edit as YAML</a>
+</p>
+{% if loaded.error %}
+<div class="notice notice--problem" role="alert">
+  <p><strong>Your profiles file has a problem, so no profiles are in use:</strong> {{ loaded.error }}</p>
+  <p><a href="/profiles/yaml">Open it in the YAML editor to fix it.</a></p>
+</div>
+{% elif not loaded.is_user_file %}
+<p class="notice">These are the built-in starter profiles. Pick yours in <a href="/setup">Setup</a>, or edit one here: your first change saves your own copy.</p>
+{% endif %}
+{% if loaded.profiles %}
+<div class="profile-list">
+  {% for p in loaded.profiles %}
+  <section class="profile-row" aria-labelledby="profile-{{ p.id }}">
+    <h2 id="profile-{{ p.id }}">{{ p.name }} {% if p.enabled %}<span class="badge badge--ok">On</span>{% else %}<span class="badge badge--skip">Off</span>{% endif %}</h2>
+    <p class="muted">Titles: {{ p.title_any[:6]|join(", ") or "any" }}{% if p.title_any|length > 6 %} and {{ p.title_any|length - 6 }} more{% endif %}</p>
+    <p class="muted">Where: {{ p.locations|join("; ") or "anywhere" }} · Remote: {{ p.remote|replace("_", " ") }}{% if p.seniority_exclude %} · Not: {% for s in p.seniority_exclude %}{{ seniority_labels.get(s, s) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</p>
+    <div class="row-actions">
+      <a class="button-link" href="/profiles/{{ p.id }}">Edit<span class="visually-hidden"> {{ p.name }}</span></a>
+      <form method="post" action="/profiles/{{ p.id }}/toggle" hx-post="/profiles/{{ p.id }}/toggle"><button type="submit" class="secondary">{{ "Turn off" if p.enabled else "Turn on" }}<span class="visually-hidden"> {{ p.name }}</span></button></form>
+      <form method="post" action="/profiles/{{ p.id }}/delete" hx-post="/profiles/{{ p.id }}/delete" hx-confirm="Delete the profile &quot;{{ p.name }}&quot;?"><button type="submit" class="secondary">Delete<span class="visually-hidden"> {{ p.name }}</span></button></form>
+      <a href="/search?profile={{ p.id }}">See matching jobs<span class="visually-hidden"> for {{ p.name }}</span></a>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% elif not loaded.error %}
+<div class="empty-state"><h2>No profiles yet</h2><p>Create one with "New profile", or pick starters in <a href="/setup">Setup</a>.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "source": "greenhouse",
+    "case": "not_found_404",
+    "synthetic": true,
+    "derived_from": null,
+    "why": "unknown board token returns 404"
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body_format": "json",
+  "body": {
+    "status": 404,
+    "error": "Not Found"
+  }
+}

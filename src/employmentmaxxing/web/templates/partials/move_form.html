@@ -1,0 +1,8 @@
+{# The keyboard/menu alternative to dragging (NFR-A11Y-1): pick a status, then press Move. #}
+<form class="move-form" method="post" action="/tracker/{{ app.id }}/status" hx-post="/tracker/{{ app.id }}/status" hx-target="#tracker-body" hx-swap="outerHTML">
+  <label for="move-{{ app.id }}">Move to<span class="visually-hidden"> (for {{ app.title }})</span></label>
+  <select id="move-{{ app.id }}" name="status"{% if moved == app.id %} data-focus-after-swap{% endif %}>
+    {% for s in statuses %}<option value="{{ s }}"{% if s == app.status %} selected{% endif %}>{{ status_label(s) }}</option>{% endfor %}
+  </select>
+  <button type="submit" class="secondary small">Move<span class="visually-hidden"> {{ app.title }}</span></button>
+</form>

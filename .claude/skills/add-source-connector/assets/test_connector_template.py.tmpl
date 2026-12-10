@@ -1,0 +1,43 @@
+"""Contract tests for the ${display_name} connector (no network; recorded fixtures).
+
+Acceptance IDs: docs/ACCEPTANCE.md §3.2. Keep the AT IDs in the test names.
+Fixtures: tests/fixtures/${id}/ (record with the record-test-fixture skill).
+"""
+
+from __future__ import annotations
+
+import pytest
+
+FIXTURE_DIR = "tests/fixtures/${id}"
+
+
+@pytest.mark.skip(reason="M${milestone}: implement once fixtures are recorded")
+def test_AT_SRC_01_parse_${id}() -> None:
+    """Fixture → expected count; assert exact fields of one representative item,
+    including posted_claim_at + posted_confidence and direct_url."""
+
+
+@pytest.mark.skip(reason="M${milestone}: implement once fixtures are recorded")
+def test_AT_SRC_02_idempotent_${id}() -> None:
+    """Ingest the same fixture twice → 0 new, 0 updated, content_hash unchanged."""
+
+
+@pytest.mark.skip(reason="M${milestone}: implement once fixtures are recorded")
+def test_AT_SRC_03_retries_${id}() -> None:
+    """HTTP 500 x3 → retried with backoff (sleep mocked), target failed, other targets continue."""
+
+
+@pytest.mark.skip(reason="M${milestone}: implement once fixtures are recorded")
+def test_AT_SRC_04_rate_limit_${id}() -> None:
+    """429 Retry-After 30 → waits then retries; Retry-After 3600 → cooldown, marked rate_limited."""
+
+
+@pytest.mark.skip(reason="M${milestone}: implement once fixtures are recorded")
+def test_posted_confidence_${id}() -> None:
+    """Every date shape this source can return maps to the documented confidence."""
+
+
+# Add if applicable:
+#   test_AT_SRC_05_pagination_${id}   (paginated sources)
+#   test_AT_SRC_07_sanitize_${id}     (sources returning HTML)
+#   source-specific ATs from docs/ACCEPTANCE.md §3.2

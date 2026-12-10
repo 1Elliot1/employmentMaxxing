@@ -1,0 +1,164 @@
+{
+  "_meta": {
+    "source": "jobicy",
+    "case": "search_basic",
+    "url": "https://jobicy.com/api/v2/remote-jobs?count=5&geo=usa&industry=copywriting",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-09T22:02:14+00:00",
+    "trimmed": {
+      "path": "$.jobs",
+      "original_length": 5,
+      "kept": 4
+    },
+    "replacements": [],
+    "scrubbed": true,
+    "synthetic": false,
+    "anonymized": "company names replaced per item; logos removed; descriptions replaced with short synthetic text"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "last-modified": "Wed, 09 Dec 2026 22:02:13 GMT"
+  },
+  "body_format": "json",
+  "body": {
+    "apiVersion": "2.4.1",
+    "documentationUrl": "https://jobi.cy/apidocs",
+    "unifiedEndpoint": "https://jobicy.com/api/jobs",
+    "migrationNotice": "You are using a legacy API endpoint. We recommend migrating to our new unified Jobs API endpoint at https://jobicy.com/api/jobs. Please update your integration accordingly.",
+    "friendlyNotice": "Thanks for using Jobicy API! Please ensure Jobicy is clearly credited with a direct link to the source, and all application buttons redirect to the original job URL provided in this feed. That’s all! You might be building something amazing, we wish you the best of luck!",
+    "jobCount": 5,
+    "lastUpdate": "2026-12-08T06:12:37+00:00",
+    "nextCursor": "AwAAAABrGc_lAAAAAGsSUCsAAAAAAAKMFUXBPNJdwA3RWexEbjMVZrs25JrxnoSN3DXr7A6_dSzgHi5W9AGdvQZfaxXZbrUqXyex6Z_zGNCwhDkd2Y9aHYs",
+    "hasMore": true,
+    "appliedFilters": {
+      "count": 5,
+      "geo": "usa",
+      "industry": "copywriting"
+    },
+    "jobs": [
+      {
+        "id": 168007,
+        "url": "https://jobicy.com/jobs/168007-director-medical-writing-market-access-promotional-agency",
+        "jobSlug": "168007-director-medical-writing-market-access-promotional-agency",
+        "jobTitle": "Director, Medical Writing - Market Access Promotional Agency",
+        "companySlug": "acme",
+        "companyName": "Acme Inc",
+        "jobIndustry": [
+          "Content & Editorial"
+        ],
+        "jobType": [
+          "Full-Time"
+        ],
+        "jobTypeSlugs": [
+          "full-time"
+        ],
+        "jobLevelSlugs": [
+          "director"
+        ],
+        "jobGeo": "USA",
+        "jobLevel": "Director",
+        "jobExcerpt": "Acme Inc is hiring a Director, Medical Writing - Market Access Promotional Agency.",
+        "jobDescription": "<p><strong>Acme Inc</strong> is hiring a Director, Medical Writing - Market Access Promotional Agency. This is a fully remote role.</p><ul><li>Own projects from brief to delivery</li><li>Work with a small, friendly team</li></ul>",
+        "pubDate": "2026-12-08T06:12:37+00:00",
+        "expiryDate": "2027-01-07T23:59:59+00:00",
+        "salaryMin": 120000,
+        "salaryMax": 160000,
+        "salaryCurrency": "USD",
+        "salaryPeriod": "yearly"
+      },
+      {
+        "id": 168005,
+        "url": "https://jobicy.com/jobs/168005-copy-supervisor-healthcare-advertising",
+        "jobSlug": "168005-copy-supervisor-healthcare-advertising",
+        "jobTitle": "Copy Supervisor - Healthcare Advertising",
+        "companySlug": "globex",
+        "companyName": "Globex",
+        "jobIndustry": [
+          "Content & Editorial"
+        ],
+        "jobType": [
+          "Full-Time"
+        ],
+        "jobTypeSlugs": [
+          "full-time"
+        ],
+        "jobLevelSlugs": [
+          "director"
+        ],
+        "jobGeo": "USA",
+        "jobLevel": "Director",
+        "jobExcerpt": "Globex is hiring a Copy Supervisor - Healthcare Advertising.",
+        "jobDescription": "<p><strong>Globex</strong> is hiring a Copy Supervisor - Healthcare Advertising. This is a fully remote role.</p><ul><li>Own projects from brief to delivery</li><li>Work with a small, friendly team</li></ul>",
+        "pubDate": "2026-12-08T06:12:31+00:00",
+        "expiryDate": "2027-01-07T23:59:59+00:00",
+        "salaryMin": 82000,
+        "salaryMax": 115000,
+        "salaryCurrency": "USD",
+        "salaryPeriod": "yearly"
+      },
+      {
+        "id": 159636,
+        "url": "https://jobicy.com/jobs/159636-german-music-localization-specialist",
+        "jobSlug": "159636-german-music-localization-specialist",
+        "jobTitle": "German Music Localization Specialist",
+        "companySlug": "initech",
+        "companyName": "Initech",
+        "jobIndustry": [
+          "Content & Editorial"
+        ],
+        "jobType": [
+          "Full-Time"
+        ],
+        "jobTypeSlugs": [
+          "full-time"
+        ],
+        "jobLevelSlugs": [],
+        "jobGeo": "Germany,  USA",
+        "jobLevel": "Any",
+        "jobExcerpt": "Initech is hiring a German Music Localization Specialist.",
+        "jobDescription": "<p><strong>Initech</strong> is hiring a German Music Localization Specialist. This is a fully remote role.</p><ul><li>Own projects from brief to delivery</li><li>Work with a small, friendly team</li></ul>",
+        "pubDate": "2026-12-08T03:07:14+00:00",
+        "expiryDate": "2027-01-08T23:59:59+00:00",
+        "salaryMin": 30,
+        "salaryMax": 35,
+        "salaryCurrency": "USD",
+        "salaryPeriod": "hourly"
+      },
+      {
+        "id": 159078,
+        "url": "https://jobicy.com/jobs/159078-technical-content-marketing-manager",
+        "jobSlug": "159078-technical-content-marketing-manager",
+        "jobTitle": "Technical Content Marketing Manager",
+        "companySlug": "umbrella-labs",
+        "companyName": "Umbrella Labs",
+        "jobIndustry": [
+          "Content & Editorial"
+        ],
+        "jobType": [
+          "Full-Time"
+        ],
+        "jobTypeSlugs": [
+          "full-time"
+        ],
+        "jobLevelSlugs": [
+          "senior"
+        ],
+        "jobGeo": "USA",
+        "jobLevel": "Senior",
+        "jobExcerpt": "Umbrella Labs is hiring a Technical Content Marketing Manager.",
+        "jobDescription": "<p><strong>Umbrella Labs</strong> is hiring a Technical Content Marketing Manager. This is a fully remote role.</p><ul><li>Own projects from brief to delivery</li><li>Work with a small, friendly team</li></ul>",
+        "pubDate": "2026-12-06T03:12:18+00:00",
+        "expiryDate": "2027-01-06T23:59:59+00:00",
+        "salaryMin": 175000,
+        "salaryMax": 215000,
+        "salaryCurrency": "USD",
+        "salaryPeriod": "yearly"
+      }
+    ],
+    "statusCode": 200,
+    "success": true
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "_meta": {
+    "source": "remoteok",
+    "case": "feed_basic",
+    "url": "https://remoteok.com/api",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-09T22:02:15+00:00",
+    "trimmed": {
+      "path": "$",
+      "original_length": 101,
+      "kept": 4
+    },
+    "replacements": [],
+    "scrubbed": true,
+    "synthetic": false,
+    "anonymized": "company names replaced per item; logos removed; descriptions replaced with short synthetic text; apply URLs point at example domains"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body_format": "json",
+  "body": [
+    {
+      "last_updated": 1796841616,
+      "legal": "API Terms of Service: Please link back (with follow, and without nofollow!) to the URL on Remote OK and mention Remote OK as a source, so we get traffic back from your site. If you do not we'll have to suspend API access.\n\nPlease don't use the Remote OK logo without written permission as it's a registered trademark, please DO use our name Remote OK though."
+    },
+    {
+      "slug": "remote-paid-media-specialist-acme-inc-1138780",
+      "id": "1138780",
+      "epoch": 1796753749,
+      "date": "2026-12-08T18:15:49+00:00",
+      "company": "Acme Inc",
+      "position": "Paid Media Specialist",
+      "tags": [
+        "marketing",
+        "ads",
+        "facebook ads",
+        "google ads"
+      ],
+      "description": "<p><strong>Acme Inc</strong> is hiring a Paid Media Specialist. This is a fully remote role.</p><ul><li>Own projects from brief to delivery</li><li>Work with a small, friendly team</li></ul><p>Salary: $70,000 - $90,000 per year.</p>",
+      "location": "",
+      "salary_min": 60000,
+      "salary_max": 90000,
+      "apply_url": "https://acme-inc.example/careers/1138780",
+      "url": "https://remoteOK.com/remote-jobs/remote-paid-media-specialist-acme-inc-1138780"
+    },
+    {
+      "slug": "remote-senior-sales-analyst-globex-1138778",
+      "id": "1138778",
+      "epoch": 1796751623,
+      "date": "2026-12-08T17:40:23+00:00",
+      "company": "Globex",
+      "position": "Senior Sales Analyst",
+      "tags": [
+        "sales"
+      ],
+      "description": "<p><strong>Globex</strong> is hiring a Senior Sales Analyst. This is a fully remote role.</p><ul><li>Own projects from brief to delivery</li><li>Work with a small, friendly team</li></ul><p>Salary: $70,000 - $90,000 per year.</p>",
+      "location": "US Only",
+      "salary_min": 120000,
+      "salary_max": 130000,
+      "apply_url": "https://globex.example/careers/1138778",
+      "verified": true,
+      "url": "https://remoteOK.com/remote-jobs/remote-senior-sales-analyst-globex-1138778"
+    },
+    {
+      "slug": "remote-production-manager-english-speaking-initech-1138777",
+      "id": "1138777",
+      "epoch": 1796750418,
+      "date": "2026-12-08T17:20:18+00:00",
+      "company": "Initech",
+      "position": "Production Manager (English Speaking)",
+      "tags": [
+        "exec"
+      ],
+      "description": "<p><strong>Initech</strong> is hiring a Production Manager (English Speaking). This is a fully remote role.</p><ul><li>Own projects from brief to delivery</li><li>Work with a small, friendly team</li></ul><p>Salary: $70,000 - $90,000 per year.</p>",
+      "location": "US Only",
+      "apply_url": "https://initech.example/careers/1138777",
+      "salary_min": 0,
+      "salary_max": 0,
+      "url": "https://remoteOK.com/remote-jobs/remote-production-manager-english-speaking-initech-1138777"
+    }
+  ]
+}

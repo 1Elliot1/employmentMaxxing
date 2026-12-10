@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Insights · {{ app_name }}{% endblock %}
+
+{% macro rate_table(id, title, intro, first_col, rows) %}
+<section class="insight" aria-labelledby="{{ id }}">
+  <h2 id="{{ id }}">{{ title }}</h2>
+  <p class="help">{{ intro }}</p>
+  {% if rows %}
+  <table class="rates" id="{{ id }}-table">
+    <thead><tr><th scope="col">{{ first_col }}</th><th scope="col">Response rate</th><th scope="col">Responses</th><th scope="col">Applications (n)</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr class="rate{% if r.low %} rate--low{% endif %}" data-key="{{ r.key }}">
+        <th scope="row">{{ r.label }}</th>
+        <td>
+          <svg class="bar" viewBox="0 0 100 10" width="100" height="10" aria-hidden="true" focusable="false"><rect class="bar__track" x="0" y="0" width="100" height="10"></rect><rect class="bar__fill" x="0" y="0" width="{{ ((r.rate or 0) * 100)|round(1) }}" height="10"></rect></svg>
+          <span class="rate__value">{{ r.percent }}</span>{% if r.low %} <span class="low-n">(fewer than {{ low_n }}, too few to judge)</span>{% endif %}
+        </td>
+        <td>{{ r.responses }}</td>
+        <td>n={{ r.n }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Nothing to show until you've sent an application.</p>
+  {% endif %}
+</section>
+{% endmacro %}
+
+{% block content %}
+<h1>Insights</h1>
+<p class="lede">Which sources, ways of applying and kinds of postings actually get replies. A <strong>response</strong> is any move from Applied to Screening, Interviewing, Offer, Accepted or Rejected. Rates count applications you've sent; rows based on fewer than {{ low_n }} are greyed out.</p>
+
+{% if insights.total == 0 %}
+<div class="empty-state">
+  <h2>No applications yet</h2>
+  <p>Insights fill in as you track applications. Start from <a href="/search">Search</a> or the <a href="/tracker">Tracker</a>.</p>
+</div>
+{% else %}
+<p class="insight-total"><strong>{{ insights.sent }}</strong> sent · <strong>{{ insights.responses }}</strong> got a response{% if insights.sent %} ({{ insights.overall.percent }}){% endif %} · {{ insights.total - insights.sent }} saved but not sent</p>
+
+<div class="insight-grid">
+<section class="insight" aria-labelledby="funnel-heading">
+  <h2 id="funnel-heading">Funnel</h2>
+  <table class="funnel">
+    <thead><tr><th scope="col">Status</th><th scope="col">Now</th><th scope="col">Ever got this far</th></tr></thead>
+    <tbody>
+      {% for row in insights.funnel %}
+      <tr><th scope="row">{{ row.label }}</th><td>{{ row.now }}</td><td>{{ row.reached if row.reached is not none else '' }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="insight" aria-labelledby="weekly-heading">
+  <h2 id="weekly-heading">Applications per week</h2>
+  <p class="help">The last 12 weeks (weeks start on Monday).</p>
+  {% set top = insights.max_week or 1 %}
+  <svg class="week-chart" viewBox="0 0 480 150" role="img" aria-labelledby="weekly-heading weekly-desc" focusable="false">
+    <desc id="weekly-desc">{% for w in insights.weekly %}Week of {{ w.label }}: {{ w.count }}. {% endfor %}</desc>
+    {% for w in insights.weekly %}
+    {% set h = (w.count / top * 110)|round(1) %}
+    <rect class="week-chart__bar" x="{{ loop.index0 * 40 + 6 }}" y="{{ 120 - h }}" width="28" height="{{ h }}"></rect>
+    <text class="week-chart__count" x="{{ loop.index0 * 40 + 20 }}" y="{{ 116 - h }}" text-anchor="middle">{{ w.count if w.count else '' }}</text>
+    <text class="week-chart__label" x="{{ loop.index0 * 40 + 20 }}" y="140" text-anchor="middle">{{ w.label }}</text>
+    {% endfor %}
+  </svg>
+  <details>
+    <summary>Show as a table</summary>
+    <table class="weekly-table"><thead><tr><th scope="col">Week of</th><th scope="col">Applications</th></tr></thead>
+      <tbody>{% for w in insights.weekly %}<tr><th scope="row">{{ w.start|day }}</th><td>{{ w.count }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </details>
+</section>
+</div>
+
+{{ rate_table("by-source", "Response rate by where you found the job", "The source that first listed the job.", "Found on", insights.by_source) }}
+{{ rate_table("by-method", "Response rate by how you applied", "Set “How you applied” on each application to fill this in.", "How you applied", insights.by_method) }}
+{{ rate_table("by-score", "Response rate by Real Job Score when you applied", "Do higher-scoring postings answer more often?", "Score band", insights.by_bucket) }}
+{{ rate_table("by-age", "Response rate by posting age when you applied", "Days between the posting date and the day you applied.", "Posting age", insights.by_age) }}
+
+<section class="insight" aria-labelledby="ttfr-heading">
+  <h2 id="ttfr-heading">Time to first response</h2>
+  <p class="help">Median days from applying to the first reply, by source. Counts only replies you recorded by moving the application on.</p>
+  {% if insights.time_to_response %}
+  <table class="rates">
+    <thead><tr><th scope="col">Found on</th><th scope="col">Median days</th><th scope="col">Replies (n)</th></tr></thead>
+    <tbody>
+      {% for r in insights.time_to_response %}
+      <tr class="rate{% if r.low %} rate--low{% endif %}"><th scope="row">{{ r.label }}</th><td>{{ r.median_days }}{% if r.low %} <span class="low-n">(too few to judge)</span>{% endif %}</td><td>n={{ r.n }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No replies recorded yet.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="insight" aria-labelledby="yield-heading">
+  <h2 id="yield-heading">Source yield</h2>
+  <p class="help">New jobs each source found in the last 4 weeks, how many were confirmed on the employer's own site, and how many had an exact posted date.</p>
+  {% if insights.source_yield %}
+  <table class="rates">
+    <thead><tr><th scope="col">Source</th><th scope="col">New jobs a week</th><th scope="col">Confirmed on employer site</th><th scope="col">Exact posted date</th><th scope="col">Jobs (4 weeks)</th></tr></thead>
+    <tbody>
+      {% for y in insights.source_yield %}
+      <tr><th scope="row">{{ y.label }}</th><td>{{ y.per_week|round(1) }}</td><td>{{ y.verified_share }}</td><td>{{ y.exact_share }}</td><td>{{ y.total }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No jobs found in the last 4 weeks. <a href="/sources">Check your sources</a>.</p>
+  {% endif %}
+</section>
+{% endblock %}

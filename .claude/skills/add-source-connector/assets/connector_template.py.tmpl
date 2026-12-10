@@ -1,0 +1,59 @@
+"""${display_name} connector (${kind}).
+
+Source reference: docs/SOURCES.md → "${display_name}".
+Contract: SPEC §4.2. Keep `normalize()` pure (no I/O).
+
+TEMPLATE NOTE: generated from .claude/skills/add-source-connector/assets/connector_template.py.tmpl.
+If the names imported below no longer match employmentmaxxing.connectors.base, update the template too.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from datetime import datetime
+from typing import Any
+
+from employmentmaxxing.connectors.base import (
+    BaseConnector,
+    ConnectorPolicy,
+    FetchContext,
+    FetchTarget,
+    NormalizedPosting,
+    PostedConfidence,
+    RawPosting,
+)
+
+
+class ${class_name}(BaseConnector):
+    id = "${id}"
+    kind = "${kind}"
+    tier = ${tier}
+    policy = ConnectorPolicy(
+        display_name="${display_name}",
+        attribution_url="${attribution_url}",
+        per_host_concurrency=2,
+        min_spacing_s=0.25,          # 1.0 for undocumented endpoints and feeds
+        max_calls_per_day=None,      # set from docs/SOURCES.md when the source has a cap
+        max_calls_per_month=None,
+        provides_full_description=True,
+        good_for="",                 # one sentence for the Sources page (FR-1101)
+        hosts=(),                    # every host fetch() may contact (AT-PRIV-01 checks this)
+        # min_interval=timedelta(hours=6),   # shortest gap between runs of one target
+        # needs_secrets=("SOURCE_API_KEY",), # .env names; the source is skipped until they're set
+        # budget_adjustable=False,           # when the cap comes from the source's terms
+    )
+
+    async def fetch(self, target: FetchTarget, ctx: FetchContext) -> AsyncIterator[RawPosting]:
+        """Yield raw items for one target (a company board or a query)."""
+        # ctx.http handles retries, rate limits, ETags and charges the budget for every request.
+        raise NotImplementedError("fill in from docs/SOURCES.md and the recorded fixture")
+        yield  # pragma: no cover  (makes this an async generator)
+
+    def normalize(self, raw: RawPosting, fetched_at: datetime) -> NormalizedPosting:
+        """Map one raw item to a NormalizedPosting. Pure function: no I/O."""
+        item: dict[str, Any] = raw.data
+        raise NotImplementedError(
+            "map fields per the add-source-connector skill §3, with posted_confidence "
+            f"from {PostedConfidence.__name__} (exact only for true first-published fields); "
+            f"item keys: {sorted(item)}"
+        )

@@ -1,0 +1,162 @@
+"""ATS board/job URL recognition (AT-DET-01) and unsupported ATS detection."""
+
+from __future__ import annotations
+
+import pytest
+
+from employmentmaxxing.ingest.detect import detect_url, normalize_input
+from employmentmaxxing.match.ats_urls import (
+    AtsJobRef,
+    parse_ats_board_url,
+    parse_ats_job_url,
+    unsupported_ats,
+)
+
+BOARDS: list[tuple[str, str, str, dict[str, str]]] = [
+    ("https://boards.greenhouse.io/acme", "greenhouse", "acme", {}),
+    ("https://boards.greenhouse.io/acme/jobs/4012345", "greenhouse", "acme", {}),
+    ("https://job-boards.greenhouse.io/acme", "greenhouse", "acme", {}),
+    ("https://boards.greenhouse.io/embed/job_board?for=acme&b=x", "greenhouse", "acme", {}),
+    ("https://boards-api.greenhouse.io/v1/boards/acme/jobs?content=true", "greenhouse", "acme", {}),
+    ("https://jobs.lever.co/globex", "lever", "globex", {}),
+    ("https://jobs.lever.co/globex/6ed76ce8-4156-4b60-b120-403538bd66cd", "lever", "globex", {}),
+    ("https://jobs.eu.lever.co/globex", "lever", "globex", {"region": "eu"}),
+    ("https://api.eu.lever.co/v0/postings/globex?mode=json", "lever", "globex", {"region": "eu"}),
+    ("https://api.lever.co/v0/postings/globex", "lever", "globex", {}),
+    ("https://jobs.ashbyhq.com/initech", "ashby", "initech", {}),
+    ("https://jobs.ashbyhq.com/initech/34413f8d-26bf-4bbc-8ade-eb309a0e2245", "ashby", "initech", {}),
+    ("https://jobs.ashbyhq.com/initech/embed", "ashby", "initech", {}),
+    ("https://api.ashbyhq.com/posting-api/job-board/initech", "ashby", "initech", {}),
+    ("https://jobs.smartrecruiters.com/Umbrella", "smartrecruiters", "Umbrella", {}),
+    (
+        "https://jobs.smartrecruiters.com/Umbrella/744000166315559-style-advisor",
+        "smartrecruiters",
+        "Umbrella",
+        {},
+    ),
+    ("https://careers.smartrecruiters.com/Umbrella", "smartrecruiters", "Umbrella", {}),
+    ("https://api.smartrecruiters.com/v1/companies/Umbrella/postings", "smartrecruiters", "Umbrella", {}),
+    ("https://apply.workable.com/acme/", "workable", "acme", {}),
+    ("https://apply.workable.com/acme/j/C5803F4090/", "workable", "acme", {}),
+    ("https://acme.workable.com", "workable", "acme", {}),
+    ("https://www.workable.com/api/accounts/acme?details=true", "workable", "acme", {}),
+    (
+        "https://globex.wd5.myworkdayjobs.com/GlobexCareers",
+        "workday",
+        "globex/GlobexCareers",
+        {"tenant": "globex", "wd_host": "wd5", "site": "GlobexCareers"},
+    ),
+    (
+        "https://globex.wd1.myworkdayjobs.com/en-US/GlobexCareers/job/US-NY-New-York/Copywriter_R123",
+        "workday",
+        "globex/GlobexCareers",
+        {"tenant": "globex", "wd_host": "wd1", "site": "GlobexCareers"},
+    ),
+    (
+        "https://wd3.myworkdaysite.com/recruiting/globex/GlobexCareers",
+        "workday",
+        "globex/GlobexCareers",
+        {"tenant": "globex", "wd_host": "wd3", "site": "GlobexCareers"},
+    ),
+    (
+        "https://wd3.myworkdaysite.com/en-US/recruiting/globex/GlobexCareers/job/Remote/Writer_R9",
+        "workday",
+        "globex/GlobexCareers",
+        {"tenant": "globex", "wd_host": "wd3", "site": "GlobexCareers"},
+    ),
+    (
+        "https://globex.wd12.myworkdayjobs.com/wday/cxs/globex/GlobexCareers/jobs",
+        "workday",
+        "globex/GlobexCareers",
+        {"tenant": "globex", "wd_host": "wd12", "site": "GlobexCareers"},
+    ),
+]
+
+
+@pytest.mark.parametrize(("url", "ats", "slug", "meta"), BOARDS)
+def test_AT_DET_01_board_url_table(url: str, ats: str, slug: str, meta: dict[str, str]) -> None:
+    """AT-DET-01: URL variants resolve to the right ats_type and slug/tenant/site."""
+    board = parse_ats_board_url(url)
+    assert board is not None
+    assert (board.ats, board.slug, board.meta) == (ats, slug, meta)
+    detection = detect_url(url)
+    assert detection is not None and detection.supported and detection.confidence == "url"
+
+
+def test_AT_DET_01_at_least_three_variants_each() -> None:
+    from collections import Counter
+
+    counts = Counter(ats for _, ats, _, _ in BOARDS)
+    assert all(
+        counts[ats] >= 3 for ats in ("greenhouse", "lever", "ashby", "smartrecruiters", "workable", "workday")
+    )
+    assert any(meta.get("region") == "eu" for _, ats, _, meta in BOARDS if ats == "lever")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.example.com/careers",
+        "https://apply.workable.com/j/C5803F4090",
+        "https://www.workable.com/",
+        "https://boards.greenhouse.io/",
+        "https://example.wd5.myworkdayjobs.com/",
+        "ftp://boards.greenhouse.io/acme",
+        "not a url",
+        "",
+    ],
+)
+def test_non_board_urls(url: str) -> None:
+    assert parse_ats_board_url(url) is None
+
+
+@pytest.mark.parametrize(
+    ("url", "ref"),
+    [
+        ("https://apply.workable.com/j/C5803F4090", AtsJobRef("workable", None, "C5803F4090")),
+        ("https://apply.workable.com/acme/j/C5803F4090/", AtsJobRef("workable", "acme", "C5803F4090")),
+        ("https://acme.workable.com/j/ABC123", AtsJobRef("workable", "acme", "ABC123")),
+        (
+            "https://jobs.smartrecruiters.com/Umbrella/744000166315559-style-advisor",
+            AtsJobRef("smartrecruiters", "Umbrella", "744000166315559"),
+        ),
+        (
+            "https://globex.wd5.myworkdayjobs.com/en-US/GlobexCareers/job/US-NY/Copywriter_R1",
+            AtsJobRef("workday", "globex/GlobexCareers", "globex:/job/US-NY/Copywriter_R1"),
+        ),
+        ("https://globex.wd5.myworkdayjobs.com/GlobexCareers", None),
+        ("https://jobs.smartrecruiters.com/Umbrella/about-us", None),
+    ],
+)
+def test_job_refs_for_new_ats(url: str, ref: AtsJobRef | None) -> None:
+    assert parse_ats_job_url(url) == ref
+    if ref is not None:
+        assert ref.key == f"{ref.ats}:{ref.job_id}"
+
+
+@pytest.mark.parametrize(
+    ("url", "name"),
+    [
+        ("https://careers-umbrella.icims.com/jobs", "icims"),
+        ("https://jobs.jobvite.com/acme", "jobvite"),
+        ("https://acme.bamboohr.com/careers", "bamboohr"),
+        ("https://acme.recruitee.com", "recruitee"),
+        ("https://acme.teamtailor.com/jobs", "teamtailor"),
+        ("https://ats.rippling.com/acme/jobs", "rippling"),
+        ("https://recruiting.paylocity.com/Recruiting/Jobs/All/1", "paylocity"),
+        ("https://recruiting.ultipro.com/ACM1000/JobBoard/x", "ukg"),
+        ("https://www.example.com", None),
+    ],
+)
+def test_unsupported_ats(url: str, name: str | None) -> None:
+    assert unsupported_ats(url) == name
+    if name:
+        detection = detect_url(url)
+        assert detection is not None and detection.ats_type == f"unsupported:{name}"
+        assert not detection.supported
+
+
+def test_normalize_input_adds_scheme() -> None:
+    assert normalize_input("boards.greenhouse.io/acme") == "https://boards.greenhouse.io/acme"
+    assert normalize_input(" https://x.example ") == "https://x.example"
+    assert normalize_input("") == ""

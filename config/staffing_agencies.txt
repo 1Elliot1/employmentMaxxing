@@ -1,0 +1,39 @@
+# Staffing and recruiting agencies (FR-305). One name per line; "#" starts a comment.
+# Jobs from these companies get the "Staffing agency" flag (filterable; not part of the score).
+# Edit freely: matching ignores case, punctuation and suffixes like Inc / LLC.
+Actalent
+Addison Group
+Adecco
+Aerotek
+Allegis Group
+Apex Systems
+Aquent
+Atrium Staffing
+Beacon Hill Staffing Group
+Collabera
+Creative Circle
+CyberCoders
+Experis
+Express Employment Professionals
+Hays
+Insight Global
+Jobot
+Kelly Services
+Kforce
+LHH
+Manpower
+ManpowerGroup
+Michael Page
+Mondo
+Motion Recruitment
+Randstad
+Robert Half
+Robert Walters
+Solomon Page
+Spherion
+TEKsystems
+The Creative Group
+Vaco
+Vitamin T
+Volt
+24 Seven Talent

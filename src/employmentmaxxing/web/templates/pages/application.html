@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ snap.title or "Application" }} · Tracker · {{ app_name }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/tracker">Tracker</a></nav>
+{% include "partials/application_detail.html" %}
+{% endblock %}

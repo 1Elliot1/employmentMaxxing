@@ -1,0 +1,196 @@
+{
+  "_meta": {
+    "source": "himalayas",
+    "url": "https://himalayas.app/jobs/api/search?q=copywriter&sort=recent&country=US",
+    "recorded_at": "2026-12-09",
+    "scrubbed": true,
+    "trimmed": {
+      "path": "jobs",
+      "original_length": 20,
+      "kept": 4
+    },
+    "anonymized": "company names and slugs replaced; logos removed; descriptions replaced with short synthetic text",
+    "case": "search_paged_p1",
+    "synthetic": true,
+    "derived_from": "search_basic.json",
+    "why": "AT-SRC-05: totalCount set to 6 so a second page exists"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body_format": "json",
+  "body": {
+    "comments": "Search results come 20 to a page. Pass ?page=2, ?page=3 and so on for more; there is no cursor on search. Cursor pagination (nextCursor) is only on /jobs/api, the browse feed. 13/03/2026: The API has been updated to include the companySlug field in the response.",
+    "updatedAt": 1796845084,
+    "offset": 0,
+    "limit": 20,
+    "totalCount": 6,
+    "jobs": [
+      {
+        "title": "Freelance Copywriting Consultant",
+        "excerpt": "Acme Inc is hiring a Freelance Copywriting Consultant.",
+        "companyName": "Acme Inc",
+        "companySlug": "acme-inc",
+        "employmentType": "Contractor",
+        "minSalary": null,
+        "maxSalary": null,
+        "salaryPeriod": "annual",
+        "seniority": [
+          "Senior"
+        ],
+        "currency": null,
+        "locationRestrictions": [
+          "United States"
+        ],
+        "timezoneRestrictions": [
+          -10,
+          -9,
+          -8,
+          -7,
+          -6,
+          -5,
+          14
+        ],
+        "categories": [
+          "Freelance-Copywriter",
+          "Copywriting-Consultant",
+          "Content-Writer",
+          "Marketing-Writer",
+          "Brand-Copywriter"
+        ],
+        "parentCategories": [
+          "Content Creator"
+        ],
+        "description": "<p><strong>Acme Inc</strong> is hiring a Freelance Copywriting Consultant. This is a fully remote role.</p><ul><li>Own projects from brief to delivery</li><li>Work with a small, friendly team</li></ul>",
+        "pubDate": 1796845084,
+        "expiryDate": 1802029083,
+        "applicationLink": "https://himalayas.app/companies/acme-inc/jobs/freelance-copywriting-consultant?utm_source=api",
+        "guid": "https://himalayas.app/companies/acme-inc/jobs/freelance-copywriting-consultant"
+      },
+      {
+        "title": "Content Strategist, Client Programs",
+        "excerpt": "Globex is hiring a Content Strategist, Client Programs.",
+        "companyName": "Globex",
+        "companySlug": "globex",
+        "employmentType": "Full Time",
+        "minSalary": null,
+        "maxSalary": null,
+        "salaryPeriod": "annual",
+        "seniority": [
+          "Senior"
+        ],
+        "currency": null,
+        "locationRestrictions": [
+          "United States"
+        ],
+        "timezoneRestrictions": [
+          -10,
+          -9,
+          -8,
+          -7,
+          -6,
+          -5,
+          14
+        ],
+        "categories": [
+          "Content-Strategist",
+          "B2B-Content-Strategist",
+          "Content-Marketing-Strategist",
+          "Editorial-Strategist",
+          "B2B-Copywriter"
+        ],
+        "parentCategories": [
+          "Content Creator"
+        ],
+        "description": "<p><strong>Globex</strong> is hiring a Content Strategist, Client Programs. This is a fully remote role.</p><ul><li>Own projects from brief to delivery</li><li>Work with a small, friendly team</li></ul>",
+        "pubDate": 1796511456,
+        "expiryDate": 1801695456,
+        "applicationLink": "https://himalayas.app/companies/globex/jobs/content-strategist-client-programs?utm_source=api",
+        "guid": "https://himalayas.app/companies/globex/jobs/content-strategist-client-programs"
+      },
+      {
+        "title": "Senior Content Writer & SEO Specialist",
+        "excerpt": "Initech is hiring a Senior Content Writer & SEO Specialist.",
+        "companyName": "Initech",
+        "companySlug": "initech",
+        "employmentType": "Full Time",
+        "minSalary": null,
+        "maxSalary": null,
+        "salaryPeriod": "annual",
+        "seniority": [
+          "Senior"
+        ],
+        "currency": null,
+        "locationRestrictions": [
+          "United States"
+        ],
+        "timezoneRestrictions": [
+          -10,
+          -9,
+          -8,
+          -7,
+          -6,
+          -5,
+          14
+        ],
+        "categories": [
+          "Content-Writer",
+          "SEO-Specialist",
+          "Content-Marketing-Specialist",
+          "Copywriter"
+        ],
+        "parentCategories": [
+          "Content Creator",
+          "Marketing"
+        ],
+        "description": "<p><strong>Initech</strong> is hiring a Senior Content Writer & SEO Specialist. This is a fully remote role.</p><ul><li>Own projects from brief to delivery</li><li>Work with a small, friendly team</li></ul>",
+        "pubDate": 1796486185,
+        "expiryDate": 1801670184,
+        "applicationLink": "https://himalayas.app/companies/initech/jobs/senior-content-writer-seo-specialist?utm_source=api",
+        "guid": "https://himalayas.app/companies/initech/jobs/senior-content-writer-seo-specialist"
+      },
+      {
+        "title": "Copy Supervisor - Healthcare Advertising",
+        "excerpt": "Umbrella Labs is hiring a Copy Supervisor - Healthcare Advertising.",
+        "companyName": "Umbrella Labs",
+        "companySlug": "umbrella-labs",
+        "employmentType": "Full Time",
+        "minSalary": 82000,
+        "maxSalary": 115000,
+        "salaryPeriod": "annual",
+        "seniority": [
+          "Mid-level"
+        ],
+        "currency": "USD",
+        "locationRestrictions": [
+          "United States"
+        ],
+        "timezoneRestrictions": [
+          -10,
+          -9,
+          -8,
+          -7,
+          -6,
+          -5,
+          14
+        ],
+        "categories": [
+          "Copy-Supervisor",
+          "Copywriter",
+          "Advertising-Copywriter",
+          "Creative-Copywriter",
+          "Healthcare-Copywriter"
+        ],
+        "parentCategories": [
+          "Content Creator"
+        ],
+        "description": "<p><strong>Umbrella Labs</strong> is hiring a Copy Supervisor - Healthcare Advertising. This is a fully remote role.</p><ul><li>Own projects from brief to delivery</li><li>Work with a small, friendly team</li></ul>",
+        "pubDate": 1796484874,
+        "expiryDate": 1801668874,
+        "applicationLink": "https://himalayas.app/companies/umbrella-labs/jobs/copy-supervisor-healthcare-advertising?utm_source=api",
+        "guid": "https://himalayas.app/companies/umbrella-labs/jobs/copy-supervisor-healthcare-advertising"
+      }
+    ]
+  }
+}

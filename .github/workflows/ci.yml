@@ -1,0 +1,59 @@
+# Runs the milestone gate (docs/ACCEPTANCE.md §1).
+# Bump GATE_MILESTONE when a milestone is completed (see PROGRESS.md).
+#
+# To keep Actions minutes low: pushes to main run Linux and Windows; pull requests also run
+# macOS (its minutes cost the most). Pushes to other branches run only through their pull
+# request, and a newer push cancels the older run of the same branch.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GATE_MILESTONE: "6"
+  PYTHONUTF8: "1"
+
+jobs:
+  gate:
+    name: gate (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]') || fromJSON('["ubuntu-latest", "windows-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install dependencies (locked)
+        run: uv sync --locked
+
+      - name: Install Playwright Chromium (E2E runs from M2)
+        if: ${{ fromJSON(env.GATE_MILESTONE) >= 2 }}
+        run: uv run playwright install --with-deps chromium
+
+      - name: Milestone gate
+        run: uv run python .claude/skills/milestone-gate/scripts/run_gate.py --milestone ${{ env.GATE_MILESTONE }}
+
+      - name: Upload gate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-report-${{ matrix.os }}
+          path: .gate/
+          include-hidden-files: true
+          if-no-files-found: ignore

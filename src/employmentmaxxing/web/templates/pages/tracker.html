@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Tracker · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Tracker</h1>
+  <p class="page-tools">
+    <a class="button-link button-link--primary" href="/tracker/new">Add an application</a>
+    <a class="button-link" href="/tracker/export.csv" download>Export CSV</a>
+    <a class="button-link" href="/tracker/import">Import CSV</a>
+  </p>
+</div>
+<p class="lede">Every job you saved or applied to. {{ app_name }} never applies for you: apply on the employer's site, then record it here.</p>
+
+<details class="filter-panel tracker-filters"{% if filters.active %} open{% endif %}>
+  <summary>Filter and search{% if filters.active %} (on){% endif %}</summary>
+  <form id="tracker-filters" method="get" action="/tracker" hx-get="/tracker" hx-target="#tracker-body" hx-swap="outerHTML" hx-push-url="true" hx-trigger="change, input changed delay:350ms from:#tracker-q, submit">
+    <input type="hidden" name="view" value="{{ filters.view }}">
+    <input type="hidden" name="sort" value="{{ filters.sort }}">
+    <input type="hidden" name="order" value="{{ filters.order }}">
+    <div class="filter-grid">
+      <div>
+        <label for="tracker-q">Search titles, companies and notes</label>
+        <input id="tracker-q" name="q" type="search" value="{{ filters.q }}">
+        <label for="tracker-tag">Tag</label>
+        <input id="tracker-tag" name="tag" type="text" value="{{ filters.tag }}">
+        <label for="applied-from">Applied on or after</label>
+        <input id="applied-from" name="applied_from" type="date" value="{{ filters.applied_from or '' }}">
+        <label for="applied-to">Applied on or before</label>
+        <input id="applied-to" name="applied_to" type="date" value="{{ filters.applied_to or '' }}">
+      </div>
+      <fieldset class="checks">
+        <legend>Status</legend>
+        {% for s in statuses %}<label><input type="checkbox" name="status" value="{{ s }}"{% if s in filters.status %} checked{% endif %}> {{ status_label(s) }}</label>{% endfor %}
+      </fieldset>
+      <fieldset class="checks">
+        <legend>How you applied</legend>
+        {% for key, label in methods.items() %}<label><input type="checkbox" name="method" value="{{ key }}"{% if key in filters.method %} checked{% endif %}> {{ label }}</label>{% endfor %}
+      </fieldset>
+    </div>
+    <p class="row-actions"><button type="submit">Apply filters</button> <a href="{{ '/tracker?view=table' if filters.view == 'table' else '/tracker' }}">Clear filters</a></p>
+  </form>
+</details>
+
+<div class="tracker-layout">
+  {% include "partials/tracker_body.html" %}
+  <div id="drawer" class="drawer" aria-live="polite"></div>
+</div>
+{% endblock %}

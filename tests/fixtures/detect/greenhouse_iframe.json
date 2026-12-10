@@ -1,0 +1,15 @@
+{
+  "_meta": {
+    "source": "detect",
+    "case": "greenhouse_iframe",
+    "synthetic": true,
+    "derived_from": null,
+    "why": "careers page embedding a Greenhouse board"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body_format": "html",
+  "body": "<html><body><h1>Join Acme</h1><iframe src=\"https://boards.greenhouse.io/embed/job_board?for=acme&amp;b=https%3A%2F%2Facme.example.com\"></iframe></body></html>"
+}

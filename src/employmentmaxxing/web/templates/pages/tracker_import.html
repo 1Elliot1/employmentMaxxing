@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Import applications · {{ app_name }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/tracker">Tracker</a></nav>
+<h1>Import applications from a spreadsheet</h1>
+<p class="lede">Bring in the applications you've been tracking elsewhere. You'll match your columns to {{ app_name }}'s fields before anything is saved, and rows that can't be read are listed so you can fix them.</p>
+{% include "partials/import_upload.html" %}
+{% endblock %}

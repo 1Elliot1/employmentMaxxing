@@ -1,0 +1,31 @@
+{# Table view (FR-907): sortable columns; the Status column has the same "Move to" menu. #}
+{% set sortable = [("title", "Job"), ("company", "Company"), ("status", "Status"), ("applied", "Applied"), ("due", "Next action")] %}
+<table class="tracker-table">
+  <caption class="visually-hidden">Applications, sorted by {{ sorts[filters.sort]|lower }} ({{ 'ascending' if filters.order == 'asc' else 'descending' }})</caption>
+  <thead>
+    <tr>
+      {% for key, label in sortable %}
+      <th scope="col"{% if filters.sort == key %} aria-sort="{{ 'ascending' if filters.order == 'asc' else 'descending' }}"{% endif %}><a href="{{ filters.sort_url(key) }}">{{ label }}{% if filters.sort == key %}<span aria-hidden="true"> {{ '▲' if filters.order == 'asc' else '▼' }}</span>{% endif %}</a></th>
+      {% endfor %}
+      <th scope="col">How you applied</th>
+      <th scope="col">Found on</th>
+      <th scope="col">Score then</th>
+      <th scope="col"{% if filters.sort == 'updated' %} aria-sort="{{ 'ascending' if filters.order == 'asc' else 'descending' }}"{% endif %}><a href="{{ filters.sort_url('updated') }}">Last change{% if filters.sort == 'updated' %}<span aria-hidden="true"> {{ '▲' if filters.order == 'asc' else '▼' }}</span>{% endif %}</a></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr id="row-{{ row.id }}">
+      <th scope="row"><a href="/tracker/{{ row.id }}">{{ row.title }}</a>{% if row.posting_closed %} <span class="badge badge--warn">Posting closed</span>{% endif %}{% if row.ghost %} <span class="badge badge--skip">Mark as ghosted?</span>{% endif %}</th>
+      <td>{{ row.company }}</td>
+      <td>{% with app=row %}{% include "partials/move_form.html" %}{% endwith %}</td>
+      <td>{{ row.applied_at|day }}</td>
+      <td>{% if row.next_action_due %}{{ row.next_action or 'Next step' }}: {{ row.next_action_due|day }}{% if row.due %} <span class="badge {{ 'badge--fail' if row.due == 'overdue' else 'badge--warn' }}">{{ 'Overdue' if row.due == 'overdue' else 'Due today' }}</span>{% endif %}{% endif %}</td>
+      <td>{{ row.method_label }}</td>
+      <td>{% if row.source %}{{ source_name(row.source) }}{% endif %}</td>
+      <td>{% if row.score_at_apply is not none %}{{ row.score_at_apply }} · {{ score_bucket(row.score_at_apply).label }}{% endif %}</td>
+      <td>{{ row.updated_at|day }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>

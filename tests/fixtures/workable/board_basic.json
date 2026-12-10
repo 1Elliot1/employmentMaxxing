@@ -1,0 +1,123 @@
+{
+  "_meta": {
+    "source": "workable",
+    "case": "board_basic",
+    "url": "https://apply.workable.com/api/v1/widget/accounts/acme?details=true",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-09T21:46:08+00:00",
+    "trimmed": {
+      "path": "$.jobs",
+      "original_length": 7,
+      "kept": 3
+    },
+    "replacements": [
+      "acme",
+      "Acme"
+    ],
+    "scrubbed": true,
+    "synthetic": false
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body_format": "json",
+  "body": {
+    "name": "Acme S.A",
+    "description": "<p>At Acme, we have one simple yet powerful mission/vision: <em>we aim to amaze</em>. And this mission/vision has been hardcoded into our DNA since day one. Back when we started our journey in 2005 as a price comparison engine, we created an innovative shopping tool for our users and shaped the future of e-commerce in Greece.</p><p>Today as the biggest marketplace in Greece, we continue to believe that happy customers equal happy merchants and it’s our job to understand and anticipate their needs and offer them an unparalleled, doubt-free experience. And to do so, we are always searching for new ways to make them say “wow”: Acme Plus (our first subscription-based service), Acme Last Mile (our parcel distribution company) and Acme Point (the first network of smart lockers in Greece) to name a few!</p><p>To create amazing experiences, we need amazing people! People that share the same passion and enthusiasm for eCommerce and technology as we do.</p><p>Sounds like you? </p><p><em>#AimToAmaze </em></p><p><img src=\"https://a.scdn.gr/ds/guides/images/495/20150623145120_0c9feb6a.jpg\" alt=\"skrout\\\"></p>",
+    "jobs": [
+      {
+        "title": "Forklift Operator Afternoon Shift - Aspropyrgos (FOASA 1226)",
+        "shortcode": "C5803F4090",
+        "code": "FOASA 1226",
+        "employment_type": "Full-time",
+        "telecommuting": false,
+        "department": "FBS",
+        "url": "https://apply.workable.com/j/C5803F4090",
+        "shortlink": "https://apply.workable.com/j/C5803F4090",
+        "application_url": "https://apply.workable.com/j/C5803F4090/apply",
+        "published_on": "2026-12-02",
+        "created_at": "2026-12-01",
+        "country": "Greece",
+        "city": "Aspropyrgos",
+        "state": "Attica",
+        "education": "",
+        "experience": "",
+        "function": "",
+        "industry": "Information Technology and Services",
+        "locations": [
+          {
+            "country": "Greece",
+            "countryCode": "GR",
+            "city": "Aspropyrgos",
+            "region": "Attica",
+            "hidden": false
+          }
+        ],
+        "description": "<p>Στο Acme, η εμπειρία του πελάτη ξεκινά από το «κλικ» και ολοκληρώνεται στην πόρτα του. Το Fulfilled by Acme (FBS) είναι η καρδιά αυτής της διαδρομής. Στις σύγχρονες εγκαταστάσεις μας στον Ασπρόπυργο, διαχειριζόμαστε χιλιάδες κωδικούς καθημερινά με έναν στόχο: την ταχύτητα και την αξιοπιστία!</p><p></p><p>Είσαι του απογεύματος; Αναζητάμε <strong>Χειριστή/τρια</strong> <strong>Ανυψωτικού Μηχανήματος</strong> (Πλήρους Απασχόλησης) με σύμβαση αορίστου χρόνου, για σταθερή βάρδια <strong>14:00 - 22:00</strong>, για να γίνεις η δύναμη πίσω από κάθε επιτυχημένη παράδοση.</p><p></p><p>Ως Χειριστή/τρια Ανυψωτικού Μηχανήματος, θα έχεις καθοριστικό ρόλο στην ορθή και ασφαλή λειτουργία της αποθήκης μας από τη μεταφορά, την τοποθέτηση και τη φόρτωση παλετών και εμπορευμάτων έως την υποστήριξη των διαδικασιών παραλαβής και αποστολής, εξασφαλίζοντας την έγκαιρη εκτέλεση των παραγγελιών.</p><p></p><p>Αν σου αρέσει η πρακτική δουλειά, διαθέτεις ομαδικό πνεύμα, προσοχή στη λεπτομέρεια, σε εξυπηρετεί το ωράριο <strong>14:00 - 22:00</strong> και θέλεις να εργάζεσαι σε ένα οργανωμένο και δυναμικό περιβάλλον με γρήγορους ρυθμούς, τότε θέλουμε να σε γνωρίσουμε! Είσαι έτοιμ@ για την πρόκληση;</p><p></p><p><strong>Η καθημερινότητά σου μαζί μας (Καθήκοντα):</strong></p><ul><li>Ασφαλής χειρισμός ανυψωτικού μηχανήματος για τη μεταφορά, ανύψωση και τακτοποίηση παλετών και εμπορευμάτων</li><li>Φόρτωση και εκφόρτωση εμπορευμάτων με έμφαση στην ασφάλεια και την ποιότητα</li><li>Παραλαβή, έλεγχος και σωστή τοποθέτηση παλετών και εμπορευμάτων στις προβλεπόμενες θέσεις της αποθήκης</li><li>Τήρηση των κανόνων υγιεινής και ασφάλειας και βασικός έλεγχος καλής λειτουργίας του μηχανήματος</li></ul><p><strong>Requirements</strong></p><ul><li>Άδεια χειρισμού ανυψωτικού μηχανήματος σε ισχύ</li></ul><ul><li>Προϋπηρεσία σε αντίστοιχη θέση</li><li>Εμπειρία στον χειρισμό reach truck</li><li>Απολυτήριο Λυκείου</li><li>Κατοχή μεταφορικού μέσου (απαραίτητο για την εύκολη πρόσβαση στις εγκαταστάσεις)</li></ul><p></p><p><strong>Θα εκτιμηθούν θετικά:</strong></p><ul><li>Γνώση χειρισμού RF scanner</li></ul><p><strong>Benefits</strong></p><p>Επενδύουμε στους ανθρώπους μας και φροντίζουμε η καθημερινότητά τους να είναι άνετη, ασφαλής και γεμάτη επιβραβεύσεις.</p><ul><li><strong>Εύρος Μικτών Μηνιαίων Αποδοχών</strong> (1.400€ - 1.800€)</li><li><strong>Επίδομα παρουσίας </strong>και<strong> κάλυψη Εξόδων Κίνησης</strong></li><li><strong>Ιδιωτική Ασφάλιση Υγείας</strong></li><li><strong>Διατακτική κάρτα σίτισης</strong> και παροχή <strong>πλήρους</strong>, <strong>καθημερινού γεύματος</strong> στις εγκαταστάσεις μας&nbsp;</li><li><strong>Πρόσθετες Παροχές</strong> για εργασία Σαββάτου και Κυριακής (πέραν των νόμιμων προσαυξήσεων)</li><li><strong>Δωρεάν καφές, snacks και αναψυκτικά</strong> στην κουζίνα μας</li><li><strong>Δωρεάν συνδρομή Acme Plus</strong></li><li><strong>Σύγχρονο εργασιακό περιβάλλον</strong> σε μια έμπειρη ομάδα, που ενθαρρύνει τη <strong>συνεχή εκπαίδευση</strong> και την <strong>επαγγελματική εξέλιξη</strong></li><li><strong>Επιπλέον εταιρικές παροχές</strong> (π.χ. bonus σύστασης εργαζομένου, δώρο γέννησης τέκνου)</li></ul><p></p><p>Disclaimer:</p><p>Acme collects and processes personal data in accordance with the EU General Data Protection Regulation (GDPR). We are bound to use the information provided within your job application for recruitment purposes only and not to share these with any unauthorized third parties. Furthermore, please be informed that we may utilize Artificial Intelligence (AI) systems and automated tools to assist in the initial screening and ranking of applications. Despite the use of such technology, all final hiring decisions involve human oversight. You have the right to request an explanation regarding the role of AI in your evaluation or to request a manual review of your application by our team. Please read our Recruitment Privacy Policy <a href=\"https://www.acme.gr/candidates-privacy\" target=\"_blank\" rel=\"nofollow noreferrer noopener\" class=\"external\">here</a>.</p>"
+      },
+      {
+        "title": "International Sales Lead (ISL 1126)",
+        "shortcode": "2A63F5AA84",
+        "code": "ISL 1126",
+        "employment_type": "Full-time",
+        "telecommuting": false,
+        "department": "Partners",
+        "url": "https://apply.workable.com/j/2A63F5AA84",
+        "shortlink": "https://apply.workable.com/j/2A63F5AA84",
+        "application_url": "https://apply.workable.com/j/2A63F5AA84/apply",
+        "published_on": "2026-11-27",
+        "created_at": "2026-11-27",
+        "country": "Greece",
+        "city": "Athens",
+        "state": "Attica",
+        "education": "",
+        "experience": "",
+        "function": "Sales",
+        "industry": "Information Technology and Services",
+        "locations": [
+          {
+            "country": "Greece",
+            "countryCode": "GR",
+            "city": "Athens",
+            "region": "Attica",
+            "hidden": false
+          }
+        ],
+        "description": "<p>At <a href=\"https://corporate.acme.gr/en/about-us/\" rel=\"nofollow noreferrer noopener\" class=\"external\">Acme</a>, our mission is simple: we aim to amaze. From our humble beginnings back in 2005, we believe that happy customers equal happy merchants and it’s our job to understand and anticipate their needs and offer them an unparalleled, doubt-free experience.&nbsp;</p><p>Our vision is clear: we aspire to simplify shopping, creating a trusted platform where millions discover and fulfill their online shopping needs easily and safely.</p><p>Whether you're looking for a new smartphone, restocking your pantry with essentials, seeking the perfect outfit for an upcoming event, or simply hunting for that collectible gaming console, Acme is your trusted partner for seamless shopping experiences.</p><p>And our ambitions extend far beyond Greece's borders. We're on a trajectory to become one of Europe's fastest-growing Marketplaces, with exciting expansions already underway in Cyprus and the Balkans. Our commitment to customer satisfaction remains paramount, guiding every decision we make.</p><p>To achieve our vision, we seek individuals who share our passion for e-commerce and technology. If you're driven by the desire to create extraordinary shopping moments for our users, as well as help sellers all around the world grow their businesses, then we want you on our team.</p><p>Join us at Acme and be part of a journey that's reshaping the way we shop online. Together, let's turn everyday moments into remarkable experiences.</p><p>Ready for the challenge?</p><p>#AimToAmaze </p><p></p><p>How will you contribute to Acme vision</p><p>We are looking for an International Sales Leader to join our Sales team.</p><p><strong>Requirements</strong></p><ul><li><strong>Experience leading multicultural teams.</strong> You have managed people across different regions and know how to turn different perspectives and working styles into one high-performing team.</li><li><strong>Empathy and the ability to motivate.</strong> You care about your people and give direct, precise feedback (radical candor) that keeps them motivated and focused on company goals. With sellers, you listen to their challenges and show clearly why Acme deserves a top spot on their priority list.</li><li><strong>A player-coach with a sales background.</strong> You can join any conversation with stakeholders, whatever their industry or country, and turn it into a commercial agreement. You’ve carried a quota yourself and consistently beaten it. You inspire the team through your own work and prepare them for their next career step.</li><li><strong>E-commerce and marketplace know-how.</strong> You know the industry well. You understand the technical steps a seller needs to join Acme, you know the key industry events and the people behind them, and you can tell which ones are worth the team’s time.</li><li><strong>A data-driven approach.</strong> You track daily performance, spot patterns early, and anticipate problems before they affect results. Data guides your decisions at Acme.</li><li><strong>Ownership of outcomes.</strong> You’re accountable for your team’s signed partnerships and their quality, not for activity. For us, quality means merchants who are still actively trading six months on. </li><li><strong>A collaborative spirit.</strong> You work well with other departments, represent your team’s priorities, and define needs clearly so that implementation is smooth and fast. </li><li><strong>Market and regulatory awareness.</strong> You keep your ears open for new policies and regulations across the EU and the Balkan region. You quickly work out what they mean for sellers and for Acme.</li><li><strong>A “change is the only constant” mindset.</strong> You never settle. You welcome new practices and tools, and bring the whole team along so that improvement becomes a shared habit.</li><li><strong>A builder with AI.</strong> You use AI to build, not just to draft and summarise: dashboards, pipeline views, call analysis and reports. You question a process before you automate it, and you own what you ship. </li><li><strong>Fluent English.</strong> English is essential. Knowing one of our markets’ languages (Bulgarian, Romanian or Polish) is a plus.</li></ul><p><strong>Benefits</strong></p><p><strong>Compensation</strong><br>&nbsp;This role is open with the following gross annual salary range: €35.000 – €49.000.</p><p>Your level, and where you land within its range, is set by how you perform across all stages of our interview process.</p><p></p><p><strong>What's it like to work at Acme?</strong></p><ul><ul><li>A great opportunity to contribute to the evolution of Acme towards becoming one of Europe’s fastest growing Marketplaces</li><li>Thrive in an environment that champions ambitious goals, empowers autonomy, fosters mentoring, and unlocks exciting opportunities for both personal and business growth</li><li>Competitive full-time salary</li><li>Ongoing training and development</li><li>Access to books, online courses, and relevant resources</li><li>Top of the Line tools and equipment</li><li>Private Medical Plan</li><li>Hybrid Working</li><li>Free gym membership at Golden Gym in Athens, plus OAKA cross training &amp; running courses, Padel and online yoga</li><li>For all New Acme Fathers we offer 30 working days paternity leave (1,5 months in total)</li><li>Monthly childcare allowance for all Acme Parents</li><li>Free Acme Plus subscription</li></ul></ul><p></p><p>As part of our dedication to the diversity of our workforce, Acme is committed to Equal Employment Opportunity without regard to race, color, national origin, ethnicity, gender, disability, sexual orientation, or religion.</p><p>Disclaimer:</p><p>Acme collects and processes personal data in accordance with the EU General Data Protection Regulation (GDPR). We are bound to use the information provided within your job application for recruitment purposes only and not to share these with any unauthorized third parties. Furthermore, please be informed that we may utilize Artificial Intelligence (AI) systems and automated tools to assist in the initial screening and ranking of applications. Despite the use of such technology, all final hiring decisions involve human oversight. You have the right to request an explanation regarding the role of AI in your evaluation or to request a manual review of your application by our team.Please read our Recruitment Privacy Policy <a href=\"https://www.acme.gr/candidates-privacy\" rel=\"nofollow noreferrer noopener\" class=\"external\">here</a>.</p>"
+      },
+      {
+        "title": "Join Acme",
+        "shortcode": "4FFDCB70B4",
+        "code": "",
+        "employment_type": "",
+        "telecommuting": false,
+        "department": null,
+        "url": "https://apply.workable.com/j/4FFDCB70B4",
+        "shortlink": "https://apply.workable.com/j/4FFDCB70B4",
+        "application_url": "https://apply.workable.com/j/4FFDCB70B4/apply",
+        "published_on": "2026-07-27",
+        "created_at": "2020-02-11",
+        "country": "Greece",
+        "city": "Athens",
+        "state": "Attica",
+        "education": "",
+        "experience": "",
+        "function": "",
+        "industry": "Information Technology and Services",
+        "locations": [
+          {
+            "country": "Greece",
+            "countryCode": "GR",
+            "city": "Athens",
+            "region": "Attica",
+            "hidden": false
+          }
+        ],
+        "description": "<p>Don’t see an open role that matches your skills, background, or current career aspirations? No worries!</p><p>We are always on the lookout for passionate, talented, and driven individuals who want to make an impact.</p><p>By submitting a General Application, you are joining our Talent Community. This allows our People team to review your profile and contact you as soon as a suitable opportunity, matching your expertise and interests, opens up.</p><p>At <a href=\"https://corporate.acme.gr/\" target=\"_blank\" rel=\"nofollow noreferrer noopener\" class=\"external\">Acme</a>, our mission is simple: we aim to amaze. From our humble beginnings back in 2005, we believe that happy customers equal happy merchants and it’s our job to understand and anticipate their needs and offer them an unparalleled, doubt-free experience.</p><p>Our vision is clear: we aspire to simplify shopping, creating a trusted platform where millions discover and fulfill their online shopping needs easily and safely.</p><p>Whether you're looking for a new smartphone, restocking your pantry with essentials, seeking the perfect outfit for an upcoming event, or simply hunting for that collectible gaming console, Acme is your trusted partner for seamless shopping experiences.</p><p>And our ambitions extend far beyond Greece's borders. We're on a trajectory to become one of Europe's fastest-growing Marketplaces, with exciting expansions already underway in Cyprus and the Balkans. Our commitment to customer satisfaction remains paramount, guiding every decision we make.</p><p>To achieve our vision, we seek individuals who share our passion for e-commerce and technology. If you're driven by the desire to create extraordinary shopping moments for our users, as well as help sellers all around the world grow their businesses, then we want you on our team.</p><p>Join us at Acme and be part of a journey that's reshaping the way we shop online. Together, let's turn everyday moments into remarkable experiences.</p><p></p><p><strong>Ready for the challenge?</strong></p><p><strong>Requirements</strong></p><p>While specific technical or functional requirements depend on the role, across all teams at Acme we look for people who embody our core values:<br></p><ul><li><strong>User-First &amp; Innovative:</strong> You focus on solving real user problems and look beyond standard solutions (\"see cars, not horses\").</li><li><strong>Driven &amp; Accountable:</strong> You take full ownership of your work, value results over output, and have a strong bias for action.</li><li><strong>Curious &amp; Adaptable:</strong> You embrace change, learn fast, and value momentum (\"now is better than perfect\").</li><li><strong>Great Teammates:</strong> You are humble, helpful, open to feedback, and ready to speak up, disagree, and commit.</li></ul><p><strong>Benefits</strong></p><p><strong>What's it like to work at Acme?</strong></p><ul><ul><li>A great opportunity to contribute to the evolution of Acme towards becoming one of Europe’s fastest growing Marketplaces</li><li>Thrive in an environment that champions ambitious goals, empowers autonomy, fosters mentoring, and unlocks exciting opportunities for both personal and business growth</li><li>Competitive full-time salary</li><li>Ongoing training and development</li><li>Access to books, online courses, and relevant resources</li><li>Top of the Line tools and equipment</li><li>Private Medical Plan</li><li>Hybrid Working</li><li>Free gym membership at Golden Gym in Athens, plus OAKA cross training &amp; running courses, Padel and online yoga</li><li>For all New Acme Fathers we offer 30 working days paternity leave (1,5 months in total)</li><li>Monthly childcare allowance for all Acme Parents</li><li>Free Acme Plus subscription</li></ul></ul><p></p><p>As part of our dedication to the diversity of our workforce, Acme is committed to Equal Employment Opportunity without regard to race, color, national origin, ethnicity, gender, disability, sexual orientation, or religion.</p><p>Disclaimer:</p><p>Acme collects and processes personal data in accordance with the EU General Data Protection Regulation (GDPR). We are bound to use the information provided within your job application for recruitment purposes only and not to share these with any unauthorized third parties. Furthermore, please be informed that we may utilize Artificial Intelligence (AI) systems and automated tools to assist in the initial screening and ranking of applications. Despite the use of such technology, all final hiring decisions involve human oversight. You have the right to request an explanation regarding the role of AI in your evaluation or to request a manual review of your application by our team. Please read our Recruitment Privacy Policy <a href=\"https://www.acme.gr/candidates-privacy\" rel=\"nofollow noreferrer noopener\" class=\"external\">here</a>.</p>"
+      }
+    ]
+  }
+}

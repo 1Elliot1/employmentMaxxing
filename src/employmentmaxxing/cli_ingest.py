@@ -1,0 +1,167 @@
+"""CLI commands that fetch jobs: `refresh` (FR-207)."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Annotated
+
+import typer
+
+from employmentmaxxing.cli import DataDirOption, app
+from employmentmaxxing.config import user_agent
+from employmentmaxxing.connectors.registry import connector_ids
+from employmentmaxxing.errors import EmploymentMaxxingError
+from employmentmaxxing.ingest.orchestrator import Orchestrator, RefreshReport
+from employmentmaxxing.runtime import AppContext, open_context
+
+
+async def run_refresh(
+    ctx: AppContext, sources: list[str] | None, company: str | None, profile: str | None = None
+) -> RefreshReport:
+    """One refresh with a fresh HTTP client."""
+    orchestrator = Orchestrator(ctx)
+    try:
+        return await orchestrator.refresh(sources=sources, company=company, profile=profile)
+    finally:
+        await orchestrator.aclose()
+
+
+@app.command()
+def refresh(
+    data_dir: DataDirOption = None,
+    source: Annotated[
+        list[str] | None, typer.Option("--source", help="Only this source (repeatable), e.g. greenhouse.")
+    ] = None,
+    company: Annotated[
+        str | None, typer.Option("--company", help="Only this watched company (slug or name).")
+    ] = None,
+    profile: Annotated[
+        str | None, typer.Option("--profile", help="Only this role profile's searches (its id).")
+    ] = None,
+) -> None:
+    """Fetch new jobs from every enabled source now."""
+    unknown = sorted(set(source or []) - set(connector_ids()))
+    if unknown:
+        typer.echo(f"Unknown source(s): {', '.join(unknown)}. Known: {', '.join(connector_ids())}", err=True)
+        raise typer.Exit(code=2)
+    try:
+        ctx = open_context(data_dir)
+    except EmploymentMaxxingError as exc:
+        typer.echo(f"Could not start: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    try:
+        report = asyncio.run(run_refresh(ctx, source or None, company, profile))
+    finally:
+        ctx.close()
+    if not report.runs:
+        typer.echo("Nothing to refresh: no watched companies and no searches. Add companies or sources.")
+        return
+    for run in report.runs:
+        line = f"  {run.status.upper():12} {run.source:12} {run.target:30} fetched {run.fetched:4}"
+        line += f"  new {run.new:4}"
+        typer.echo(line + (f"  ({run.error})" if run.error else ""))
+    counts = ", ".join(f"{count} {status}" for status, count in sorted(report.by_status().items()))
+    typer.echo(f"\nDone: {counts}.")
+
+
+@app.command()
+def demo(data_dir: DataDirOption = None) -> None:
+    """Load made-up sample jobs so you can try EmploymentMaxxing offline."""
+    from employmentmaxxing.demo import load_demo
+
+    try:
+        ctx = open_context(data_dir)
+    except EmploymentMaxxingError as exc:
+        typer.echo(f"Could not start: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    try:
+        summary = load_demo(ctx)
+    finally:
+        ctx.close()
+    if summary.already_loaded:
+        typer.echo(f"Sample data is already loaded ({summary.jobs} jobs).")
+    else:
+        typer.echo(
+            f"Loaded {summary.jobs} sample jobs from {summary.sources} sources "
+            f"and {summary.companies} made-up companies."
+        )
+
+
+@app.command()
+def rescore(data_dir: DataDirOption = None) -> None:
+    """Recompute the Real Job Score of every open job (run it after editing scoring.yaml)."""
+    from employmentmaxxing.scoring.service import rescore_jobs
+    from employmentmaxxing.scoring.weights import load_weights
+
+    try:
+        ctx = open_context(data_dir)
+    except EmploymentMaxxingError as exc:
+        typer.echo(f"Could not start: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    try:
+        weights = load_weights(ctx.paths)
+        if weights.error:
+            typer.echo(f"scoring.yaml was ignored ({weights.error}); using the default weights.", err=True)
+        with ctx.session_factory() as session, session.begin():
+            stats = rescore_jobs(session, ctx.clock.now(), weights, tz=ctx.timezone())
+    finally:
+        ctx.close()
+    typer.echo(f"Rescored {stats.scored} jobs; {stats.events} moved by 10 points or more.")
+
+
+@app.command()
+def detect(url: Annotated[str, typer.Argument(help="A careers page or job board address.")]) -> None:
+    """Find which job board a company uses (Greenhouse, Lever, Workday, ...) and count its jobs."""
+    from employmentmaxxing.clock import SystemClock
+    from employmentmaxxing.ingest.detect import confirm
+    from employmentmaxxing.ingest.detect import detect as run_detect
+    from employmentmaxxing.ingest.http import HttpClient
+
+    async def go() -> None:
+        async with HttpClient(user_agent=user_agent(None), clock=SystemClock()) as http:
+            found = await run_detect(url, http)
+            typer.echo(f"ats_type:   {found.ats_type}")
+            typer.echo(f"slug:       {found.slug or '-'}")
+            typer.echo(f"board_url:  {found.board_url or '-'}")
+            typer.echo(f"confidence: {found.confidence}")
+            if found.message:
+                typer.echo(found.message)
+            if found.supported:
+                try:
+                    count, name = await confirm(found, http, SystemClock())
+                except EmploymentMaxxingError as exc:
+                    typer.echo(f"Couldn't confirm the board: {exc}", err=True)
+                    raise typer.Exit(code=1) from exc
+                typer.echo(f"jobs:       {count}" + (f"  ({name})" if name else ""))
+
+    asyncio.run(go())
+
+
+@app.command("add-company")
+def add_company_command(
+    url: Annotated[str, typer.Argument(help="A careers page or job board address.")],
+    data_dir: DataDirOption = None,
+) -> None:
+    """Detect a company's job board, confirm it, and watch it."""
+    from employmentmaxxing.companies import add_company
+
+    try:
+        ctx = open_context(data_dir)
+    except EmploymentMaxxingError as exc:
+        typer.echo(f"Could not start: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    async def go() -> bool:
+        from employmentmaxxing.ingest.http import HttpClient
+
+        async with HttpClient(user_agent=ctx.user_agent, clock=ctx.clock) as http:
+            result = await add_company(ctx, url, http)
+        typer.echo(result.message)
+        return result.ok
+
+    try:
+        ok = asyncio.run(go())
+    finally:
+        ctx.close()
+    if not ok:
+        raise typer.Exit(code=1)

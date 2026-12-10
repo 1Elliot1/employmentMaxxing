@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "source": "lever",
+    "case": "not_found_404",
+    "synthetic": true,
+    "derived_from": null,
+    "why": "site not on this regional host"
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body_format": "json",
+  "body": {
+    "ok": false,
+    "error": "Document not found"
+  }
+}

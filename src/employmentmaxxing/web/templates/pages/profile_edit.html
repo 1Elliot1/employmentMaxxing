@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ "New profile" if is_new else data.name }} · {{ app_name }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="/profiles">Role profiles</a></p>
+<h1>{{ "New profile" if is_new else "Edit " ~ data.name }}</h1>
+<form id="profile-form" class="profile-form setup-form" method="post" action="/profiles/{{ 'new' if is_new else data.id }}" hx-post="/profiles/{{ 'new' if is_new else data.id }}" hx-target="main" hx-select="main" hx-swap="outerHTML" novalidate>
+  {% if errors %}
+  <div class="notice notice--problem" role="alert" tabindex="-1" data-focus-on-swap>
+    <p><strong>Not saved yet:</strong></p>
+    <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+  <fieldset>
+    <legend>Basics</legend>
+    <label for="p-name">Name</label>
+    <input id="p-name" name="name" type="text" value="{{ data.name }}" required>
+    {% if is_new %}
+    <label for="p-id">Short id (optional)</label>
+    <input id="p-id" name="id" type="text" value="{{ data.id }}" aria-describedby="p-id-help">
+    <p id="p-id-help" class="help">Lower-case letters, digits and dashes, used in links. Made from the name if empty.</p>
+    {% endif %}
+    <label class="inline"><input type="checkbox" name="enabled" value="on"{% if data.enabled %} checked{% endif %}> Use this profile</label>
+  </fieldset>
+  {% set list_labels = {
+    "title_any": ("Job titles to look for", "One per line. A job matches if its title contains any of these words or phrases."),
+    "title_exclude": ("Titles to skip", "One per line. Jobs whose titles contain these are hidden."),
+    "keywords_any": ("Helpful keywords", "One per line. Jobs mentioning these rank higher when sorting by relevance; they never hide jobs."),
+    "keywords_exclude": ("Deal-breaker phrases", "One per line. Jobs whose descriptions contain these are hidden."),
+    "locations": ("Locations", "One per line, like \"Boston, MA\" or \"Remote (US)\"."),
+  } %}
+  <fieldset>
+    <legend>What to match</legend>
+    {% for field in list_fields %}{% set label, help = list_labels[field] %}
+    <label for="p-{{ field }}">{{ label }}</label>
+    <textarea id="p-{{ field }}" name="{{ field }}" rows="{{ 6 if field == 'title_any' else 3 }}" aria-describedby="p-{{ field }}-help">{{ data[field]|join("\n") }}</textarea>
+    <p id="p-{{ field }}-help" class="help">{{ help }}</p>
+    {% endfor %}
+  </fieldset>
+  <fieldset>
+    <legend>Work style</legend>
+    <label for="p-remote">Remote preference</label>
+    <select id="p-remote" name="remote">{% for mode in remote_modes %}<option value="{{ mode }}"{% if mode == data.remote %} selected{% endif %}>{{ mode|replace("_", " ")|capitalize }}</option>{% endfor %}</select>
+    <label for="p-scope">Remote jobs must be open to</label>
+    <select id="p-scope" name="remote_scope">{% for scope in remote_scopes %}<option value="{{ scope }}"{% if scope == data.remote_scope %} selected{% endif %}>{{ {"any": "Anywhere", "us": "People in the US", "worldwide": "Anyone, worldwide"}[scope] }}</option>{% endfor %}</select>
+  </fieldset>
+  <fieldset class="checks">
+    <legend>Hide these levels</legend>
+    {% for s in seniorities %}<label><input type="checkbox" name="seniority_exclude" value="{{ s }}"{% if s in data.seniority_exclude %} checked{% endif %}> {{ seniority_labels.get(s, s) }}</label>{% endfor %}
+  </fieldset>
+  <fieldset class="checks">
+    <legend>Kinds of work (none ticked means any)</legend>
+    {% for t in employment_types %}<label><input type="checkbox" name="employment_types" value="{{ t }}"{% if t in data.employment_types %} checked{% endif %}> {{ t|replace("_", " ")|capitalize }}</label>{% endfor %}
+  </fieldset>
+  <fieldset>
+    <legend>Limits</legend>
+    <label for="p-years">Most years of experience a job may ask for</label>
+    <input id="p-years" name="max_years_required" type="text" inputmode="numeric" value="{{ data.max_years_required if data.max_years_required is not none else '' }}">
+    <label for="p-salary">Minimum yearly salary</label>
+    <input id="p-salary" name="min_salary" type="text" inputmode="numeric" value="{{ data.min_salary if data.min_salary is not none else '' }}">
+  </fieldset>
+  <details class="filter-panel">
+    <summary>What gets fetched from each source</summary>
+    <p class="help">These only decide what EmploymentMaxxing asks job sites for. They never hide results.</p>
+    <input type="hidden" name="sources.shown" value="1">
+    {% for key, label in source_lists %}
+    <label for="s-{{ key }}">{{ label }}</label>
+    <textarea id="s-{{ key }}" name="sources.{{ key }}" rows="2">{{ (data.sources.get(key) or [])|join("\n") }}</textarea>
+    {% endfor %}
+    <label for="s-adzuna">Adzuna category (optional)</label>
+    <input id="s-adzuna" name="sources.adzuna_category" type="text" value="{{ data.sources.get('adzuna_category') or '' }}">
+    <label class="inline"><input type="checkbox" name="sources.problogger" value="on"{% if data.sources.get('problogger') %} checked{% endif %}> Search the ProBlogger writing jobs feed</label>
+  </details>
+  <p class="detail-actions"><button type="submit">Save profile</button> <a href="/profiles">Cancel</a></p>
+</form>
+{% endblock %}

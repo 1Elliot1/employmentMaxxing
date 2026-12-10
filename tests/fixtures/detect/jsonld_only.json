@@ -1,0 +1,15 @@
+{
+  "_meta": {
+    "source": "detect",
+    "case": "jsonld_only",
+    "synthetic": true,
+    "derived_from": null,
+    "why": "only JSON-LD JobPosting, no ATS"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body_format": "html",
+  "body": "<!doctype html><html><head><title>Careers at Initech</title><script type=\"application/ld+json\">{\"@context\": \"https://schema.org\", \"@type\": \"JobPosting\", \"title\": \"Senior Copywriter\", \"identifier\": {\"@type\": \"PropertyValue\", \"name\": \"Initech\", \"value\": \"INI-100\"}, \"datePosted\": \"2026-12-01\", \"validThrough\": \"2027-01-31T00:00:00Z\", \"employmentType\": \"FULL_TIME\", \"hiringOrganization\": {\"@type\": \"Organization\", \"name\": \"Initech\"}, \"jobLocation\": {\"@type\": \"Place\", \"address\": {\"@type\": \"PostalAddress\", \"addressLocality\": \"Austin\", \"addressRegion\": \"TX\", \"addressCountry\": \"US\"}}, \"baseSalary\": {\"@type\": \"MonetaryAmount\", \"currency\": \"USD\", \"value\": {\"@type\": \"QuantitativeValue\", \"minValue\": 70000, \"maxValue\": 90000, \"unitText\": \"YEAR\"}}, \"description\": \"<p>Write for <strong>Initech<\\/strong>.<\\/p><script>alert(1)<\\/script>\", \"url\": \"https://careers.initech.example.com/jobs/senior-copywriter\"}</script></head><body><h1>Open roles</h1><ul><li><a href=\"/jobs/senior-copywriter\">Senior Copywriter</a></li><li><a href=\"https://careers.initech.example.com/jobs/ux-writer\">UX Writer</a></li><li><a href=\"https://elsewhere.example.org/jobs/not-ours\">Partner job</a></li><li><a href=\"/about\">About us</a></li></ul></body></html>"
+}

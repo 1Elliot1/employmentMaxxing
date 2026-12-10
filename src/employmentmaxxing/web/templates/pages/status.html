@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Status · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>Status</h1>
+<p class="lede">
+  {% if report.ok %}Everything EmploymentMaxxing needs is in place.{% else %}Something needs attention. Each problem below says what to do.{% endif %}
+  Checked {{ time_tag(checked_at) }}.
+</p>
+
+<section aria-labelledby="checks-heading">
+  <h2 id="checks-heading">Checks</h2>
+  <table class="checks">
+    <thead><tr><th scope="col">Check</th><th scope="col">Result</th><th scope="col">Details</th></tr></thead>
+    <tbody>
+      {% for check in report.checks %}
+      <tr>
+        <th scope="row">{{ check.label }}</th>
+        <td><span class="badge badge--{{ check.status.value }}">{{ check.status.value | upper }}</span></td>
+        <td>{{ check.detail }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section aria-labelledby="data-heading">
+  <h2 id="data-heading">Your data</h2>
+  <dl class="facts">
+    <dt>Data folder</dt><dd><code>{{ data_dir }}</code></dd>
+    {% for label, count in counts.items() %}
+    <dt>{{ label }}</dt><dd>{{ count }}</dd>
+    {% endfor %}
+  </dl>
+</section>
+{% endblock %}

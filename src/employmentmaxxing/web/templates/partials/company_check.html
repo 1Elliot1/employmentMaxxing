@@ -1,0 +1,13 @@
+<div class="check-result {{ 'check-result--ok' if result.ok else 'check-result--problem' }}" role="status">
+  <p>{{ result.message }}</p>
+  {% if result.ok %}
+  <dl class="facts">
+    <dt>Job board</dt><dd>{{ source_info(result.detection.ats_type).name }}{% if result.detection.board_url %} · <a href="{{ result.detection.board_url }}" target="_blank" rel="noopener noreferrer">{{ result.detection.board_url }}</a>{% endif %}</dd>
+    <dt>Open jobs right now</dt><dd>{{ result.job_count }}</dd>
+  </dl>
+  <form method="post" action="/companies/add" hx-post="/companies/add" hx-target="#check-result">
+    <input type="hidden" name="url" value="{{ url }}">
+    <button type="submit">Watch {{ result.company_name }}</button>
+  </form>
+  {% endif %}
+</div>

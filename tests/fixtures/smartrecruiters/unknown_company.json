@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "source": "smartrecruiters",
+    "case": "unknown_company",
+    "url": "https://api.smartrecruiters.com/v1/companies/Acme/postings?limit=100&offset=0",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-09T21:45:15+00:00",
+    "replacements": [
+      "Acme"
+    ],
+    "scrubbed": true,
+    "synthetic": true,
+    "derived_from": "board_page1.json",
+    "why": "SmartRecruiters answers 200 with no jobs for unknown ids"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "etag": "W/\"25d59-xnxhQfGPZM4PB7RSVT6F0zUoNeY\""
+  },
+  "body_format": "json",
+  "body": {
+    "offset": 0,
+    "limit": 100,
+    "totalFound": 0,
+    "content": []
+  }
+}

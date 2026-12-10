@@ -1,0 +1,28 @@
+{
+  "_meta": {
+    "source": "workable",
+    "case": "empty_board",
+    "url": "https://apply.workable.com/api/v1/widget/accounts/acme?details=true",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-09T21:45:56+00:00",
+    "trimmed": null,
+    "replacements": [
+      "acme",
+      "Acme"
+    ],
+    "scrubbed": true,
+    "synthetic": false
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body_format": "json",
+  "body": {
+    "name": "Acme",
+    "description": null,
+    "jobs": []
+  }
+}

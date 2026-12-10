@@ -1,0 +1,49 @@
+{# Save / Mark applied / Dismiss / Open listing for one job. `tracked` is its application, if any. #}
+<div class="job-actions" id="actions-{{ job_id }}">
+  {% set action_url = "/jobs/" ~ job_id ~ "/state" %}
+  {% set track_url = "/jobs/" ~ job_id ~ "/track" %}
+  {% set place = where if where is defined else "card" %}
+  {% set app = tracked if tracked is defined else none %}
+  {% if app and app.status != "saved" %}
+  <p class="tracked">In your tracker: <a href="/tracker/{{ app.id }}">{{ status_label(app.status) }}</a>{% if app.next_action_due and app.status == "applied" %} · {{ app.next_action or 'Follow up' }} due {{ app.next_action_due|day }}{% endif %}</p>
+  {% else %}
+  {% if state == "saved" %}
+  <form method="post" action="{{ action_url }}" hx-post="{{ action_url }}" hx-target="#actions-{{ job_id }}" hx-swap="outerHTML">
+    <input type="hidden" name="state" value="seen">
+    <input type="hidden" name="where" value="{{ place }}">
+    <button type="submit" class="secondary" aria-pressed="true">Saved ✓ <span class="visually-hidden">(select to unsave)</span></button>
+  </form>
+  {% else %}
+  <form method="post" action="{{ action_url }}" hx-post="{{ action_url }}" hx-target="#actions-{{ job_id }}" hx-swap="outerHTML">
+    <input type="hidden" name="state" value="saved">
+    <input type="hidden" name="where" value="{{ place }}">
+    <button type="submit">Save</button>
+  </form>
+  {% endif %}
+  <form method="post" action="{{ track_url }}" hx-post="{{ track_url }}" hx-target="#actions-{{ job_id }}" hx-swap="outerHTML">
+    <input type="hidden" name="status" value="applied">
+    <input type="hidden" name="where" value="{{ place }}">
+    <button type="submit" class="secondary">Mark applied</button>
+  </form>
+  {% endif %}
+  {% if state == "dismissed" %}
+  <p class="muted">Dismissed{% if reason %} ({{ dismiss_reasons[reason] }}){% endif %}.</p>
+  <form method="post" action="{{ action_url }}" hx-post="{{ action_url }}" hx-target="#actions-{{ job_id }}" hx-swap="outerHTML">
+    <input type="hidden" name="state" value="seen">
+    <input type="hidden" name="where" value="{{ place }}">
+    <button type="submit" class="secondary">Undo dismiss</button>
+  </form>
+  {% elif not app or app.status == "saved" %}
+  <form class="dismiss-form" method="post" action="{{ action_url }}" hx-post="{{ action_url }}" hx-target="#actions-{{ job_id }}" hx-swap="outerHTML">
+    <input type="hidden" name="state" value="dismissed">
+    <input type="hidden" name="where" value="{{ place }}">
+    <label for="reason-{{ job_id }}" class="visually-hidden">Reason for dismissing this job</label>
+    <select id="reason-{{ job_id }}" name="reason">
+      <option value="">No reason</option>
+      {% for key, label in dismiss_reasons.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="secondary">Dismiss</button>
+  </form>
+  {% endif %}
+  {% if open_url %}<a class="button-link" href="{{ open_url }}" target="_blank" rel="noopener noreferrer">Open listing<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+</div>

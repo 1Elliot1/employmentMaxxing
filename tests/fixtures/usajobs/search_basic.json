@@ -1,0 +1,117 @@
+{
+  "_meta": {
+    "source": "usajobs",
+    "case": "search_basic",
+    "synthetic": true,
+    "derived_from": null,
+    "why": "no API key available; shape from developer.usajobs.gov",
+    "url": "https://data.usajobs.gov/api/search?Keyword=writer&JobCategoryCode=1082&DatePosted=14"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body_format": "json",
+  "body": {
+    "LanguageCode": "EN",
+    "SearchParameters": {},
+    "SearchResult": {
+      "SearchResultCount": 2,
+      "SearchResultCountAll": 2,
+      "SearchResultItems": [
+        {
+          "MatchedObjectId": "800000001",
+          "MatchedObjectDescriptor": {
+            "PositionID": "DEPT-26-0001",
+            "PositionTitle": "Writer-Editor",
+            "PositionURI": "https://www.usajobs.gov/job/800000001",
+            "ApplyURI": [
+              "https://www.usajobs.gov/job/800000001"
+            ],
+            "PositionLocationDisplay": "Washington, District of Columbia",
+            "PositionLocation": [
+              {
+                "LocationName": "Washington, District of Columbia",
+                "CountryCode": "United States",
+                "CityName": "Washington, District of Columbia"
+              }
+            ],
+            "OrganizationName": "Department of Examples",
+            "DepartmentName": "Department of Examples",
+            "JobCategory": [
+              {
+                "Name": "Writing And Editing",
+                "Code": "1082"
+              }
+            ],
+            "PositionSchedule": [
+              {
+                "Name": "Full-time",
+                "Code": "1"
+              }
+            ],
+            "PositionRemuneration": [
+              {
+                "MinimumRange": "86962.0",
+                "MaximumRange": "113047.0",
+                "RateIntervalCode": "Per Year",
+                "Description": "Per Year"
+              }
+            ],
+            "PositionStartDate": "2026-12-02T00:00:00.0000",
+            "PositionEndDate": "2026-12-16T23:59:59.9970",
+            "PublicationStartDate": "2026-12-02T00:00:00.0000",
+            "ApplicationCloseDate": "2026-12-16T23:59:59.9970",
+            "UserArea": {
+              "Details": {
+                "JobSummary": "Writes and edits agency publications.",
+                "TeleworkEligible": true,
+                "RemoteIndicator": false
+              }
+            }
+          }
+        },
+        {
+          "MatchedObjectId": "800000002",
+          "MatchedObjectDescriptor": {
+            "PositionID": "DEPT-26-0002",
+            "PositionTitle": "Public Affairs Specialist",
+            "PositionURI": "https://www.usajobs.gov/job/800000002",
+            "ApplyURI": [
+              "https://www.usajobs.gov/job/800000002"
+            ],
+            "PositionLocation": [
+              {
+                "LocationName": "Anywhere in the U.S. (remote job)",
+                "CountryCode": "United States"
+              }
+            ],
+            "OrganizationName": "Agency of Examples",
+            "DepartmentName": "Department of Examples",
+            "PositionSchedule": [
+              {
+                "Name": "Full-time",
+                "Code": "1"
+              }
+            ],
+            "PositionRemuneration": [
+              {
+                "MinimumRange": "45",
+                "MaximumRange": "58",
+                "RateIntervalCode": "Per Hour"
+              }
+            ],
+            "PublicationStartDate": "2026-12-05T00:00:00.0000",
+            "ApplicationCloseDate": "2026-12-01T23:59:59.9970",
+            "UserArea": {
+              "Details": {
+                "JobSummary": "Plans communications.",
+                "RemoteIndicator": true
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

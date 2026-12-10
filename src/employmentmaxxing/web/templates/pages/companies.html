@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Companies · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>Companies</h1>
+<p class="lede">EmploymentMaxxing checks the job boards of watched companies on every refresh. Jobs found there count as confirmed on the company's own site.</p>
+
+<section aria-labelledby="add-heading" class="add-company">
+  <h2 id="add-heading">Add a company</h2>
+  <form method="post" action="/companies/check" hx-post="/companies/check" hx-target="#check-result" hx-indicator="#check-loading">
+    <label for="company-url">Careers page or job board address</label>
+    <div class="query-row">
+      <input id="company-url" name="url" type="text" required placeholder="https://boards.greenhouse.io/acme or https://acme.com/careers" aria-describedby="company-url-help">
+      <button type="submit">Find job board</button>
+    </div>
+    <p id="company-url-help" class="help">Works with Greenhouse, Lever, Ashby, SmartRecruiters, Workable and Workday boards, and careers pages that publish job data.</p>
+  </form>
+  <p id="check-loading" class="htmx-indicator" role="status">Checking…</p>
+  <div id="check-result" aria-live="polite"></div>
+</section>
+
+<nav class="tabs" aria-label="Company lists">
+  <ul>
+    {% for name, label in [("watched", "Watched"), ("discovered", "Discovered"), ("ignored", "Ignored")] %}
+    <li><a href="/companies?tab={{ name }}"{% if tab == name %} aria-current="page"{% endif %}>{{ label }} ({{ counts[name] }})</a></li>
+    {% endfor %}
+  </ul>
+</nav>
+
+{% if rows %}
+<table class="companies">
+  <thead><tr><th scope="col">Company</th><th scope="col">Job board</th><th scope="col">Last check</th><th scope="col">Open jobs</th><th scope="col">Match your profiles</th><th scope="col">Actions</th></tr></thead>
+  <tbody>
+    {% for row in rows %}
+    {% set c = row.company %}
+    <tr id="company-{{ c.id }}">
+      <th scope="row">{{ c.name }}{% if c.discovered_via %}<br><span class="muted">Found via {{ source_info(c.discovered_via).name }}</span>{% endif %}</th>
+      <td>{% if c.ats_type %}{{ source_info(c.ats_type).name }}{% endif %}{% if row.board_url %} · <a href="{{ row.board_url }}" target="_blank" rel="noopener noreferrer">open board<span class="visually-hidden"> for {{ c.name }} (new tab)</span></a>{% endif %}</td>
+      <td>{% if c.last_checked_at %}{{ c.last_check_status|replace('_', ' ') }}, {{ time_tag(c.last_checked_at) }}{% else %}Not checked yet{% endif %}</td>
+      <td>{{ row.open_jobs }}{% if c.ats_meta.get("confirmed_job_count") is not none and row.open_jobs == 0 %} <span class="muted">({{ c.ats_meta["confirmed_job_count"] }} on the board)</span>{% endif %}</td>
+      <td>{{ row.matching_jobs }}</td>
+      <td class="row-actions">
+        {% if tab == "watched" %}
+        <form method="post" action="/companies/{{ c.id }}/unwatch" hx-post="/companies/{{ c.id }}/unwatch"><button type="submit" class="secondary">Stop watching<span class="visually-hidden"> {{ c.name }}</span></button></form>
+        <form method="post" action="/companies/{{ c.id }}/remove" hx-post="/companies/{{ c.id }}/remove"><button type="submit" class="secondary">Remove<span class="visually-hidden"> {{ c.name }}</span></button></form>
+        {% elif tab == "discovered" %}
+        <form method="post" action="/companies/{{ c.id }}/approve" hx-post="/companies/{{ c.id }}/approve"><button type="submit">Watch<span class="visually-hidden"> {{ c.name }}</span></button></form>
+        <form method="post" action="/companies/{{ c.id }}/ignore" hx-post="/companies/{{ c.id }}/ignore"><button type="submit" class="secondary">Ignore<span class="visually-hidden"> {{ c.name }}</span></button></form>
+        {% else %}
+        <form method="post" action="/companies/{{ c.id }}/unignore" hx-post="/companies/{{ c.id }}/unignore"><button type="submit" class="secondary">Stop ignoring<span class="visually-hidden"> {{ c.name }}</span></button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+  {% if tab == "watched" %}<h2>No watched companies yet</h2><p>Paste a company's careers page or job board address above. Companies you watch are checked on every refresh.</p>
+  {% elif tab == "discovered" %}<h2>Nothing discovered yet</h2><p>When a job from another source links to a company's own job board, the company shows up here.</p>
+  {% else %}<h2>No ignored companies</h2><p>Companies you ignore are never watched automatically.</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

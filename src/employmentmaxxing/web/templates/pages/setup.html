@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Setup · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>{% if first_run %}Welcome! Let's set up your job search{% else %}Setup{% endif %}</h1>
+<p class="lede">Six quick choices. You can come back and change any of them later. Nothing here is shared with anyone: it stays on this computer.</p>
+{% include "partials/setup_form.html" %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{# Import step 3: what happened, with every row that wasn't imported and why. #}
+<div id="import-step" class="import-step">
+  <h2 id="report-heading" tabindex="-1" data-focus-on-swap>Import finished</h2>
+  <ul class="import-summary">
+    <li><strong>{{ report.imported }}</strong> application{{ '' if report.imported == 1 else 's' }} imported{% if report.linked %} ({{ report.linked }} linked to jobs {{ app_name }} already had){% endif %}.</li>
+    {% if report.duplicates %}<li>{{ report.duplicates }} already in your tracker, skipped.</li>{% endif %}
+    {% if report.blank %}<li>{{ report.blank }} empty row{{ '' if report.blank == 1 else 's' }} skipped.</li>{% endif %}
+  </ul>
+  {% if report.problems %}
+  <div class="notice notice--problem" role="alert">
+    <h3>{{ report.problems|length }} row{{ '' if report.problems|length == 1 else 's' }} couldn't be imported</h3>
+    <p>Fix these in your spreadsheet and import it again. Rows that were imported this time will be skipped.</p>
+    <table class="import-problems">
+      <thead><tr><th scope="col">Row</th><th scope="col">Problem</th></tr></thead>
+      <tbody>
+        {% for problem in report.problems %}<tr><th scope="row">{{ problem.row }}</th><td>{{ problem.message[:1]|upper }}{{ problem.message[1:] }}{{ '' if problem.message.endswith('.') else '.' }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  <p class="row-actions"><a class="button-link button-link--primary" href="/tracker">Open the tracker</a> <a href="/tracker/import">Import another file</a></p>
+</div>

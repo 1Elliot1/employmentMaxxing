@@ -1,0 +1,78 @@
+{# The setup wizard form (FR-101). Swapped in place when HTMX gets validation errors back. #}
+<form id="setup-form" class="setup-form" method="post" action="/setup" hx-post="/setup" hx-target="#setup-form" hx-swap="outerHTML" novalidate>
+  {% if errors %}
+  <div class="notice notice--problem" role="alert" tabindex="-1" data-focus-on-swap>
+    <p><strong>Please fix this first:</strong></p>
+    <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <fieldset class="checks">
+    <legend>1. What kind of jobs are you looking for?</legend>
+    <p class="help">Pick one or more starting points. Each is a "role profile" you can fine-tune later on the Profiles page.</p>
+    {% for row in choices %}
+    <label><input type="checkbox" name="profiles" value="{{ row.profile.id }}"{% if row.checked %} checked{% endif %}> {{ row.profile.name }}{% if row.own %} <span class="muted">(yours)</span>{% endif %}</label>
+    {% endfor %}
+  </fieldset>
+
+  <fieldset>
+    <legend>2. Where can you work?</legend>
+    <label for="setup-locations">Locations, one per line</label>
+    <textarea id="setup-locations" name="locations" rows="3" placeholder="Remote (US)&#10;New York, NY" aria-describedby="setup-locations-help">{{ locations }}</textarea>
+    <p id="setup-locations-help" class="help">Cities like "Boston, MA", or "Remote (US)". Leave empty to keep each profile's own locations.</p>
+    <label for="setup-remote">Remote preference</label>
+    <select id="setup-remote" name="remote">
+      <option value="keep">Keep each profile's setting</option>
+      {% for value, label in remote_labels.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+    </select>
+  </fieldset>
+
+  <fieldset class="checks" id="sources">
+    <legend>3. Which sources should it search?</legend>
+    <p class="help">All of these are free. Adzuna and USAJOBS need a free key (links below); the rest work as they are.</p>
+    {% for item in sources %}{% set cls = item.cls %}
+    <label><input type="checkbox" name="sources" value="{{ cls.id }}"{% if item.enabled %} checked{% endif %}> {{ cls.policy.display_name }} <span class="muted">· {{ cls.policy.good_for }}</span></label>
+    {% endfor %}
+    <div class="secret-fields">
+      {% for source, name, label, saved in key_fields %}
+      <div class="secret-field">
+        <label for="key-{{ name }}">{{ label }}</label>
+        <div class="query-row">
+          <input id="key-{{ name }}" name="{{ name }}" type="password" autocomplete="off" spellcheck="false" aria-describedby="key-{{ name }}-help">
+          <button type="button" class="secondary" data-toggle-secret="key-{{ name }}" aria-pressed="false">Show<span class="visually-hidden"> {{ label }}</span></button>
+        </div>
+        <p id="key-{{ name }}-help" class="help">
+          {% if saved %}A key is saved. Leave this empty to keep it.
+            <label class="inline"><input type="checkbox" name="remove_{{ name }}" value="1"> Remove the saved {{ label }}</label>
+          {% else %}Not set.{% endif %}
+          {% if signup.get(source) %}<a href="{{ signup[source] }}" target="_blank" rel="noopener noreferrer">Get a free key<span class="visually-hidden"> for {{ label }} (new tab)</span></a>{% endif %}
+        </p>
+      </div>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset class="checks">
+    <legend>4. LinkedIn and Indeed (optional scraper plugin)</legend>
+    <p class="notice">{{ scraper_notice }}</p>
+    <label><input type="checkbox" name="scraper" value="on" disabled aria-describedby="scraper-help"> Turn on the scraper plugin</label>
+    <p id="scraper-help" class="help">The plugin isn't installed, so it stays off. That's the recommended choice: everything else works without it.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>5. How often should it look for new jobs?</legend>
+    <label for="setup-cadence">Refresh every</label>
+    <select id="setup-cadence" name="refresh_interval_hours">
+      {% for hours in cadences %}<option value="{{ hours }}"{% if hours == refresh_interval_hours %} selected{% endif %}>{{ hours }} hours</option>{% endfor %}
+    </select>
+  </fieldset>
+
+  <fieldset>
+    <legend>6. Your email (optional)</legend>
+    <label for="setup-email">Contact email</label>
+    <input id="setup-email" name="contact_email" type="email" value="{{ contact_email }}" autocomplete="email" aria-describedby="setup-email-help">
+    <p id="setup-email-help" class="help">Some job sites ask apps to say who's calling. It's sent only to those sites, and USAJOBS needs it.</p>
+  </fieldset>
+
+  <p><button type="submit">Save and start searching</button></p>
+</form>

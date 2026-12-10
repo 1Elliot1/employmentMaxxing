@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Edit profiles as YAML · {{ app_name }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="/profiles">Role profiles</a></p>
+<h1>Edit profiles as YAML</h1>
+<p class="lede">The whole <code>role_profiles.yaml</code> file. It's checked before saving: if something is wrong you'll see what, and your file stays as it was.</p>
+{% if error %}<div class="notice notice--problem" role="alert" tabindex="-1" data-focus-on-swap><p>{{ error }}</p></div>{% endif %}
+<form method="post" action="/profiles/yaml" hx-post="/profiles/yaml" hx-target="main" hx-select="main" hx-swap="outerHTML">
+  <label for="profiles-yaml">role_profiles.yaml</label>
+  <textarea id="profiles-yaml" name="text" class="yaml-editor" spellcheck="false">{{ text }}</textarea>
+  <p class="detail-actions"><button type="submit">Save</button> <a href="/profiles">Cancel</a></p>
+</form>
+{% endblock %}

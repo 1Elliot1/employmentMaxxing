@@ -1,0 +1,15 @@
+{
+  "_meta": {
+    "source": "detect",
+    "case": "lever_inline_config",
+    "synthetic": true,
+    "derived_from": null,
+    "why": "ATS URL only in inline script config"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body_format": "html",
+  "body": "<html><body><div id=\"grnhse_app\"></div><script>var cfg = {board: 'https://jobs.lever.co/globex'};</script></body></html>"
+}

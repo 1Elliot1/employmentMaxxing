@@ -1,0 +1,229 @@
+"""Companies: add by URL (FR-301), the watchlist (FR-302) and discovery (FR-303)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from employmentmaxxing.config import Settings
+from employmentmaxxing.connectors.registry import REGISTRY
+from employmentmaxxing.db.models import Company, Job
+from employmentmaxxing.errors import BlockedURL, NotFound, RateLimited, SourceError
+from employmentmaxxing.ingest.detect import Detection, confirm, detect
+from employmentmaxxing.ingest.http import HttpClient
+from employmentmaxxing.ingest.ssrf import Resolver, default_resolver
+from employmentmaxxing.match.ats_urls import AtsBoard
+from employmentmaxxing.normalize.company import company_key
+from employmentmaxxing.runtime import AppContext
+
+TABS = ("watched", "discovered", "ignored")
+
+
+@dataclass
+class AddResult:
+    """Outcome of adding a company by URL."""
+
+    ok: bool
+    detection: Detection
+    message: str
+    company_id: int | None = None
+    job_count: int | None = None
+    company_name: str | None = None
+
+
+def _display_name(slug: str) -> str:
+    base = slug.split("/")[0]
+    return base.replace("-", " ").replace("_", " ").title() if base.islower() else base
+
+
+async def check_company(
+    ctx: AppContext, url: str, http: HttpClient, *, resolver: Resolver = default_resolver
+) -> AddResult:
+    """Detect the board and confirm it with one API call, without saving anything."""
+    detection = await detect(url, http, resolver=resolver)
+    if not detection.supported:
+        return AddResult(False, detection, detection.message or "No supported job board was found there.")
+    try:
+        count, name = await confirm(detection, http, ctx.clock, resolver=resolver)
+    except NotFound:
+        return AddResult(
+            False,
+            detection,
+            f"{REGISTRY[detection.ats_type].policy.display_name} has no job board at that address. "
+            "Check the link and try again.",
+        )
+    except (RateLimited, SourceError, BlockedURL) as exc:
+        return AddResult(False, detection, f"Couldn't reach the job board right now: {exc}")
+    company_name = name or _display_name(str(detection.slug))
+    return AddResult(
+        True,
+        detection,
+        f"Found {company_name} on {REGISTRY[detection.ats_type].policy.display_name} "
+        f"with {count} open job(s).",
+        job_count=count,
+        company_name=company_name,
+    )
+
+
+def save_company(
+    session: Session, detection: Detection, name: str, job_count: int | None, now: datetime
+) -> Company:
+    """Insert or update the company for a confirmed board, and watch it (caller commits)."""
+    key = company_key(name)
+    company = session.scalar(
+        select(Company).where(Company.ats_type == detection.ats_type, Company.ats_slug == detection.slug)
+    )
+    if company is None:
+        company = session.scalar(
+            select(Company).where(Company.company_key == key, Company.ats_type.is_(None)).order_by(Company.id)
+        )
+    if company is None:
+        company = Company(name=name, company_key=key, created_at=now)
+        session.add(company)
+    company.ats_type = detection.ats_type
+    company.ats_slug = detection.slug
+    company.ats_meta = {**(company.ats_meta or {}), **detection.meta, "confirmed_job_count": job_count}
+    company.board_url = detection.board_url
+    company.watched = True
+    company.ignored = False
+    company.last_checked_at = now
+    company.last_check_status = "ok"
+    session.flush()
+    return company
+
+
+async def add_company(
+    ctx: AppContext, url: str, http: HttpClient, *, resolver: Resolver = default_resolver
+) -> AddResult:
+    """FR-301 end to end: detect, confirm with one call, save and watch. A failure saves nothing."""
+    result = await check_company(ctx, url, http, resolver=resolver)
+    if not result.ok:
+        return result
+    with ctx.session_factory() as session, session.begin():
+        company = save_company(
+            session, result.detection, str(result.company_name), result.job_count, ctx.clock.now()
+        )
+        result.company_id = company.id
+    return result
+
+
+def watched_count(session: Session) -> int:
+    """How many companies are watched now."""
+    return session.scalar(select(func.count()).select_from(Company).where(Company.watched.is_(True))) or 0
+
+
+def register_discovered(
+    session: Session, board: AtsBoard, name: str, source: str, settings: Settings, now: datetime
+) -> tuple[Company, bool]:
+    """FR-303: record a board found in another source's link. Returns (company, fetch it now?).
+
+    New boards are auto-watched (setting `auto_watch_discovered`, capped by
+    `max_watched_companies`). Ignored companies are never auto-watched again.
+    """
+    company = session.scalar(
+        select(Company).where(Company.ats_type == board.ats, Company.ats_slug == board.slug)
+    )
+    if company is not None:
+        return company, False
+    key = company_key(name) if name else company_key(_display_name(board.slug))
+    company = session.scalar(
+        select(Company).where(Company.company_key == key, Company.ats_type.is_(None)).order_by(Company.id)
+    )
+    if company is not None and company.ignored:
+        return company, False
+    if company is None:
+        company = Company(name=name or _display_name(board.slug), company_key=key, created_at=now)
+        session.add(company)
+    company.ats_type = board.ats
+    company.ats_slug = board.slug
+    company.ats_meta = {**(company.ats_meta or {}), **board.meta}
+    company.board_url = board.board_url
+    company.discovered_via = source
+    company.watched = (
+        settings.auto_watch_discovered and watched_count(session) < settings.max_watched_companies
+    )
+    session.flush()
+    return company, company.watched
+
+
+@dataclass
+class CompanyRow:
+    """One line of the companies page."""
+
+    company: Company
+    open_jobs: int
+    matching_jobs: int
+    board_url: str | None
+
+
+def board_url_for(company: Company) -> str | None:
+    """The public board link from the company's connector, else the stored URL."""
+    cls = REGISTRY.get(company.ats_type or "")
+    if cls is not None and company.ats_slug:
+        return cls().board_url(company.ats_slug, company.ats_meta) or company.board_url
+    return company.board_url
+
+
+def list_companies(session: Session, tab: str, matching: dict[int, int] | None = None) -> list[CompanyRow]:
+    """Companies for a tab: watched, discovered (found by discovery, not watched), ignored."""
+    query = select(Company)
+    if tab == "ignored":
+        query = query.where(Company.ignored.is_(True))
+    elif tab == "discovered":
+        query = query.where(
+            Company.discovered_via.is_not(None),
+            Company.watched.is_(False),
+            Company.ignored.is_(False),
+            Company.ats_type.is_not(None),
+        )
+    else:
+        query = query.where(Company.watched.is_(True))
+    companies = list(session.scalars(query.order_by(func.lower(Company.name))))
+    ids = [c.id for c in companies]
+    open_counts: dict[int, int] = {
+        int(row[0]): int(row[1])
+        for row in session.execute(
+            select(Job.company_id, func.count())
+            .where(Job.company_id.in_(ids), Job.status == "open")
+            .group_by(Job.company_id)
+        )
+        if row[0] is not None
+    }
+    matching = matching or {}
+    return [
+        CompanyRow(c, open_counts.get(c.id, 0), matching.get(c.id, 0), board_url_for(c)) for c in companies
+    ]
+
+
+def update_company(session: Session, company_id: int, action: str) -> Company:
+    """Watch, unwatch, ignore, approve (watch a discovered company) or un-ignore (caller commits)."""
+    company = session.get(Company, company_id)
+    if company is None:
+        raise NotFound(f"no company {company_id}")
+    changes: dict[str, dict[str, Any]] = {
+        "watch": {"watched": True, "ignored": False},
+        "approve": {"watched": True, "ignored": False},
+        "unwatch": {"watched": False},
+        "ignore": {"watched": False, "ignored": True},
+        "unignore": {"ignored": False},
+    }
+    if action not in changes:
+        raise ValueError(f"unknown action {action!r}")
+    for name, value in changes[action].items():
+        setattr(company, name, value)
+    return company
+
+
+def remove_company(session: Session, company_id: int) -> None:
+    """Stop tracking a company: unwatch it and mark it ignored so discovery won't re-add it.
+
+    Its jobs stay (caller commits)."""
+    company = session.get(Company, company_id)
+    if company is None:
+        raise NotFound(f"no company {company_id}")
+    company.watched = False
+    company.ignored = True

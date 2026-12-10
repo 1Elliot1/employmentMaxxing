@@ -1,0 +1,276 @@
+{
+  "_meta": {
+    "source": "smartrecruiters",
+    "case": "board_page1",
+    "url": "https://api.smartrecruiters.com/v1/companies/Acme/postings?limit=100&offset=0",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-09T21:45:15+00:00",
+    "trimmed": {
+      "path": "$.content",
+      "original_length": 100,
+      "kept": 3
+    },
+    "replacements": [
+      "Acme"
+    ],
+    "scrubbed": true,
+    "synthetic": false
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "etag": "W/\"25d59-xnxhQfGPZM4PB7RSVT6F0zUoNeY\""
+  },
+  "body_format": "json",
+  "body": {
+    "offset": 0,
+    "limit": 100,
+    "totalFound": 799,
+    "content": [
+      {
+        "id": "744000166315559",
+        "name": "Style Advisors, San Mateo",
+        "uuid": "2641071d-7b4f-4dbc-8796-ef2f097fa0b1",
+        "jobAdId": "5ef4e2f2-6cb1-4b89-ad4a-3909a1ad25f7",
+        "defaultJobAd": true,
+        "refNumber": "REF126V",
+        "company": {
+          "identifier": "Acme",
+          "name": "Acme"
+        },
+        "releasedDate": "2026-12-09T21:38:15.486Z",
+        "location": {
+          "city": "San Mateo",
+          "region": "CA",
+          "country": "us",
+          "remote": false,
+          "hybrid": false,
+          "fullLocation": "San Mateo, CA, United States"
+        },
+        "industry": {
+          "id": "health_wellness_fitness",
+          "label": "Health, Wellness And Fitness"
+        },
+        "department": {
+          "id": "890416",
+          "label": "Club - Retail"
+        },
+        "function": {
+          "id": "sales",
+          "label": "Sales"
+        },
+        "typeOfEmployment": {
+          "id": "part-time",
+          "label": "Part-time"
+        },
+        "experienceLevel": {
+          "id": "not_applicable",
+          "label": "Not Applicable"
+        },
+        "customField": [
+          {
+            "fieldId": "5d9f91b45d95674b7eff50f4",
+            "fieldLabel": "Location - Region",
+            "valueId": "19bd547f-c1f3-4a76-be70-08b69ba0ae40",
+            "valueLabel": "Nor Cal"
+          },
+          {
+            "fieldId": "558d7f79e4b06067bdf6900e",
+            "fieldLabel": "Location",
+            "valueId": "a832555c-8dad-4a0d-bc24-e6e0a9cf760a",
+            "valueLabel": "721 - San Mateo"
+          },
+          {
+            "fieldId": "COUNTRY",
+            "fieldLabel": "Country/Region",
+            "valueId": "us",
+            "valueLabel": "United States"
+          },
+          {
+            "fieldId": "58b7e4d3e4b09a6d37a0cdc3",
+            "fieldLabel": "Department",
+            "valueId": "890416",
+            "valueLabel": "Club - Retail"
+          },
+          {
+            "fieldId": "57476804e4b056dd66cc2bf8",
+            "fieldLabel": "Brands",
+            "valueId": "default",
+            "valueLabel": "Acme"
+          }
+        ],
+        "visibility": "PUBLIC",
+        "ref": "https://api.smartrecruiters.com/v1/companies/Acme/postings/744000166315559",
+        "language": {
+          "code": "en",
+          "label": "English",
+          "labelNative": "English (US)"
+        }
+      },
+      {
+        "id": "744000166311959",
+        "name": "Maintenance Associates, Hudson Yards",
+        "uuid": "ec018414-855e-41b8-afc6-ff976bdde6e1",
+        "jobAdId": "1d16c5b5-d8d4-4ed6-9d6b-762a4fe423c0",
+        "defaultJobAd": true,
+        "refNumber": "REF2204U",
+        "company": {
+          "identifier": "Acme",
+          "name": "Acme"
+        },
+        "releasedDate": "2026-12-09T21:01:49.278Z",
+        "location": {
+          "city": "New York",
+          "region": "NY",
+          "country": "us",
+          "remote": false,
+          "hybrid": false,
+          "latitude": "40.7127753",
+          "longitude": "-74.0059728",
+          "fullLocation": "New York, NY, United States"
+        },
+        "industry": {
+          "id": "health_wellness_fitness",
+          "label": "Health, Wellness And Fitness"
+        },
+        "department": {
+          "id": "660916",
+          "label": "Club - Staff"
+        },
+        "function": {
+          "id": "other",
+          "label": "Other"
+        },
+        "typeOfEmployment": {
+          "id": "part-time",
+          "label": "Part-time"
+        },
+        "experienceLevel": {
+          "id": "not_applicable",
+          "label": "Not Applicable"
+        },
+        "customField": [
+          {
+            "fieldId": "5d9f91b45d95674b7eff50f4",
+            "fieldLabel": "Location - Region",
+            "valueId": "8a6de07e-cc63-4576-b6b2-745fbf6683f4",
+            "valueLabel": "NYC"
+          },
+          {
+            "fieldId": "558d7f79e4b06067bdf6900e",
+            "fieldLabel": "Location",
+            "valueId": "df8eccb1-6c0c-4550-b3be-289864588b9d",
+            "valueLabel": "138- Hudson Yards"
+          },
+          {
+            "fieldId": "COUNTRY",
+            "fieldLabel": "Country/Region",
+            "valueId": "us",
+            "valueLabel": "United States"
+          },
+          {
+            "fieldId": "58b7e4d3e4b09a6d37a0cdc3",
+            "fieldLabel": "Department",
+            "valueId": "660916",
+            "valueLabel": "Club - Staff"
+          },
+          {
+            "fieldId": "57476804e4b056dd66cc2bf8",
+            "fieldLabel": "Brands",
+            "valueId": "default",
+            "valueLabel": "Acme"
+          }
+        ],
+        "visibility": "PUBLIC",
+        "ref": "https://api.smartrecruiters.com/v1/companies/Acme/postings/744000166311959",
+        "creator": {
+          "name": "Alexandra Gallegos"
+        },
+        "language": {
+          "code": "en",
+          "label": "English",
+          "labelNative": "English (US)"
+        },
+        "unpublishOn": "2026-12-23T05:00:00.000Z"
+      },
+      {
+        "id": "744000166307684",
+        "name": "Manager, Talent Acquisition Operations",
+        "uuid": "860ae77d-3ac9-439a-b4f3-1ab0b645b72a",
+        "jobAdId": "5dcc2f46-97e4-456a-ae6c-1b3626e26117",
+        "defaultJobAd": true,
+        "refNumber": "REF5563Z",
+        "company": {
+          "identifier": "Acme",
+          "name": "Acme"
+        },
+        "releasedDate": "2026-12-09T20:25:55.053Z",
+        "location": {
+          "city": "New York",
+          "region": "NY",
+          "country": "us",
+          "remote": false,
+          "hybrid": false,
+          "latitude": "40.7127753",
+          "longitude": "-74.0059728",
+          "fullLocation": "New York, NY, United States"
+        },
+        "industry": {
+          "id": "health_wellness_fitness",
+          "label": "Health, Wellness And Fitness"
+        },
+        "department": {
+          "id": "775615",
+          "label": "Corporate - Human Resources"
+        },
+        "function": {
+          "id": "other",
+          "label": "Other"
+        },
+        "typeOfEmployment": {
+          "id": "permanent",
+          "label": "Full-time"
+        },
+        "experienceLevel": {
+          "id": "mid_senior_level",
+          "label": "Mid-Senior Level"
+        },
+        "customField": [
+          {
+            "fieldId": "5d9f91b45d95674b7eff50f4",
+            "fieldLabel": "Location - Region",
+            "valueId": "8a6de07e-cc63-4576-b6b2-745fbf6683f4",
+            "valueLabel": "NYC"
+          },
+          {
+            "fieldId": "COUNTRY",
+            "fieldLabel": "Country/Region",
+            "valueId": "us",
+            "valueLabel": "United States"
+          },
+          {
+            "fieldId": "58b7e4d3e4b09a6d37a0cdc3",
+            "fieldLabel": "Department",
+            "valueId": "775615",
+            "valueLabel": "Corporate - Human Resources"
+          },
+          {
+            "fieldId": "57476804e4b056dd66cc2bf8",
+            "fieldLabel": "Brands",
+            "valueId": "default",
+            "valueLabel": "Acme"
+          }
+        ],
+        "visibility": "PUBLIC",
+        "ref": "https://api.smartrecruiters.com/v1/companies/Acme/postings/744000166307684",
+        "language": {
+          "code": "en",
+          "label": "English",
+          "labelNative": "English (US)"
+        }
+      }
+    ]
+  }
+}

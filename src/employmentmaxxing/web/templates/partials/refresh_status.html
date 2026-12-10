@@ -1,0 +1,21 @@
+{# Header refresh widget (FR-207). Polls every 2 s while a refresh runs (the server answers 286 when it
+   ends); when idle it wakes up on the "refresh-started" event any Refresh/Run now response sends. #}
+<div id="refresh-status" class="refresh-status" hx-get="/refresh/status" hx-swap="outerHTML" hx-trigger="{{ 'every 2s' if refresh.running else 'refresh-started from:body' }}">
+  <p role="status" aria-live="polite" class="refresh-status__text">
+    {% if refresh.running %}
+      {% set status = "running" %}{% include "partials/status_badge.html" %}
+      <span>Refreshing: {{ refresh.done }} of {{ refresh.planned }} checks done</span>
+    {% else %}
+      {% if last_refresh_at %}
+      {% set status = last_status %}{% include "partials/status_badge.html" %}
+      <span class="muted">Last refresh {{ time_tag(last_refresh_at) }}</span>
+      {% else %}<span class="muted">Not refreshed yet</span>{% endif %}
+    {% endif %}
+  </p>
+  {% if refresh.error %}<p class="muted">{{ refresh.error }}</p>{% endif %}
+  {% if not refresh.running %}
+  <form method="post" action="/refresh" hx-post="/refresh" hx-target="#refresh-status" hx-swap="outerHTML">
+    <button type="submit" class="secondary">Refresh now</button>
+  </form>
+  {% endif %}
+</div>

@@ -1,0 +1,187 @@
+"""Search page, job detail page, job state actions and demo loading (FR-603..606, FR-701, FR-102)."""
+
+from __future__ import annotations
+
+from datetime import tzinfo
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Form, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.templating import Jinja2Templates
+from sqlalchemy import func, select
+
+from employmentmaxxing.db.models import Job, Posting, Setting
+from employmentmaxxing.demo import load_demo
+from employmentmaxxing.errors import NotFound
+from employmentmaxxing.jobs import DISMISS_REASONS, load_detail, mark_seen, set_state
+from employmentmaxxing.normalize.geo import metros
+from employmentmaxxing.profiles import load_profiles
+from employmentmaxxing.runtime import AppContext
+from employmentmaxxing.search.filters import (
+    EMPLOYMENT_TYPES,
+    POSTED_WITHIN_DAYS,
+    SENIORITIES,
+    parse_filters,
+)
+from employmentmaxxing.search.service import run_search
+from employmentmaxxing.settings_store import setup_done
+from employmentmaxxing.sources_meta import source_info
+from employmentmaxxing.tracker.service import application_for_job, tracked_jobs
+from employmentmaxxing.web.cards import build_card, posted_badge, refresh_note, salary_text, source_links
+from employmentmaxxing.web.deps import get_context, get_templates
+from employmentmaxxing.web.job_actions import actions_context
+
+router = APIRouter()
+
+ContextDep = Annotated[AppContext, Depends(get_context)]
+TemplatesDep = Annotated[Jinja2Templates, Depends(get_templates)]
+BLOCKLIST_KEY = "company_blocklist"
+
+POSTED_LABELS = {
+    "1d": "Past 24 hours",
+    "3d": "Past 3 days",
+    "7d": "Past week",
+    "14d": "Past 2 weeks",
+    "30d": "Past month",
+    "any": "Any time",
+}
+SORT_LABELS = {
+    "newest": "Newest",
+    "score": "Real Job Score",
+    "relevance": "Best match",
+    "salary": "Highest pay",
+}
+
+
+def wants_partial(request: Request) -> bool:
+    """HTMX swap requests get a fragment; history restores and normal loads get the full page."""
+    return (
+        request.headers.get("hx-request") == "true"
+        and request.headers.get("hx-history-restore-request") != "true"
+    )
+
+
+def blocklist(ctx: AppContext) -> tuple[str, ...]:
+    """Companies the user never wants to see (Settings, FR-602)."""
+    with ctx.session_factory() as session:
+        row = session.get(Setting, BLOCKLIST_KEY)
+    return tuple(str(v) for v in (row.value or [])) if row else ()
+
+
+def timezone_for(ctx: AppContext) -> tzinfo:
+    """The user's time zone (settings, else the computer's)."""
+    return ctx.timezone()
+
+
+@router.get("/", include_in_schema=False)
+def index(ctx: ContextDep) -> RedirectResponse:
+    """The home page is Search; the very first visit goes to the setup wizard (FR-101)."""
+    with ctx.session_factory() as session:
+        first_visit = not setup_done(session) and not ctx.paths.role_profiles_path.exists()
+    return RedirectResponse("/setup" if first_visit else "/search", status_code=307)
+
+
+@router.get("/search", response_class=HTMLResponse)
+def search_page(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Response:
+    """Search with filters; HTMX requests get just the results."""
+    filters = parse_filters({key: request.query_params.getlist(key) for key in request.query_params})
+    profiles = load_profiles(ctx.paths)
+    now, tz = ctx.clock.now(), timezone_for(ctx)
+    with ctx.session_factory() as session:
+        result = run_search(session, filters, now=now, tz=tz, profiles=profiles, blocklist=blocklist(ctx))
+        cards = [
+            build_card(job, result.postings[job.id], result.states.get(job.id, "new"), now, tz)
+            for job in result.jobs
+        ]
+        tracked = tracked_jobs(session, [card.id for card in cards])
+        total_jobs = session.scalar(select(func.count()).select_from(Job)) or 0
+        known_sources = sorted(session.scalars(select(Posting.source).distinct()))
+    context = {
+        "active": "search",
+        "filters": filters,
+        "result": result,
+        "cards": cards,
+        "total_jobs": total_jobs,
+        "profiles": profiles,
+        "posted_labels": POSTED_LABELS,
+        "sort_labels": SORT_LABELS,
+        "employment_types": EMPLOYMENT_TYPES,
+        "seniorities": SENIORITIES,
+        "sources": [source_info(s) for s in known_sources],
+        "metros": list(metros()),
+        "dismiss_reasons": DISMISS_REASONS,
+        "posted_choices": list(POSTED_WITHIN_DAYS),
+        "tracked_apps": tracked,
+    }
+    template = "partials/results.html" if wants_partial(request) else "pages/search.html"
+    response = templates.TemplateResponse(request, template, context)
+    response.headers["Vary"] = "HX-Request"
+    return response
+
+
+@router.get("/jobs/{job_id}", response_class=HTMLResponse)
+def job_page(job_id: int, request: Request, ctx: ContextDep, templates: TemplatesDep) -> Response:
+    """Job detail (FR-701). Opening it marks the job seen (FR-606)."""
+    now, tz = ctx.clock.now(), timezone_for(ctx)
+    with ctx.session_factory() as session, session.begin():
+        try:
+            detail = load_detail(session, job_id)
+        except NotFound:
+            return templates.TemplateResponse(
+                request,
+                "pages/error.html",
+                {"status_code": 404, "message": "That job isn't in your list any more.", "details": None},
+                status_code=404,
+            )
+        mark_seen(session, job_id, now)
+        context = {
+            "active": "search",
+            "detail": detail,
+            "job": detail.job,
+            "posted": posted_badge(detail.job, now, tz),
+            "salary": salary_text(detail.job),
+            "sources": source_links(detail.postings),
+            "source_info": source_info,
+            "dismiss_reasons": DISMISS_REASONS,
+            "board_url": detail.board_url,
+            "refresh_note": refresh_note(detail.job, now),
+            "tracked": application_for_job(session, job_id),
+        }
+        return templates.TemplateResponse(request, "pages/job.html", context)
+
+
+@router.post("/jobs/{job_id}/state", response_class=HTMLResponse)
+def job_state(
+    job_id: int,
+    request: Request,
+    ctx: ContextDep,
+    templates: TemplatesDep,
+    state: Annotated[str, Form()],
+    reason: Annotated[str | None, Form()] = None,
+    where: Annotated[str, Form()] = "card",
+) -> Response:
+    """Save, dismiss (with an optional reason) or reset a job; returns the updated action bar.
+
+    Saving also puts the job in the tracker as "saved" (FR-901)."""
+    with ctx.session_factory() as session, session.begin():
+        try:
+            set_state(session, job_id, state, ctx.clock.now(), reason or None)
+        except NotFound:
+            return HTMLResponse("That job no longer exists.", status_code=404)
+        except ValueError:
+            return HTMLResponse("Unknown action.", status_code=400)
+        session.flush()
+        context = actions_context(session, job_id, where)
+    if not wants_partial(request):
+        return RedirectResponse(f"/jobs/{job_id}", status_code=303)
+    return templates.TemplateResponse(request, "partials/job_actions.html", context)
+
+
+@router.post("/demo/load")
+def demo_load(request: Request, ctx: ContextDep) -> Response:
+    """'Load sample data' (FR-102)."""
+    load_demo(ctx)
+    target = "/search"
+    if request.headers.get("hx-request") == "true":
+        return Response(status_code=204, headers={"HX-Redirect": target})
+    return RedirectResponse(target, status_code=303)

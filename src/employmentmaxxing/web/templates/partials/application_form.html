@@ -1,0 +1,10 @@
+{# "Add an application" (FR-902). Swapped in place when HTMX gets a validation error back. #}
+<form id="new-application" class="application-form" method="post" action="/tracker/new" hx-post="/tracker/new" hx-target="#new-application" hx-swap="outerHTML">
+  {% if error %}
+  <div class="notice notice--problem" role="alert" tabindex="-1" data-focus-on-swap>
+    <p><strong>That wasn't added:</strong> {{ error }}</p>
+  </div>
+  {% endif %}
+  {% with f=form, with_description=True %}{% include "partials/application_fields.html" %}{% endwith %}
+  <button type="submit">Add to tracker</button>
+</form>

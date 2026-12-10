@@ -1,0 +1,194 @@
+{
+  "_meta": {
+    "source": "greenhouse",
+    "case": "description_xss",
+    "url": "https://boards-api.greenhouse.io/v1/boards/acme/jobs?content=true",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-09T20:53:10+00:00",
+    "replacements": [
+      "acme",
+      "Acme"
+    ],
+    "scrubbed": true,
+    "synthetic": true,
+    "derived_from": "board_basic.json",
+    "why": "XSS corpus in entity-escaped content; missing first_published and dates"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "etag": "W/\"9779bd11f2a8f6cbdd474d7798c05e2a\""
+  },
+  "body_format": "json",
+  "body": {
+    "jobs": [
+      {
+        "absolute_url": "https://boards.greenhouse.io/acme/jobs/1001",
+        "data_compliance": [
+          {
+            "type": "gdpr",
+            "requires_consent": false,
+            "requires_processing_consent": false,
+            "requires_retention_consent": false,
+            "retention_period": null,
+            "demographic_data_consent_applies": false
+          }
+        ],
+        "internal_job_id": 3614972,
+        "location": {
+          "name": "Remote - US"
+        },
+        "metadata": [
+          {
+            "id": 1,
+            "name": "Employment Type",
+            "value": "Full-time",
+            "value_type": "single_select"
+          },
+          {
+            "id": 2,
+            "name": "Workplace Type",
+            "value": "Remote",
+            "value_type": "single_select"
+          }
+        ],
+        "id": 1001,
+        "updated_at": "2026-12-09T15:48:17-05:00",
+        "requisition_id": "REQ52611",
+        "title": "Sr. Copywriter - Remote (US)",
+        "company_name": "Acme",
+        "first_published": "2026-11-10T04:49:33-05:00",
+        "language": "en",
+        "application_deadline": null,
+        "content": "&lt;p&gt;Write &lt;strong&gt;great&lt;/strong&gt; copy.&lt;/p&gt;&lt;script&gt;alert(1)&lt;/script&gt;&lt;img src=x onerror=&quot;alert(2)&quot;&gt;&lt;a href=&quot;javascript:alert(3)&quot;&gt;apply&lt;/a&gt;&lt;p style=&quot;color:red&quot; onclick=&quot;alert(4)&quot;&gt;Pay: $60,000 - $75,000&lt;/p&gt;&lt;iframe src=&quot;https://evil.example&quot;&gt;&lt;/iframe&gt;",
+        "departments": [
+          {
+            "id": 421307,
+            "name": "Geos",
+            "child_ids": [],
+            "parent_id": 73691
+          }
+        ],
+        "offices": [
+          {
+            "id": 155,
+            "name": "Barcelona, Spain",
+            "location": "Barcelona, Spain",
+            "child_ids": [],
+            "parent_id": 64284
+          }
+        ],
+        "ai_disclaimer": null,
+        "include_ai_disclaimer": null,
+        "ai_opt_out_request_url": null
+      },
+      {
+        "absolute_url": "https://careers.acme.com/positions/8345532?gh_jid=8345532",
+        "data_compliance": [
+          {
+            "type": "gdpr",
+            "requires_consent": false,
+            "requires_processing_consent": false,
+            "requires_retention_consent": false,
+            "retention_period": null,
+            "demographic_data_consent_applies": false
+          }
+        ],
+        "internal_job_id": 3607261,
+        "location": {
+          "name": "Japan"
+        },
+        "metadata": null,
+        "id": 1002,
+        "updated_at": "2026-12-09T15:48:17-05:00",
+        "requisition_id": "REQ53064",
+        "title": "Content Writer II [REQ-1234]",
+        "company_name": "Acme",
+        "first_published": null,
+        "language": "en",
+        "application_deadline": null,
+        "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;&lt;span style=&quot;font-family: helvetica, arial, sans-serif; font-size: 12pt;&quot;&gt;Acme was born in 2007 when two hosts welcomed three guests to their San Francisco home, and has since grown to over 5 million hosts who have welcomed over 2 billion guest arrivals in almost every country across the globe. Every day, hosts offer unique stays and experiences that make it possible for guests to connect with communities in a more authentic way.&lt;/span&gt;&lt;/p&gt;&lt;/div&gt;&lt;p&gt;&lt;strong&gt;Description&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;Acme is a mission-driven company dedicated to helping create a world where anyone can belong anywhere. It takes a unified team committed to our core values to achieve this goal. Acme&#39;s various functions embody the company&#39;s innovative spirit, and our fast-moving team is committed to leading as a 21st century company.&lt;/p&gt;\n&lt;p&gt;The AcmeCover team is charged with ideating, building, launching, and managing the AcmeCover business inside of Acme. We have a huge responsibility to our community of Hosts and Guests to be there when things don’t go exactly as planned with their reservations. We have a lot of work to do in the coming years and we are looking for someone who will help us manage all of the things that need to be done to deliver best-in-class services to our community.&lt;/p&gt;\n&lt;p&gt;The Claims Experience team is responsible for providing premium support&amp;nbsp; for our users by tailoring the experience and services we offer to their own specific needs so that everyone can host and travel with confidence. We develop a deep empathy and understanding of each of our customer’s desires, and go above and beyond to create personalized interactions that leave lasting impressions throughout the end-to-end claims process.&lt;/p&gt;\n&lt;p&gt;The team drives operational success across each of the Aircover products, delivering Seamless Execution through the quality and speed of our interactions, whilst focusing on customer retention and the continued growth of our Acme community.&lt;/p&gt;\n&lt;p&gt;&lt;strong&gt;About you&lt;/strong&gt;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;You are passionate about delivering&amp;nbsp; exceptional and tailored experiences for our customers, anticipating their needs and understanding what great looks like for the user experience&amp;nbsp;&lt;/li&gt;\n&lt;li&gt;You are someone who thrives in taking initiative in a fast-moving environment, bringing a growth mindset and bias toward execution.&amp;nbsp;&lt;/li&gt;\n&lt;li&gt;You foster strong customer relationships by actively engaging with users and identifying opportunities to enhance the service experience&lt;/li&gt;\n&lt;li&gt;You are knowledgeable and experienced in the end to end claims process and take full ownership for reaching a&amp;nbsp; complete final resolution with care and attention&amp;nbsp;&amp;nbsp;&lt;/li&gt;\n&lt;li&gt;You identify gaps in workflow, process or policy whilst striving to provide upward feedback as required&lt;/li&gt;\n&lt;/ul&gt;\n&lt;p&gt;&lt;strong&gt;How you’ll make an impact&lt;/strong&gt;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;You will be responsible for understanding the unique needs of our customers and go above and beyond to create personalized interactions that leave a lasting impression throughout the end-to-end claims process.&amp;nbsp;&lt;/li&gt;\n&lt;li&gt;You will treat customers with consistency, fairness and empathy so that they feel heard and understood, and will tailor the support provided to their specific needs to resolve issues efficiently and to a high level of mutual satisfaction.&lt;/li&gt;\n&lt;li&gt;By enhancing the customer experience from end to end you will help drive retention rates and ensure that everyone can travel and host on Acme with confidence.&lt;/li&gt;\n&lt;/ul&gt;\n&lt;p&gt;&lt;strong&gt;In this role you’ll get to&lt;/strong&gt;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;Evaluate, investigate and resolve claims submitted across our Aircover products (including but not limited to Host Damage Protection claims) including claims of high value and complexity that require complex investigation and negotiations to reach satisfactory outcomes&amp;nbsp;&lt;/li&gt;\n&lt;li&gt;Closely monitor for fraud detection and mitigate risks associated with bad actors to protect the Acme brand and community&lt;/li&gt;\n&lt;li&gt;Verify all relevant facts and evidence to determine case resolution outcomes whilst following internal policies and workflows&lt;/li&gt;\n&lt;li&gt;Go above and beyond to create personalized interactions and exceptional premium support throughout the end-to-end claims process, tailoring the experience offered whilst ensuring each user’s needs and preferences are met with the highest level of care and attention&amp;nbsp;&lt;/li&gt;\n&lt;li&gt;Provide continuous education and guidance for users about our Aircover products, terms and policies to enable the seamless resolution of their requests&lt;/li&gt;\n&lt;li&gt;Work closely with stakeholders and third party claims administrators to align on case strategies and ensure a timely resolution is reached for our users&lt;/li&gt;\n&lt;li&gt;Communicate regularly with Supervisors and Manager to provide feedback on the status of claims&amp;nbsp;&lt;/li&gt;\n&lt;li&gt;Maintain high levels of confidentiality whilst conducting investigations&lt;/li&gt;\n&lt;li&gt;Identify gaps in workflow, process or policy whilst striving to provide upward feedback as required to further improve the experience for our customers&lt;/li&gt;\n&lt;li&gt;Act as subject matter expert for change initiatives and/or cross functional projects taking place across the Aircover Scaled Ops and Optimization org, including assisting internal stakeholders to test, refine, ideate, and deploy new internal products and processes&lt;/li&gt;\n&lt;li&gt;Support the training and mentoring of new hires throughout the onboarding process&lt;/li&gt;\n&lt;li&gt;Support existing team members by sharing best practices, providing technical expertise on case consults, approvals and escalations in order to help improve overall performance of the team&amp;nbsp;&amp;nbsp;&lt;/li&gt;\n&lt;/ul&gt;\n&lt;p&gt;&lt;strong&gt;We are looking for people who have&lt;/strong&gt;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;5+&amp;nbsp; years in a fintech or customer experience role , with a minimum of 1+ years experience handling insurance claims, preferably including first and third party property damage claims&lt;/li&gt;\n&lt;li&gt;Critical thinking skills with a proven track record in solving challenging customer problems and making claims decisions with consistency and fairness whilst adhering to policy terms and workflows&lt;/li&gt;\n&lt;li&gt;Strong verbal and written communication skills with experience interacting with customers through multiple channels including email, messaging and phone&lt;/li&gt;\n&lt;li&gt;Active listening skills to understand user needs and provide personalized recommendations and assistance&lt;/li&gt;\n&lt;li&gt;Ability to explain complex and sensitive issues to customers with confidence and clarity&lt;/li&gt;\n&lt;li&gt;Analytical skills with the ability to organize and work independently with rapidly changing priorities&lt;/li&gt;\n&lt;li&gt;Negotiation skills to ensure customer issues are resolved in a timely and efficient manner&lt;/li&gt;\n&lt;li&gt;Solution and outcome-oriented with an ability to balance fraud prevention alongside a positive user experience&lt;/li&gt;\n&lt;li&gt;Calm and Empathetic with ability to adapt to any situation by personalizing responses and educating our community whilst remaining level headed in challenging situations&lt;/li&gt;\n&lt;li&gt;A regular work schedule of 5 days per week (40 hours), mutually agreed with your Supervisor, which may include weekend days and company wide / public holidays&amp;nbsp;&lt;/li&gt;\n&lt;/ul&gt;\n&lt;p&gt;&lt;strong&gt;Preferred experience&lt;/strong&gt;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;Experience working on change initiatives and/or cross-functional projects to meet strategic goals.&lt;/li&gt;\n&lt;li&gt;Experience working with internal stakeholders and third party administrators to resolve complex claims in a detailed, effective and timely manner.&lt;/li&gt;\n&lt;li&gt;Proficiency in English and Japanese language.&lt;/li&gt;\n&lt;/ul&gt;\n&lt;p&gt;&amp;nbsp;&lt;/p&gt;\n&lt;p&gt;&lt;span style=&quot;font-family: arial, helvetica, sans-serif; color: #000000;&quot;&gt;&lt;strong&gt;Our Commitment To Inclusion &amp;amp; Belonging:&lt;/strong&gt;&lt;/span&gt;&lt;/p&gt;\n&lt;p&gt;&lt;span style=&quot;font-family: arial, helvetica, sans-serif; color: #000000;&quot;&gt;Acme is committed to working with the broadest talent pool possible. We believe diverse ideas foster innovation and engagement, and allow us to attract creatively-led people, and to develop the best products, services and solutions. All qualified individuals are encouraged to apply.&lt;/span&gt;&lt;/p&gt;\n&lt;p&gt;&amp;nbsp;&lt;/p&gt;&lt;div class=&quot;content-conclusion&quot;&gt;&lt;p&gt;&amp;nbsp;&lt;/p&gt;\n&lt;p&gt;&lt;span style=&quot;font-family: helvetica, arial, sans-serif; font-size: 12pt;&quot;&gt;&lt;strong&gt;Reasonable Accommodations:&lt;/strong&gt; We are committed to providing reasonable accommodations throughout the recruitment process for applicants with disabilities. If you need assistance, or an accommodation, please let your recruiter know once you are contacted about a role.&lt;/span&gt;&lt;/p&gt;\n&lt;p&gt;&lt;span style=&quot;font-family: helvetica, arial, sans-serif; font-size: 12pt;&quot;&gt;&lt;strong&gt;A Note on Recruiting Scams:&lt;/strong&gt; Scammers sometimes pose as Acme recruiters to get money or personal information from candidates. A few things that will always be true for Acme’s hiring process: our open roles are posted on Acme’s Career’s Page at careers.acme.com, and our recruiters correspond only from @&lt;a href=&quot;http://acme.com&quot;&gt;acme.com&lt;/a&gt; or @&lt;a href=&quot;http://ext.acme.com&quot;&gt;ext.acme.com&lt;/a&gt; email addresses. Our recruiters will never ask for your Social Security number, bank account details, passport, or payment app information while you are interviewing.&amp;nbsp; We’ll also never ask you to pay a fee, send money, deposit or cash a check, or purchase work-related equipment (such as a company laptop) during the interview process. We encourage candidates to remain vigilant of these recruiting scams and not share sensitive information if you do not believe an individual is actually affiliated with Acme.&lt;/span&gt;&lt;/p&gt;\n&lt;p&gt;&amp;nbsp;&lt;/p&gt;&lt;/div&gt;",
+        "departments": [
+          {
+            "id": 421303,
+            "name": "CS",
+            "child_ids": [],
+            "parent_id": 73698
+          }
+        ],
+        "offices": [
+          {
+            "id": 64274,
+            "name": "Japan",
+            "location": null,
+            "child_ids": [
+              625
+            ],
+            "parent_id": 17517
+          }
+        ],
+        "ai_disclaimer": null,
+        "include_ai_disclaimer": null,
+        "ai_opt_out_request_url": null
+      },
+      {
+        "absolute_url": "https://careers.acme.com/positions/7789554?gh_jid=7789554",
+        "data_compliance": [
+          {
+            "type": "gdpr",
+            "requires_consent": false,
+            "requires_processing_consent": false,
+            "requires_retention_consent": false,
+            "retention_period": null,
+            "demographic_data_consent_applies": false
+          }
+        ],
+        "internal_job_id": 3407102,
+        "location": {
+          "name": "Tokyo, Japan"
+        },
+        "metadata": [
+          {
+            "id": 10216612,
+            "name": "Workplace Type",
+            "value": "Hybrid",
+            "value_type": "single_select"
+          },
+          {
+            "id": 9245691,
+            "name": "Is this job part of ACC?",
+            "value": false,
+            "value_type": "yes_no"
+          }
+        ],
+        "id": 1003,
+        "updated_at": null,
+        "requisition_id": "REQ50497",
+        "title": "Copy Editor",
+        "company_name": "Acme",
+        "first_published": null,
+        "language": "en",
+        "application_deadline": null,
+        "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;&lt;span style=&quot;font-family: helvetica, arial, sans-serif; font-size: 12pt;&quot;&gt;Acme was born in 2007 when two hosts welcomed three guests to their San Francisco home, and has since grown to over 5 million hosts who have welcomed over 2 billion guest arrivals in almost every country across the globe. Every day, hosts offer unique stays and experiences that make it possible for guests to connect with communities in a more authentic way.&lt;/span&gt;&lt;/p&gt;&lt;/div&gt;&lt;p&gt;&lt;span style=&quot;font-family: arial, helvetica, sans-serif; color: #000000;&quot;&gt;&lt;strong&gt;The Community You Will Join:&amp;nbsp;&lt;/strong&gt;&lt;/span&gt;&lt;/p&gt;\n&lt;p&gt;&lt;span style=&quot;font-family: arial, helvetica, sans-serif; color: #000000;&quot;&gt;Acme’s Legal team embodies the company’s innovative, forward-thinking spirit. At the frontier of the sharing economy, Acme is breaking new ground in matters of policy, law, and government relations. Where some see obstacles, we see the opportunity to find creative, practical solutions, right at the cutting edge. Our adventurous, fast-moving legal team is committed to building a team of talented, collaborative and self-motivated legal professionals across the globe who believe in Acme’s mission and leading as a 21st century company.&lt;/span&gt;&lt;/p&gt;\n&lt;p&gt;&amp;nbsp;&lt;/p&gt;\n&lt;p&gt;&lt;span style=&quot;font-family: arial, helvetica, sans-serif; color: #000000;&quot;&gt;&lt;strong&gt;The Difference You Will Make:&lt;/strong&gt;&lt;/span&gt;&lt;/p&gt;\n&lt;p&gt;We are in search of an Associate Legal Counsel for Japan.This role reports to the Associate General Counsel - Northeast Asia and serves as legal partner to many other teams outside Legal. Collaboration will be a key attribute as this role will work very closely with the other members of the legal team both in the region and globally.&amp;nbsp;&lt;/p&gt;\n&lt;p&gt;This role needs to be based in Japan. Any location in Japan is welcomed. Living in Tokyo or the greater Kanto area, with the ability to commute to the Tokyo office, is a plus. Candidates based elsewhere in Japan will need to travel to the Tokyo office roughly once or twice a month, as needed.&lt;/p&gt;\n&lt;p&gt;&amp;nbsp;&lt;/p&gt;\n&lt;p&gt;&lt;span style=&quot;font-family: arial, helvetica, sans-serif; color: #000000;&quot;&gt;&lt;strong&gt;A Typical Day:&amp;nbsp;&lt;/strong&gt;&lt;/span&gt;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;Act as an effective and trusted partner to the fast-paced and high-performing Acme team.&amp;nbsp;&lt;/li&gt;\n&lt;li&gt;Deliver clear, effective and practical legal advice to the various business functions. These include business development, public policy, marketing and communications.&amp;nbsp;&amp;nbsp;&lt;/li&gt;\n&lt;li&gt;Legal advice includes regulatory matters, consumer protection, competition, marketing, employment, privacy, dispute resolution, and law enforcement.&amp;nbsp;&lt;/li&gt;\n&lt;li&gt;Be adept in making sensible legal risk assessments which consider practical solutions to mitigate legal risk whilst keeping business priorities at the forefront.&lt;/li&gt;\n&lt;/ul&gt;\n&lt;p&gt;&amp;nbsp;&lt;/p&gt;\n&lt;p&gt;&lt;span style=&quot;font-family: arial, helvetica, sans-serif; color: #000000;&quot;&gt;&lt;strong&gt;Your Expertise:&lt;/strong&gt;&lt;/span&gt;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;Qualification in Japan (as bengoshi) is a must.&amp;nbsp;&lt;/li&gt;\n&lt;li&gt;Native-level command of Japanese (written and spoken) is a must.&lt;/li&gt;\n&lt;li&gt;Business-level English (written and spoken) is essential. High scores in standardized tests (TOEIC/TOEFL) is a plus.&lt;/li&gt;\n&lt;li&gt;Minimum 2years post-qualification experience - In-house (including secondment from a law firm) in an MNC and/or start-up is a plus.&lt;/li&gt;\n&lt;li&gt;Consistently delivers creative, thoughtful and business-oriented results that appropriately balance growth and risk.&lt;/li&gt;\n&lt;li&gt;Tech-forward mindset with a proactive willingness to leverage AI tools to optimize legal productivity.&lt;/li&gt;\n&lt;li&gt;Team player, highly collaborative with excellent communication and listening skills.&amp;nbsp;&lt;/li&gt;\n&lt;li&gt;Proactive owner who takes initiative while navigating competing priorities in a fast-paced environment.&lt;/li&gt;\n&lt;li&gt;Empathetic, caring and humble.&lt;/li&gt;\n&lt;li&gt;Occasional travel may be required: domestic travel to the Tokyo office roughly once or twice a month for candidates based outside the Kanto area, and international travel typically once a year for a few days. We give full consideration to individual circumstances and family commitments&lt;/li&gt;\n&lt;/ul&gt;\n&lt;p&gt;&amp;nbsp;&lt;/p&gt;\n&lt;p&gt;&lt;span style=&quot;font-family: arial, helvetica, sans-serif; color: #000000;&quot;&gt;&lt;strong&gt;Our Commitment To Inclusion &amp;amp; Belonging:&lt;/strong&gt;&lt;/span&gt;&lt;/p&gt;\n&lt;p&gt;&lt;span style=&quot;font-family: arial, helvetica, sans-serif; color: #000000;&quot;&gt;Acme is committed to working with the broadest talent pool possible. We believe diverse ideas foster innovation and engagement, and allow us to attract creatively-led people, and to develop the best products, services and solutions. All qualified individuals are encouraged to apply.&lt;/span&gt;&lt;/p&gt;\n&lt;p&gt;&amp;nbsp;&lt;/p&gt;&lt;div class=&quot;content-conclusion&quot;&gt;&lt;p&gt;&amp;nbsp;&lt;/p&gt;\n&lt;p&gt;&lt;span style=&quot;font-family: helvetica, arial, sans-serif; font-size: 12pt;&quot;&gt;&lt;strong&gt;Reasonable Accommodations:&lt;/strong&gt; We are committed to providing reasonable accommodations throughout the recruitment process for applicants with disabilities. If you need assistance, or an accommodation, please let your recruiter know once you are contacted about a role.&lt;/span&gt;&lt;/p&gt;\n&lt;p&gt;&lt;span style=&quot;font-family: helvetica, arial, sans-serif; font-size: 12pt;&quot;&gt;&lt;strong&gt;A Note on Recruiting Scams:&lt;/strong&gt; Scammers sometimes pose as Acme recruiters to get money or personal information from candidates. A few things that will always be true for Acme’s hiring process: our open roles are posted on Acme’s Career’s Page at careers.acme.com, and our recruiters correspond only from @&lt;a href=&quot;http://acme.com&quot;&gt;acme.com&lt;/a&gt; or @&lt;a href=&quot;http://ext.acme.com&quot;&gt;ext.acme.com&lt;/a&gt; email addresses. Our recruiters will never ask for your Social Security number, bank account details, passport, or payment app information while you are interviewing.&amp;nbsp; We’ll also never ask you to pay a fee, send money, deposit or cash a check, or purchase work-related equipment (such as a company laptop) during the interview process. We encourage candidates to remain vigilant of these recruiting scams and not share sensitive information if you do not believe an individual is actually affiliated with Acme.&lt;/span&gt;&lt;/p&gt;\n&lt;p&gt;&amp;nbsp;&lt;/p&gt;&lt;/div&gt;",
+        "departments": [],
+        "offices": [
+          {
+            "id": 625,
+            "name": "Tokyo, Japan",
+            "location": "Tokyo, Japan",
+            "child_ids": [],
+            "parent_id": 64274
+          }
+        ],
+        "ai_disclaimer": null,
+        "include_ai_disclaimer": null,
+        "ai_opt_out_request_url": null
+      }
+    ],
+    "meta": {
+      "total": 3
+    }
+  }
+}

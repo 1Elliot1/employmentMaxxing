@@ -1,0 +1,27 @@
+# Python / tooling
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Gate output (milestone-gate skill)
+.gate/
+
+# Local data and secrets: these live in the user data dir, but just in case
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+!.env.example
+
+# Playwright
+test-results/
+playwright-report/
+
+# Playwright browsers installed inside the project (see tests/e2e/conftest.py)
+.playwright-browsers/

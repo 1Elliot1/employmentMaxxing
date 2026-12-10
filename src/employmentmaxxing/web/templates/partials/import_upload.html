@@ -1,0 +1,13 @@
+{# Import step 1: choose the file. #}
+<div id="import-step" class="import-step">
+  <form method="post" action="/tracker/import" hx-post="/tracker/import" hx-encoding="multipart/form-data" hx-target="#import-step" hx-swap="outerHTML" hx-indicator="#import-loading">
+    {% if error %}
+    <div class="notice notice--problem" role="alert" tabindex="-1" data-focus-on-swap><p>{{ error }}</p></div>
+    {% endif %}
+    <label for="import-file">CSV file</label>
+    <input id="import-file" name="file" type="file" accept=".csv,text/csv" required aria-describedby="import-help">
+    <p id="import-help" class="help">Save your spreadsheet as CSV first (in Excel: File, Save As, "CSV UTF-8"). The first row must hold the column names. Up to 10 MB.</p>
+    <button type="submit">Next: match the columns</button>
+  </form>
+  <p id="import-loading" class="htmx-indicator" role="status">Reading the file…</p>
+</div>

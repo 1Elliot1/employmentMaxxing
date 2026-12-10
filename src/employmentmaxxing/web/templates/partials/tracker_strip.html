@@ -1,0 +1,37 @@
+{# "Needs attention": follow-ups due today or overdue (FR-904) and ghost suggestions (FR-905). #}
+{% if attention.due or attention.ghosts %}
+<section class="attention" aria-labelledby="attention-heading">
+  <h2 id="attention-heading">Needs attention</h2>
+  {% if attention.due %}
+  <p class="attention__summary"><strong>{{ attention.due_today }} due today</strong>{% if attention.overdue %} · <strong>{{ attention.overdue }} overdue</strong>{% endif %}</p>
+  <ul class="attention__list">
+    {% for v in attention.due %}
+    <li>
+      <span class="badge {{ 'badge--fail' if v.due == 'overdue' else 'badge--warn' }}">{{ 'Overdue' if v.due == 'overdue' else 'Due today' }}</span>
+      {{ v.next_action or 'Next step' }}: <a href="/tracker/{{ v.id }}">{{ v.title }}</a>{% if v.company %} at {{ v.company }}{% endif %}
+      <span class="muted">(due {{ v.next_action_due|day }})</span>
+      <form class="inline-form" method="post" action="/tracker/{{ v.id }}/done" hx-post="/tracker/{{ v.id }}/done" hx-target="#tracker-body" hx-swap="outerHTML">
+        <button type="submit" class="secondary small">Done<span class="visually-hidden">: {{ v.next_action or 'next step' }} for {{ v.title }}</span></button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% for v in attention.ghosts[:3] %}
+  <div class="ghost-suggestion" id="ghost-{{ v.id }}">
+    <p><strong>Mark as ghosted?</strong> No news on <a href="/tracker/{{ v.id }}">{{ v.title }}</a>{% if v.company %} at {{ v.company }}{% endif %} since {{ v.last_activity|day }}. Nothing changes unless you choose.</p>
+    <div class="row-actions">
+      <form method="post" action="/tracker/{{ v.id }}/ghosted" hx-post="/tracker/{{ v.id }}/ghosted" hx-target="#tracker-body" hx-swap="outerHTML">
+        <button type="submit">Mark as ghosted<span class="visually-hidden">: {{ v.title }}</span></button>
+      </form>
+      <form method="post" action="/tracker/{{ v.id }}/later" hx-post="/tracker/{{ v.id }}/later" hx-target="#tracker-body" hx-swap="outerHTML">
+        <button type="submit" class="secondary">Not yet, remind me in {{ followup_days }} days<span class="visually-hidden"> about {{ v.title }}</span></button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+  {% if attention.ghosts|length > 3 %}
+  <p class="muted">{{ attention.ghosts|length - 3 }} more applications have had no news for a while; they're marked “Mark as ghosted?” on the board.</p>
+  {% endif %}
+</section>
+{% endif %}

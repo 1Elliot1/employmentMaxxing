@@ -1,0 +1,291 @@
+# Decisions log (ADR-lite)
+
+Add one entry per decision that the spec left open, or where reality differed from the spec. Newest first.
+
+Template:
+```
+## D-<nnn>: <short title> (<YYYY-MM-DD>, milestone M<n>)
+Context: what was unclear or different (link SPEC/SOURCES section).
+Decision: what you chose.
+Consequence: what this affects; follow-ups, if any.
+```
+
+## D-058: Native drag and drop instead of SortableJS (2026-12-10, milestone M6)
+Context: SPEC §2.3 and D-009 planned to vendor SortableJS for the kanban. The board only needs to move a card from one list to another (no reordering inside a list), and a vendored library is one more file to download, pin and audit.
+Decision: `static/js/app.js` uses the browser's own drag events (about 60 lines, event delegation, no inline handlers). A drop posts the new status with `htmx.ajax` and the server returns the whole board. Every card also has a "Move to" menu and a Move button, which is the keyboard alternative (NFR-A11Y-1) and works without JavaScript.
+Consequence: No new vendored file; `VERSIONS.txt` is unchanged. Cards keep server order (newest change first) rather than a hand-sorted order.
+
+## D-057: Insights definitions (2026-12-10, milestone M6)
+Context: FR-1002 defines a response as "any transition out of applied to screening, interviewing, offer, accepted or rejected", but imported or hand-added applications can start in those statuses without a recorded transition, and FR-1004's "pass the user's saved searches" needs saved searches (M7).
+Decision: An application counts in rates once it has `applied_at`. It got a response if it ever reached one of those five statuses, by a move or by starting there. Breakdowns use the snapshot taken when it was sent (discovery source = the job's earliest posting; score bucket; posting age in whole days). Time to first response uses only real status changes after `applied_at`. Weeks start on Monday in the user's time zone. Source yield counts every job first seen in the last 28 days; filtering by saved searches waits for M7.
+Consequence: Spreadsheet imports count towards response rates; AT-INS-01's dataset includes one such application.
+
+## D-056: CSV export and import format (2026-12-10, milestone M6)
+Context: FR-908 asks for a lossless round trip and a column-mapping import, but sets no format.
+Decision: One row per application, columns named after the fields (snapshot fields included), status history as a JSON column, UTF-8 with a byte-order mark so Excel shows accents. Cells starting `=`, `+`, `-` or `@` get a leading apostrophe on export, removed on import, so a spreadsheet never runs them as formulas. Import reads comma, semicolon or tab files in UTF-8 or Windows-1252 and guesses the mapping from header names and common synonyms. Bad rows are listed with the row number and reason. Rows matching an existing application (title, company, link, applied date) are skipped, so a fixed file can be imported again. A link matching a known job links to it. The upload waits in `<data_dir>/imports/` between steps and is deleted after the import (or after a day).
+Consequence: Ids and job links are not exported; they are recreated (or re-linked by URL) on import.
+
+## D-055: Ghost suggestion "Not yet" uses the follow-up date (2026-12-10, milestone M6)
+Context: FR-905 says the suggestion must not change the status, but gives no way to put it off.
+Decision: The suggestion shows while an application is in `applied`, its last event is 21+ days old, and no follow-up is still ahead. "Not yet" sets a "Follow up" due in `followup_days`, which hides the suggestion until that date. Accepting moves it to `ghosted` with the note "No reply for 21+ days". The tracker header shows at most three suggestions; every affected card carries a "Mark as ghosted?" badge.
+Consequence: No new column. Any status change restarts the 21 days.
+
+## D-054: The follow-up widget lives on Search and in the navigation (2026-12-10, milestone M6)
+Context: FR-904 asks for a "Dashboard widget", but there is no Dashboard page in the SPEC §8 navigation (Search is the home page).
+Decision: The navigation's Tracker link shows the number of follow-ups due today or overdue. The Search page shows a notice with the same count and a link to the tracker. The tracker header lists each one with a Done button.
+Consequence: One small count query per full page load.
+
+## D-053: When `applied_at` is set, and the snapshot taken at apply time (2026-12-10, milestone M6)
+Context: The SPEC stores `applied_at` and a snapshot with `score_at_apply`, but an application can skip `applied` (dragged from Saved straight to Interviewing), and a saved job can change before you apply.
+Decision: Entering any status that implies the application was sent (applied, screening, interviewing, offer, accepted, rejected, ghosted) sets `applied_at` to now if it is empty, and retakes the snapshot from the job at that moment. `withdrawn` does not, because you can withdraw before applying. A date typed by hand becomes noon that day in the user's time zone. The follow-up is created only when entering `applied` with no due date set.
+Consequence: Insights always have an apply date and an at-apply score for jobs tracked from Search.
+
+## D-052: Saving a job puts it in the tracker (2026-12-10, milestone M6)
+Context: E2E-03 expects saved jobs in the tracker's Saved column, and FR-901's first status is `saved`, but `user_job_state` also has a `saved` state from M2.
+Decision: Save creates a `saved` application with a snapshot. Unsave or Dismiss deletes it, but only while it is still just saved; anything further along is never removed from the job page. "Mark applied" creates or moves the application and un-dismisses the job. `hide=applied` in Search hides jobs whose application is past `saved`, so saved jobs stay visible.
+Consequence: Saved jobs from before M6 have no application until saved again. Demo data now includes applications in every status.
+
+## D-051: Application history records creation (2026-12-10, milestone M6)
+Context: FR-901 asks for one event per transition; the `application_event.from_status` column is nullable.
+Decision: Creating an application writes one event with no `from_status` ("Added as Saved"); every later status change writes exactly one. Moving to the status an application already has writes nothing.
+Consequence: AT-TRACK-01's history is "added as saved, then saved to applied". The ghost timer uses the latest event.
+
+## D-050: Status and scoring details SCORING.md leaves open (2026-12-10, milestone M5)
+Context: SCORING.md defines signals and weights but not whether a 0-point signal "fires", how .5 rounds, or what happens to closed jobs that were never scored.
+Decision: A signal fires when its condition holds, whatever its weight: F4 (0 points) and S1 (0 by default) appear in the breakdown as information. Rounding is half away from zero, once. Closed jobs keep their last score; a closed job that was never scored is scored once. The breakdown is stored biggest effect first; the card tooltip shows the top 3 non-zero signals. An invalid `scoring.yaml` shows a banner on every page (the Settings page arrives in M8).
+Consequence: The ten worked examples reproduce exactly (AT-SCORE-01).
+
+## D-049: Nightly maintenance before the scheduler exists (2026-12-10, milestone M5)
+Context: FR-504/505 need a daily link check and a nightly rescore; the scheduler is M7.
+Decision: `maintenance.run_nightly` (stale/closing-date sweep, link checks, full rescore) runs at the end of any refresh when the last run was 20+ hours ago. Every refresh also sweeps and rescores the jobs it touched, plus every job of a company whose board it just read. `employmentmaxxing rescore` rescores on demand.
+Consequence: Without any refresh, scores don't age; the M7 scheduler will call `run_nightly` daily.
+
+## D-048: Board completeness drives misses and contradictions (2026-12-10, milestone M5)
+Context: FR-501 closes a job after two misses from successful fetches, and FR-503 contradicts jobs missing from a freshly read board. Workday is fetched by keyword search and SmartRecruiters/Workday stop at a page cap, so a missing job there proves nothing.
+Decision: Connectors report `ctx.complete=False` when they didn't read the whole board. Only complete, fully successful (`ok`) reads count misses and stamp `company.ats_meta.complete_fetch_at`; contradictions need such a stamp within 48 hours. From a partial read, a posting closes only after `stale_after_days` without being seen. A posting seen again after closing reopens its job (not a repost).
+Consequence: Workday jobs found by keyword close after 10 unseen days rather than after two misses.
+
+## D-047: What counts as a repost (2026-12-10, milestone M5)
+Context: FR-409 says a new posting id matching a closed job, or one seen in the last 120 days, is a repost.
+Decision: A new id joins the existing job as a repost when the job had closed (it reopens) or when the same source already listed it under another id. The same job appearing on a different site is a duplicate, not a repost. Each repost writes a `reposted` event (and `reopened` when the job had closed); `best_posted_at` keeps the earliest credible date (AT-REPOST-01).
+Consequence: R1 penalties only reflect re-listings by the same site or employer.
+
+## D-046: Which dates close a job, and link checks (2026-12-10, milestone M5)
+Context: FR-502 closes jobs whose JSON-LD `validThrough` or USAJOBS `ApplicationCloseDate` has passed. Aggregators (WWR, Himalayas, Jobicy) also send listing expiry dates. FR-504 needs a once-a-day link check.
+Decision: Only tier-1 closing dates (JSON-LD, USAJOBS) close jobs; listing expiries on aggregators don't (those jobs go stale when they stop appearing). Jobs with a live company-board posting follow the board, never the stale rule. Saved or applied jobs without a live board posting get one SSRF-guarded GET a day (new `job.url_checked_at`, migration 0003); 404/410, a redirect to a home/search page, or a closure phrase closes them; a failed fetch changes nothing; LinkedIn is never fetched.
+Consequence: Closure reasons are stored on the `closed` event and shown on the job's timeline.
+
+## D-042: The Muse is not built (2026-12-09, milestone M4)
+Context: SPEC §5 lists The Muse as COULD, "status unclear; verify first".
+Decision: Not built in M4. Its public API's status wasn't checked; the other no-key sources already cover the same roles.
+Consequence: It can be added later as one module, one fixture set and one registry entry.
+
+## D-041: Board dates from job APIs and feeds are `approx` (2026-12-09, milestone M4)
+Context: SPEC §5 names the date field for Remotive, Himalayas, Jobicy and RemoteOK but not its confidence. SOURCES says Adzuna `created` and the RSS `pubDate`s are `approx`.
+Decision: Every API/feed date is `approx` (the board's own date), except USAJOBS `PublicationStartDate`, which is `exact` because USAJOBS is the system of record. The add-source-connector rule "when unsure, choose the weaker confidence" applies.
+Consequence: These sources never outrank an ATS date; the date-refreshed logic (FR-408) treats them like other board claims.
+
+## D-040: Query generation details per source (2026-12-09, milestone M4)
+Context: FR-205 describes keyword APIs (terms x locations). Several sources aren't keyword searches, or have tight caps.
+Decision: Adzuna: `api_queries` (else the first 5 `title_any`) x locations, "Remote ..." entries collapse into one nationwide query, plus the profile's `adzuna_category`. USAJOBS: a profile's `usajobs_category_codes` x locations when set (series codes are precise), keywords otherwise. Himalayas: `himalayas_queries` per profile, `country=US` when its `remote_scope` is `us`. Remotive: one call per `remotive_categories` slug (at most 4, the daily cap), keyword search if none. Jobicy: one call per industry, `geo=usa` when every profile is US-only; tag searches (up to 3) for profiles without industries. WWR: one feed per `wwr_categories` slug (the all-jobs feed if none). ProBlogger: its single feed when any profile sets `problogger: true`. RemoteOK: its single feed. With no enabled profile, no keyword source runs.
+Consequence: Targets are deduplicated case-insensitively; `employmentmaxxing refresh --profile <id>` limits them to one profile.
+
+## D-039: Budgets are configurable and rotate queries (2026-12-09, milestone M4)
+Context: FR-204 asks for configurable budgets. With Adzuna's default 15 calls/day, the four starter profiles produce more queries than one day allows.
+Decision: `config.toml` gets a `[budgets]` table (`adzuna_per_day = 15`, `adzuna_per_month = 200`, ...). A cap that comes from a source's terms (Remotive's 4 calls/day, `budget_adjustable=False`) can be lowered there but never raised. Budgeted sources remember where the last refresh ran out of calls (`query_cursor:<source>`) and start there next time, so every query gets its turn.
+Consequence: Targets beyond the budget are recorded as `skipped` with a `budget: ...` error (AT-SRC-08); the Sources page shows calls left today and this month.
+
+## D-038: Minimum interval per target, and missing keys (2026-12-09, milestone M4)
+Context: SPEC §4.2 lists `min_interval` in the policy without defining its scope. Adzuna and USAJOBS can't run without keys (and USAJOBS without an email).
+Decision: `min_interval` applies per source x target: a target that ran successfully more recently is skipped with a plain reason ("ran 1 hour ago; Jobicy asks for at least 6 hours between runs"). Defaults: Remotive, Himalayas and Jobicy 6 h; RemoteOK, WWR and ProBlogger 1 h. A source missing a key is silently left out of a normal refresh, and explained ("needs Adzuna app key (see Setup)") when it is run by name. Each connector only receives the secrets it declares.
+Consequence: Manual "Run now" respects the same intervals, so a click can't hammer a source.
+
+## D-037: Himalayas uses its search endpoint with `page` (2026-12-09, milestone M4)
+Context: AT-SRC-05 mentions Himalayas paging by offset. The live API (checked 2026-12-09) says offset paging on the browse feed is deprecated in favour of a cursor, and that search pages with `?page=N` (20 per page, `totalCount`) and has no cursor.
+Decision: The connector uses `/jobs/api/search?q=..&sort=recent[&country=US]&page=N`, stops at `totalCount` or an empty page, and stops early when a whole page is older than the window (FR-206). The browse feed isn't used.
+Consequence: AT-SRC-05 is tested with page 1/page 2 fixtures and an all-old page.
+
+## D-036: Refreshes from the UI run on a background thread (2026-12-09, milestone M4)
+Context: FR-207 needs "Refresh now" with live progress polled every 2 s; the scheduler arrives in M7.
+Decision: `RefreshManager` runs one refresh at a time on its own thread and event loop, receiving per-target progress from the orchestrator. The header widget and the Sources list poll while it runs and get HTTP 286 (stop polling) when it ends; when idle they wake on a `refresh-started` event. "Last run" on a card is each target's latest run within 15 minutes of the source's newest run, so a successful retry replaces the failure it fixed. Until M7, "Next run" reads "When you refresh" (or the cooldown end).
+Consequence: The M7 scheduler should start refreshes through the same manager so the UI shows them.
+
+## D-035: Setup wizard and secret handling in the UI (2026-12-09, milestone M4)
+Context: FR-101/FR-104. The CSRF rules need the `HX-Request` header or the CSRF token header, which a plain HTML form can't send, and saved keys shouldn't be sent back to the browser.
+Decision: The wizard and editors post with HTMX (plain posts with the token header also work and redirect). Key fields are password inputs with a Show/Hide button for what the user types; a saved key is never rendered, only "A key is saved", with a "Remove" box. `.env` gets one `NAME='value'` line per key (owner-only file mode on POSIX), only known names, printable characters only; new values are added to the log redactor at once. Settings and secrets take effect without a restart. The first visit to `/` opens `/setup` until it has been saved once (or a profiles file exists). The scraper toggle is shown with the SPEC §11 notice but disabled until the plugin exists (M7). OS keyring storage (a SHOULD) is deferred.
+Consequence: `config.toml` lines are replaced in place so its comments survive; a value that fails validation changes nothing.
+
+## D-034: Profile editor writes clean YAML (2026-12-09, milestone M4)
+Context: FR-103 wants a form editor and hand-editable YAML; PyYAML can't keep comments when re-writing a file.
+Decision: Form saves validate with the same parser the app uses, then write the whole file with `yaml.safe_dump` (a short header points to `config/role_profiles.example.yaml` for the commented schema). Fields the form didn't send (unknown `sources.*` keys) are kept. "Edit as YAML" saves the text exactly as typed, after the same validation; invalid YAML is reported with its line and the old file stays. A broken file never crashes the app: the Profiles page explains it and links to the YAML editor.
+Consequence: Comments in a hand-edited file are lost the first time the form editor saves it; the page says nothing about that yet (M8 polish).
+
+## D-033: Fixtures for multi-company feeds use synthetic descriptions (2026-12-09, milestone M4)
+Context: Remotive, Himalayas, Jobicy, RemoteOK, WWR and ProBlogger responses list many real employers, and their descriptions name customers, investors and people.
+Decision: Each recorded item keeps its real structure, ids, dates, salary fields and locations; company names and slugs are replaced with Acme/Globex/Initech/Umbrella Labs, logos removed, and descriptions replaced with short synthetic text in the original markup shape. Trimmed pages have their totals adjusted (`_meta` says so). Adzuna and USAJOBS fixtures are synthetic from the documented shapes because no keys were available. The scrub check passes.
+Consequence: A live check with keys (docs/LIVE_CHECK.md) must confirm the Adzuna and USAJOBS shapes.
+
+## D-032: Location parsing for feed regions (2026-12-09, milestone M4)
+Context: Real feed values "Anywhere in the World", "Anywhere in the U.S. (remote job)", "USA, Canada" and "Washington, D.C." parsed as a city named "World", a worldwide job, a Canada-only job and Washington state.
+Decision: A named country or state beats "anywhere" for the remote scope; "world" counts as a worldwide word; two different countries in one string are two places; "D.C." is normalized to DC; filler words include "job".
+Consequence: Covered in the AT-NORM-03 table.
+
+## D-031: Test seams for outbound traffic in the web app (2026-12-09, milestone M3)
+Context: E2E-04 needs "Add company" to talk to a mocked Greenhouse API from a real browser.
+Decision: `create_app()` takes an `http_factory` and a DNS `resolver` (defaults: a real `HttpClient` and the system resolver). E2E-04 runs uvicorn in-process with a fixture-backed transport; the subprocess-based E2E servers still use the real defaults and make no outbound calls.
+Consequence: No environment-variable switch exists that could redirect a user's traffic.
+
+## D-030: Detail fetching, search terms and the add-company count (2026-12-09, milestone M3)
+Context: SOURCES asks for details only for profile-matching jobs on big boards, and Workday searches built from profile terms.
+Decision: SmartRecruiters and Workday fetch details only for titles matching an enabled profile's `title_any` (every title when no profile is enabled), at most 50 per board per refresh; a failed detail never fails the board. Workday searches each of the profiles' `workday_search_terms` (or their first five `title_any` terms), at most 10 terms, merged by `externalPath`. The add-company confirmation reports the board's own total (`totalFound` / `total`) and stores it in `company.ats_meta.confirmed_job_count` (there is no count column).
+Consequence: Adding a 5,000-job SmartRecruiters company costs one request.
+
+## D-029: Discovery rules (2026-12-09, milestone M3)
+Context: FR-303/304 leave the details open.
+Decision: Only boards in a non-ATS posting's direct or apply URL are discovered (a `gh_jid` link on an employer's own domain identifies the job, not the board). A discovered board attaches to an existing company with the same key that has no ATS yet, unless that company is ignored. New boards are watched if `auto_watch_discovered` is on and fewer than `max_watched_companies` are watched; only then are they fetched in the same refresh. "Remove" on the Companies page marks the company ignored, so discovery can't bring it back.
+Consequence: AT-DISC-01..03 pass through the real orchestrator with a stand-in scraper connector.
+
+## D-028: `posting.ats_ref` and job ids for the new ATSs (2026-12-09, milestone M3)
+Context: FR-407 rule 1 must work in both directions (listing first or ATS first), and live data showed Workable job URLs carry no account name.
+Decision: Migration 0002 adds an indexed `posting.ats_ref` ("greenhouse:42"). ATS postings store `<source>:<source_job_id>`; other postings store the ref parsed from their links; matching looks the ref up in either direction. Job ids: Workable = shortcode, SmartRecruiters = posting id, Workday = `<tenant>:<externalPath>`; Workday companies use the slug `<tenant>/<site>` with `{tenant, wd_host, site}` in `ats_meta`.
+Consequence: The content hash uses the source's own date text, so Workday's "Posted 3 Days Ago" doesn't look like an edit on every fetch (FR-203).
+
+## D-027: SSRF guard scope and residual risk (2026-12-09, milestone M3)
+Context: NFR-SEC-5 and the `local-app-security` skill.
+Decision: Every user-influenced URL (detect, careers pages, job pages they link to) goes through `ingest/ssrf.py`: http/https, ports 80/443, no credentials, every resolved address public (IPv4-mapped IPv6 unwrapped), `.local`/`.internal`/`localhost` refused, checked again on every redirect (max 5), 10 s, 5 MB. JSON-LD job pages must share the careers page's registrable domain (a simple eTLD+1). Residual risk accepted for a single-user local app: DNS can change between the check and the connection (no IP pinning).
+Consequence: README "Known limitations" will mention it (M8).
+
+## D-026: Fixtures for the M3 sources (2026-12-09, milestone M3)
+Context: Same approach as D-014.
+Decision: Recorded live and anonymized: SmartRecruiters list + detail (the detail's `creator`, a recruiter's name, was removed), Workday search page, a Workday 429 block page, Workable widget board and an empty board. The Workday job detail is synthetic (live detail requests got 429 and weren't retried). JSON-LD careers pages and detection pages are synthetic HTML.
+Consequence: SOURCES.md marks Workday's detail endpoint as still needing verification.
+
+## D-025: Staffing agencies (2026-12-09, milestone M3)
+Context: FR-305 (SHOULD).
+Decision: `config/staffing_agencies.txt` (editable) plus heuristics: agency-like words in the company name, or "on behalf of our client" style phrases in the description. Multi-word agency names also match as a prefix ("Robert Half International"); single words must match exactly. The flag is filterable and not scored.
+Consequence: Demo data marks its two made-up agencies the same way.
+
+## D-024: E2E browsers live inside the project; `uv run pytest` skips e2e/live/perf (2026-12-09, milestone M2)
+Context: The gate needs Playwright from M2. The owner asked that nothing outside the project folder be changed while they're away.
+Decision: Chromium was installed with `PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers` (gitignored); `tests/e2e/conftest.py` uses that folder when it exists, so CI keeps Playwright's default location. Pytest `addopts` now ends with `-m "not e2e and not live and not perf"`, so plain `uv run pytest` is the network-free default suite CLAUDE.md describes; `-m e2e` etc. override it.
+Consequence: E2E servers are real `serve` processes on temp data dirs; tests may only reach 127.0.0.1.
+
+## D-023: Demo data is generated, not a static file (2026-12-09, milestone M2)
+Context: FR-102 asks for bundled fixture data (300+ jobs, 6+ sources) that works offline.
+Decision: `employmentmaxxing/demo.py` generates 45 days of postings from a fixed seed and feeds them through the real ingest pipeline day by day (329 jobs, 10 sources, dedupe and date refreshes included). Companies are fictional, links point at example.com, and demo companies have no ATS slug so no link can reach a real board. Loading twice changes nothing. Scores (M5) and tracker statuses (M6) are added to the demo when those features exist.
+Consequence: `employmentmaxxing demo` and the "Load sample data" button share `load_demo()`.
+
+## D-022: State changes need HTMX or the CSRF header (2026-12-09, milestone M2)
+Context: NFR-SEC-3 requires `HX-Request` or a CSRF token plus a same-origin `Origin` on every state-changing request.
+Decision: Forms post through HTMX (which sends `HX-Request` and the token header from `<body hx-headers>`). A plain no-JavaScript form post is refused with 403 rather than parsing tokens out of request bodies. The app needs JavaScript anyway (vendored HTMX 2.0.11).
+Consequence: The middleware never buffers request bodies.
+
+## D-021: Search semantics the spec leaves open (2026-12-09, milestone M2)
+Context: FR-602/§10 don't pin down every edge.
+Decision: Each location-based filter matches if any of a job's locations matches, independently of the other filters. `remote_scope=us` keeps remote locations not restricted to another country (unknown scope counts); `worldwide` keeps only worldwide. The "Remote (US)" metro uses the same rule. `location` values are separated by ";" because metro names contain commas. `salary_min` compares the annualized maximum in USD; other currencies count as unknown; predicted salaries below the threshold are always excluded. Profiles let `unknown` employment types through. The query language allows exclusions only at the top level (others fall back to plain words with a hint); relevance uses bm25 weights title 10, company 4, description 1, location 2, plus half-weight for a profile's `keywords_any`.
+Consequence: An independent Python oracle in `tests/integration/test_search.py` encodes these rules and must agree with the SQL.
+
+## D-020: Descriptions are sanitized again when rendered (2026-12-09, milestone M2)
+Context: Stored descriptions are sanitized at ingest, but the DB returns plain strings, so the `SanitizedHtml` type can't follow them.
+Decision: The Jinja `|sanitized` filter passes `SanitizedHtml` through and runs nh3 on anything else. `|safe` is banned by the template lint test.
+Consequence: Even hand-edited or migrated HTML can't reach the page unsanitized (tested with an XSS payload written straight to the DB).
+
+## D-019: Stylesheet and front-end files (2026-12-09, milestone M2)
+Context: SPEC §2.3 suggests Pico.css.
+Decision: Kept the small hand-written `app.css` (light/dark, focus rings, cards, chips); vendored HTMX 2.0.11 with its version and SHA-256 in `web/static/vendor/VERSIONS.txt`. The HTMX config disables eval and script tags and allows same-origin requests only.
+Consequence: No Node build step; nothing loads from a CDN at runtime.
+
+## D-018: Bundled config is read from `config/` (2026-12-09, milestone M1)
+Context: Location parsing needs `config/metros.yaml` (and later the starter profiles) at runtime, but `config/` is outside the Python package.
+Decision: `employmentmaxxing.resources.bundled_config_path()` reads `src/employmentmaxxing/data/` if present, else the repo's `config/`. Built wheels get copies through hatch `force-include`. `config/` stays the single source of truth.
+Consequence: No duplicated data files in the source tree.
+
+## D-017: Normalization judgment calls (2026-12-09, milestone M1)
+Context: FR-401..405 leave edge cases open.
+Decision: Titles drop parentheticals that hold digits, places or employment words ("(Contract)", "(Summer 2027)", "(NYC)"); "PR" in a title is public relations, not Puerto Rico. Seniority: "staff writer/editor/reporter..." and "lead generation" are not lead_plus. Years required = the **smallest** credible "N years" mention (a "5+ preferred" line never hides a job whose stated minimum is lower); "founded 12 years ago" and "2-year contract" don't count. Salary: a lone "$N" ≤ 300 with no unit is ignored (gift cards, fees); unitless values between 300 and 15,000 are ambiguous and ignored; daily rates annualize x260. Employment type from descriptions only counts explicit statements ("a contract role", "this is a full-time position"). Lower-case state codes count right after a city ("seattle, wa").
+Consequence: Each rule has table tests in `tests/unit/normalize/`.
+
+## D-016: Best date credibility and the refresh flag (2026-12-09, milestone M1)
+Context: FR-408 asks for priority order *and* the earliest credible date across postings.
+Decision: An `exact` claim wins unless it is more than 1 day newer than when we first saw the job (then it isn't credible). Otherwise the earliest of the remaining claims and `first_seen_at` (lower bound) wins; on a tie the stronger confidence wins. Each posting keeps its earliest and latest claim in `job.posted_claims`; `date_refreshed` is set when any non-lower-bound claim is newer than the earliest known date by more than 3 days.
+Consequence: AT-DATE-01/02/04 hold through real ingest (`tests/integration/test_ingest.py`).
+
+## D-015: Dedupe details (2026-12-09, milestone M1)
+Context: FR-407 names a "small role-noun lexicon" and company suffixes but not exact lists.
+Decision: Role nouns are a fixed list in `match/dedup.py` (writer, copywriter, editor, engineer, analyst, ...; seniority words excluded); titles conflict only when both have role nouns and share none. Company keys also drop "corporation", "incorporated", "limited", "company", "plc", "gmbh". Two postings open at the same time with the same company, title and location are one job. Canonical fields are copied when a posting of the same or a better tier arrives (the most recent fetch wins within a tier); they are not recomputed if the canonical posting later closes.
+Consequence: M5 liveness may revisit canonical re-selection when a tier-1 posting closes.
+
+## D-014: Fixtures recorded live from public boards (2026-12-09, milestone M1)
+Context: The `record-test-fixture` skill wants real response shapes; the owner allowed public, read-only fetching.
+Decision: One `board_basic` fixture each for Greenhouse, Lever and Ashby was recorded from a public board on 2026-12-09 (real slugs only in the recording command; names replaced with Acme), trimmed to 4 jobs. Edge cases (404, XSS content, missing dates, EU host, unlisted jobs, hourly salary) are synthetic and derived from those, with `_meta.synthetic = true`.
+Consequence: SOURCES.md "(verify)" marks were cleared for the confirmed Greenhouse, Lever and Ashby fields.
+
+## D-013: Budgets are charged by the HTTP client (2026-12-09, milestone M1)
+Context: The connector skill said connectors call `ctx.budget.spend(1)` before each request, which a connector can forget and which misses retries.
+Decision: `SourceHttp.request()` charges one call per real request, retries included, before sending. Connectors never touch the budget. The skill text and scaffold template were updated to match. Budgets are per UTC day and month in `source_budget`.
+Consequence: A spent budget raises `BudgetExhausted` before any request goes out; the run is `skipped: budget`.
+
+## D-012: Retry policy (2026-12-09, milestone M1)
+Context: NFR-POL-2 says "up to 3 attempts ... (1 s, 2 s, 4 s)" while AT-SRC-03 says "retried up to 3 times". SPEC §2.3 suggests tenacity.
+Decision: First try plus 3 retries (4 requests), backing off 1 s, 2 s, 4 s with up to 25% jitter, on 429/5xx/timeouts/connection errors. `Retry-After` up to 10 min is waited out; longer raises `RateLimited`, which sets a per-source cooldown (the `Retry-After` length, default 1 h) and stops that source's other targets in the same refresh. Implemented as a small loop with an injectable sleep instead of tenacity, so tests run instantly.
+Consequence: tenacity is not a dependency.
+
+## D-011: Greenhouse boards that live on the employer's domain (2026-12-09, milestone M1)
+Context: The recorded Greenhouse board returns `absolute_url` on the employer's careers site (`careers.<company>.com/...?gh_jid=<id>`), not on boards.greenhouse.io.
+Decision: ATS URL matching (`match/ats_urls.py`) also recognizes any URL with a numeric `gh_jid` parameter as Greenhouse job `<id>`.
+Consequence: Postings from other sources that link to an employer-hosted Greenhouse page still merge into the ATS job.
+
+## D-010: Dependencies arrive with the milestone that uses them (2026-12-09, milestone M0)
+Context: SPEC §2.3 lists nh3, rapidfuzz, feedparser, tenacity, APScheduler, keyring and the `scrapers` extra (python-jobspy). None is used in M0.
+Decision: Add each in the milestone that first uses it (nh3/tenacity/rapidfuzz in M1, feedparser in M4, APScheduler and the `scrapers` extra in M7). `tzdata` is added now: Windows has no IANA time zone database for `zoneinfo`.
+Consequence: Smaller audit surface for pip-audit (Q8) until code needs a package. Build backend is hatchling; Python is pinned to `>=3.12,<3.13`.
+
+## D-009: Hand-written stylesheet in M0; HTMX is vendored in M2 (2026-12-09, milestone M0)
+Context: SPEC §2.3 suggests a classless stylesheet "for example, Pico.css" and vendored HTMX. The M0 status page needs no JavaScript.
+Decision: `web/static/css/app.css` is a small hand-written stylesheet (light/dark, focus rings, text-labelled status badges). HTMX (and SortableJS in M6) will be vendored when the first page needs them, with versions recorded in `web/static/vendor/VERSIONS.txt`.
+Consequence: Vendoring HTMX downloads a file from the internet, so it needs the owner's OK at M2. FastAPI's `/docs` is disabled because Swagger UI needs inline scripts that the CSP blocks.
+
+## D-008: `serve` is idempotent; `/` shows the status page until Search exists (2026-12-09, milestone M0)
+Context: NFR-PRT-2 says launchers must be re-runnable; a non-technical user may double-click twice.
+Decision: Before binding, `serve` checks the port. If EmploymentMaxxing already answers `/api/health` there, it prints "already running", opens the browser (with `--open`) and exits 0; if another program holds the port it explains and suggests `--port`. Until M2, `/` redirects to `/status` (doctor checks plus database counts).
+Consequence: M2 replaces the `/` redirect with the Search page.
+
+## D-007: Host allowlist includes the port; extra hosts are configurable (2026-12-09, milestone M0)
+Context: NFR-SEC-4 says reject a `Host` that isn't `127.0.0.1:<port>` or `localhost:<port>` "unless configured otherwise". Starlette's `TrustedHostMiddleware` ignores the port.
+Decision: One pure-ASGI `SecurityMiddleware` checks `Host` against `host:port` pairs (plus `[::1]:port` or the custom `--host`), then CSRF/Origin, then adds the security headers. `extra_allowed_hosts` in config.toml is the "configured otherwise" escape hatch.
+Consequence: Two instances on different ports also refuse each other's Host headers (tested in AT-PLAT-04).
+
+## D-006: `doctor` on a fresh install reports the missing database as a warning (2026-12-09, milestone M0)
+Context: AT-PLAT-01 requires `doctor` to exit 0 on a clean checkout, where no database exists yet.
+Decision: `doctor` never creates or migrates the database. A missing database or pending migrations are WARN; only FAIL (bad Python, unwritable data dir, invalid settings, schema newer than the app, no FTS5) exits non-zero. `serve` and `init` apply migrations automatically.
+Consequence: `doctor --json` gives the machine-readable report; the status page shows the same checks.
+
+## D-005: `EMPLOYMENTMAXXING_CONTACT_EMAIL` overrides the configured contact email (2026-12-09, milestone M0)
+Context: The owner listed `EMPLOYMENTMAXXING_DATA_DIR`, `EMPLOYMENTMAXXING_DB_URL` and `EMPLOYMENTMAXXING_CONTACT_EMAIL` as the settings read from the environment. The spec only had the first two (the fixture recorder already used the third).
+Decision: Contact email precedence is env var > `contact_email` in `<data_dir>/config.toml` > none. It is validated as an email address and used in the NFR-POL-3 User-Agent. Data dir precedence is `--data-dir` > env var > platform default; DB URL is env var > `<data_dir>/employmentmaxxing.db`.
+Consequence: Naming was already consistent with the owner's corrections (app "EmploymentMaxxing", package and command `employmentmaxxing`), so nothing was renamed.
+
+## D-004: pytest-socket and asyncio on Windows (2026-12-09, milestone M0)
+Context: On Windows, asyncio's event loop creates its wake-up pipe with `socket.socketpair()`, an AF_INET loopback pair. `--disable-socket --allow-unix-socket` blocks it, so FastAPI's TestClient can't start an event loop.
+Decision: `tests/conftest.py` wraps `socket.socketpair` (Windows only) so it alone uses the real socket class. Every other socket, connect and DNS lookup stays blocked (verified: a real `httpx.get` still fails). Real-server tests use `@pytest.mark.allow_hosts(["127.0.0.1"])`.
+Consequence: Q6 network isolation holds on all three OSes.
+
+## D-003: Ruff does not touch Markdown (2026-12-09, milestone M0)
+Context: Ruff 0.17 formats Python code blocks inside `.md` files. The first `ruff format .` rewrote the Protocol block in SPEC.md §4.2.
+Decision: `extend-exclude = [".claude", "*.md"]`. SPEC.md was restored byte-for-byte from the original `employmentmaxxing-spec.zip`, and every other spec file was checked against the zip (unchanged).
+Consequence: Q2 (`ruff format --check .`) covers Python only.
+
+## D-002: Denormalized `job.company_name` and `job.location_text` for FTS5 (2026-12-09, milestone M0)
+Context: SPEC §7 defines `job_fts` as an external-content FTS5 table over `job(title, company_name, description_text, location_text)`, but `job` has no `company_name` or `location_text` columns, and external content needs them.
+Decision: Add both columns to `job`, filled at ingest. Insert/delete/update triggers keep `job_fts` in sync; the update trigger fires only when an indexed column changes, so score and status updates stay cheap. Alembic's autogenerate ignores `job_fts*` tables.
+Consequence: Renaming a company must also update its jobs' `company_name` (M3 company code).
+
+## D-001: Type checker is mypy --strict (2026-12-09, milestone M0)
+Context: NFR-MNT-1 allows mypy --strict or pyright strict, chosen once.
+Decision: mypy --strict over `src/` (`[tool.mypy] strict = true`).
+Consequence: The gate's Q3 runs mypy.
+
+## D-000: Owner decisions at spec time (2026-12-09)
+Context: Owner interview before the spec was written.
+Decision: Local app, one copy per person (D1). LinkedIn/Indeed only via an opt-in, logged-out scraper plugin (D2). Tracker only on the applying side, with no AI writing/autofill/auto-apply (D3). Python + server-rendered web UI (D4).
+Consequence: No auth or hosting work; plugin policy in SPEC §11; tracker scope in FR-900s.

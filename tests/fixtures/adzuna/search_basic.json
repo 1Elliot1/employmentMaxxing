@@ -1,0 +1,105 @@
+{
+  "_meta": {
+    "source": "adzuna",
+    "case": "search_basic",
+    "synthetic": true,
+    "derived_from": null,
+    "why": "no API key available; shape from the public docs",
+    "url": "https://api.adzuna.com/v1/api/jobs/us/search/1?app_id=<redacted>&app_key=<redacted>&what=copywriter"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body_format": "json",
+  "body": {
+    "__CLASS__": "Adzuna::API::Response::JobSearchResults",
+    "count": 3,
+    "mean": 70000,
+    "results": [
+      {
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "id": "4900000001",
+        "title": "Senior <strong>Copywriter</strong>",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Globex"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "New York, NY",
+          "area": [
+            "US",
+            "New York",
+            "New York City"
+          ]
+        },
+        "description": "Globex is looking for a senior copywriter to own brand voice across campaigns…",
+        "created": "2026-12-08T10:00:00Z",
+        "redirect_url": "https://www.adzuna.com/land/ad/4900000001?se=x&v=y",
+        "salary_min": 85000,
+        "salary_max": 95000,
+        "salary_is_predicted": "0",
+        "contract_type": "permanent",
+        "contract_time": "full_time",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "PR, Advertising & Marketing Jobs",
+          "tag": "pr-advertising-marketing-jobs"
+        },
+        "latitude": 40.7,
+        "longitude": -74.0
+      },
+      {
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "id": "4900000002",
+        "title": "Content Writer (Remote)",
+        "company": {
+          "display_name": "Initech"
+        },
+        "location": {
+          "display_name": "US",
+          "area": [
+            "US"
+          ]
+        },
+        "description": "Write blog posts and email newsletters…",
+        "created": "2026-12-07T15:30:00Z",
+        "redirect_url": "https://www.adzuna.com/land/ad/4900000002",
+        "salary_min": 52000.12,
+        "salary_max": 52000.12,
+        "salary_is_predicted": "1",
+        "contract_time": "part_time",
+        "category": {
+          "label": "PR, Advertising & Marketing Jobs",
+          "tag": "pr-advertising-marketing-jobs"
+        }
+      },
+      {
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "id": "4900000003",
+        "title": "Copy Editor",
+        "company": {
+          "display_name": "Umbrella Labs"
+        },
+        "location": {
+          "display_name": "Austin, Travis County",
+          "area": [
+            "US",
+            "Texas",
+            "Travis County",
+            "Austin"
+          ]
+        },
+        "description": "Contract role editing marketing copy…",
+        "created": "2026-11-01T09:00:00Z",
+        "redirect_url": "https://www.adzuna.com/land/ad/4900000003",
+        "contract_type": "contract",
+        "category": {
+          "label": "PR, Advertising & Marketing Jobs",
+          "tag": "pr-advertising-marketing-jobs"
+        }
+      }
+    ]
+  }
+}

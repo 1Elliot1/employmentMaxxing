@@ -1,0 +1,22 @@
+<article class="card{% if card.state == 'dismissed' %} card--dismissed{% endif %}" id="job-{{ card.id }}" data-age-days="{{ card.age_days }}" aria-labelledby="job-{{ card.id }}-title">
+  <header class="card-header">
+    <h2 class="card-title" id="job-{{ card.id }}-title"><a href="/jobs/{{ card.id }}">{{ card.title }}</a></h2>
+    <p class="card-company">{{ card.company }}{% if card.state == 'saved' %} <span class="badge badge--info">Saved</span>{% endif %}{% if card.state == 'new' %} <span class="badge badge--new">New</span>{% endif %}</p>
+  </header>
+  <ul class="chips" aria-label="About this job">
+    <li><time class="posted posted--{{ card.posted.confidence }}" datetime="{{ card.posted.iso }}" title="{{ card.posted.tooltip }}"><span aria-hidden="true">{{ card.posted.mark }}</span> Posted {{ card.posted.relative }}<span class="visually-hidden"> ({{ card.posted.tooltip }})</span></time></li>
+    {% if card.early %}<li class="badge badge--early">Early</li>{% endif %}
+    {% if card.remote %}<li class="chip chip--mode">{{ card.remote }}</li>{% endif %}
+    {% for place in card.locations[:3] %}<li class="chip">{{ place }}</li>{% endfor %}
+    {% if card.locations|length > 3 %}<li class="chip">+{{ card.locations|length - 3 }} more</li>{% endif %}
+    {% if card.salary %}<li class="chip chip--pay">{{ card.salary }}{% if card.salary_estimated %} (est.){% endif %}</li>{% endif %}
+    {% if card.score is not none %}<li class="score score--{{ card.score_bucket }}" title="Real Job Score {{ card.score }} ({{ card.score_label }}){% if card.score_tooltip %}: {{ card.score_tooltip }}{% endif %}"><span aria-hidden="true" class="score-mark"></span>Score {{ card.score }} · {{ card.score_label }}<span class="visually-hidden">{% if card.score_tooltip %}. Biggest reasons: {{ card.score_tooltip }}{% endif %}</span></li>{% endif %}
+    {% if card.verified %}<li class="badge badge--ok">✓ On company site</li>{% endif %}
+    {% for flag in card.flags %}<li class="badge badge--warn">{{ flag }}</li>{% endfor %}
+  </ul>
+  {% if card.refresh_note %}<p class="refresh-note">{{ card.refresh_note }}</p>{% endif %}
+  {% if card.sources %}
+  <p class="sources">Source: <a href="{{ card.sources[0].url }}" target="_blank" rel="noopener noreferrer">{{ card.sources[0].name }}</a>{% if card.also_on %} · also on: {% for src in card.also_on %}<a href="{{ src.url }}" target="_blank" rel="noopener noreferrer">{{ src.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</p>
+  {% endif %}
+  {% with job_id=card.id, state=card.state, reason=None, open_url=card.best_url, tracked=(tracked_apps or {}).get(card.id), where="card" %}{% include "partials/job_actions.html" %}{% endwith %}
+</article>

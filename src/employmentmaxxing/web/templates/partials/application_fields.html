@@ -1,0 +1,91 @@
+{# Fields shared by "Add an application" and the drawer (FR-903). `f` is an ApplicationInput. #}
+<fieldset>
+  <legend>Your application</legend>
+  <div class="form-grid">
+    <div>
+      <label for="f-status">Status</label>
+      <select id="f-status" name="status">
+        {% for s in statuses %}<option value="{{ s }}"{% if s == f.status %} selected{% endif %}>{{ status_label(s) }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="f-applied">Applied on</label>
+      <input id="f-applied" name="applied_on" type="date" value="{{ f.applied_on or '' }}" aria-describedby="f-applied-help">
+      <p id="f-applied-help" class="help">Leave empty if you haven't applied yet; moving to Applied fills in today.</p>
+    </div>
+    <div>
+      <label for="f-method">How you applied</label>
+      <select id="f-method" name="method">
+        <option value="">Not recorded</option>
+        {% for key, label in methods.items() %}<option value="{{ key }}"{% if key == f.method %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="f-next">Next step</label>
+      <input id="f-next" name="next_action" type="text" maxlength="2000" value="{{ f.next_action or '' }}" placeholder="Follow up">
+    </div>
+    <div>
+      <label for="f-due">Next step due</label>
+      <input id="f-due" name="next_action_due" type="date" value="{{ f.next_action_due or '' }}">
+    </div>
+    <div>
+      <label for="f-resume">Resume version</label>
+      <input id="f-resume" name="resume_version" type="text" maxlength="200" value="{{ f.resume_version or '' }}">
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" name="cover_letter" value="1"{% if f.cover_letter %} checked{% endif %}> Sent a cover letter</label>
+    </div>
+    <div>
+      <label for="f-referral">Referral</label>
+      <input id="f-referral" name="referral_contact" type="text" maxlength="200" value="{{ f.referral_contact or '' }}">
+    </div>
+    <div>
+      <label for="f-contact">Contact name</label>
+      <input id="f-contact" name="contact_name" type="text" maxlength="200" value="{{ f.contact_name or '' }}">
+    </div>
+    <div>
+      <label for="f-email">Contact email</label>
+      <input id="f-email" name="contact_email" type="email" maxlength="254" value="{{ f.contact_email or '' }}">
+    </div>
+    <div>
+      <label for="f-expect">Salary you asked for</label>
+      <input id="f-expect" name="salary_expectation" type="text" maxlength="100" value="{{ f.salary_expectation or '' }}">
+    </div>
+    <div>
+      <label for="f-tags">Tags</label>
+      <input id="f-tags" name="tags" type="text" value="{{ f.tags|join(', ') }}" aria-describedby="f-tags-help">
+      <p id="f-tags-help" class="help">Separate tags with commas.</p>
+    </div>
+  </div>
+  <label for="f-notes">Notes</label>
+  <textarea id="f-notes" name="notes" rows="5" aria-describedby="f-notes-help">{{ f.notes }}</textarea>
+  <p id="f-notes-help" class="help">Markdown works: **bold**, *italic*, lists, and links.</p>
+</fieldset>
+<fieldset>
+  <legend>The job</legend>
+  <div class="form-grid">
+    <div>
+      <label for="f-title">Job title</label>
+      <input id="f-title" name="title" type="text" maxlength="300" value="{{ f.title or '' }}">
+    </div>
+    <div>
+      <label for="f-company">Company</label>
+      <input id="f-company" name="company" type="text" maxlength="200" value="{{ f.company or '' }}">
+    </div>
+    <div>
+      <label for="f-location">Location</label>
+      <input id="f-location" name="location" type="text" maxlength="300" value="{{ f.location or '' }}">
+    </div>
+    <div>
+      <label for="f-salary">Posted pay</label>
+      <input id="f-salary" name="salary" type="text" maxlength="100" value="{{ f.salary or '' }}">
+    </div>
+  </div>
+  <label for="f-url">Link to the listing</label>
+  <input id="f-url" name="url" type="url" maxlength="2000" value="{{ f.url or '' }}" aria-describedby="f-url-help">
+  <p id="f-url-help" class="help">If {{ app_name }} already knows this job, they're linked when you add it.</p>
+  {% if with_description %}
+  <label for="f-description">Job description (optional)</label>
+  <textarea id="f-description" name="description" rows="6">{{ f.description or '' }}</textarea>
+  {% endif %}
+</fieldset>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-theme="{{ theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "allowScriptTags": false, "selfRequestsOnly": true}'>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/tracker.css') }}">
+  <script src="{{ url_for('static', path='vendor/htmx.min.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/app.js') }}" defer></script>
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+</head>
+<body hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'>
+  <a class="skip-link" href="#main">Skip to content</a>
+  {% if exposed %}
+  <div class="banner banner--danger" role="alert">
+    <strong>Warning:</strong> EmploymentMaxxing is reachable from other computers on your network.
+    Anyone who can reach it can see and change your data. Restart it without <code>--host</code> to make it private again.
+  </div>
+  {% endif %}
+  {% if scoring_error %}
+  <div class="banner banner--warn" role="alert">
+    <strong>Your scoring.yaml has a problem, so the default score weights are in use:</strong> {{ scoring_error }}.
+    Fix the file in your data folder, then run <code>employmentmaxxing rescore</code>.
+  </div>
+  {% endif %}
+  <header class="site-header">
+    <a class="brand" href="/">{{ app_name }}</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="/search"{% if active == 'search' %} aria-current="page"{% endif %}>Search</a></li>
+        <li><a href="/tracker"{% if active == 'tracker' %} aria-current="page"{% endif %}>Tracker{% if tracker_due %} <span class="nav-count">{{ tracker_due }}<span class="visually-hidden"> follow-up{{ '' if tracker_due == 1 else 's' }} due</span></span>{% endif %}</a></li>
+        <li><a href="/companies"{% if active == 'companies' %} aria-current="page"{% endif %}>Companies</a></li>
+        <li><a href="/insights"{% if active == 'insights' %} aria-current="page"{% endif %}>Insights</a></li>
+        <li><a href="/sources"{% if active == 'sources' %} aria-current="page"{% endif %}>Sources</a></li>
+        <li><a href="/profiles"{% if active == 'profiles' %} aria-current="page"{% endif %}>Profiles</a></li>
+        <li><a href="/setup"{% if active == 'setup' %} aria-current="page"{% endif %}>Setup</a></li>
+        <li><a href="/status"{% if active == 'status' %} aria-current="page"{% endif %}>Status</a></li>
+      </ul>
+    </nav>
+    {% if refresh is defined %}{% include "partials/refresh_status.html" %}{% endif %}
+  </header>
+  <div id="flash" class="flash" role="alert" hidden></div>
+  <main id="main" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <p>{{ app_name }} {{ version }} runs only on this computer. It never applies for jobs on your behalf.</p>
+  </footer>
+</body>
+</html>

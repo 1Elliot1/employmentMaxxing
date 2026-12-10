@@ -1,0 +1,138 @@
+"""Read careers pages without executing them: links, embeds and schema.org JobPosting JSON-LD.
+
+Uses the standard library's HTML parser. Nothing from the page is ever rendered or run.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+from html.parser import HTMLParser
+from typing import Any
+from urllib.parse import urljoin, urlsplit
+
+_URL_IN_TEXT = re.compile(r"https?://[^\s\"'<>\\]+")
+_JOB_PATH = re.compile(r"(?i)(job|career|position|opening|role|vacanc|posting)")
+_MULTI_PART_SUFFIXES = {"co", "com", "org", "net", "ac", "gov", "edu"}
+
+
+@dataclass
+class PageScan:
+    """What a page contains: every URL (attributes and inline text) and its JSON-LD blocks."""
+
+    urls: list[str] = field(default_factory=list)
+    links: list[str] = field(default_factory=list)
+    json_ld: list[Any] = field(default_factory=list)
+
+
+class _Scanner(HTMLParser):
+    def __init__(self, base_url: str) -> None:
+        super().__init__(convert_charrefs=True)
+        self.base_url = base_url
+        self.scan = PageScan()
+        self._in_json_ld = False
+        self._in_script = False
+        self._buffer: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        for name in ("href", "src", "data-src", "action"):
+            value = values.get(name)
+            if value and not value.startswith(("#", "mailto:", "tel:", "javascript:", "data:")):
+                absolute = urljoin(self.base_url, value.strip())
+                self.scan.urls.append(absolute)
+                if tag == "a" and name == "href":
+                    self.scan.links.append(absolute)
+        if tag == "script":
+            self._in_script = True
+            self._in_json_ld = (values.get("type") or "").strip().lower() == "application/ld+json"
+            self._buffer = []
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "script":
+            text = "".join(self._buffer)
+            if self._in_json_ld:
+                self._add_json_ld(text)
+            else:
+                self.scan.urls.extend(_URL_IN_TEXT.findall(text))
+            self._in_script = self._in_json_ld = False
+            self._buffer = []
+
+    def handle_data(self, data: str) -> None:
+        if self._in_script:
+            self._buffer.append(data)
+
+    def _add_json_ld(self, text: str) -> None:
+        cleaned = text.strip().removeprefix("<!--").removesuffix("-->").strip()
+        cleaned = cleaned.removeprefix("//<![CDATA[").removesuffix("//]]>").strip()
+        try:
+            self.scan.json_ld.append(json.loads(cleaned))
+        except ValueError:
+            return
+
+
+def scan_page(html: str, base_url: str) -> PageScan:
+    """Parse a page into URLs, links and JSON-LD data."""
+    scanner = _Scanner(base_url)
+    try:
+        scanner.feed(html)
+        scanner.close()
+    except (AssertionError, ValueError):  # pragma: no cover - html.parser is lenient
+        pass
+    return scanner.scan
+
+
+def _walk(node: Any) -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = []
+    if isinstance(node, list):
+        for item in node:
+            found.extend(_walk(item))
+    elif isinstance(node, dict):
+        kind = node.get("@type")
+        kinds = kind if isinstance(kind, list) else [kind]
+        if "JobPosting" in kinds:
+            found.append(node)
+        for key in ("@graph", "itemListElement", "item", "mainEntity"):
+            if key in node:
+                found.extend(_walk(node[key]))
+    return found
+
+
+def job_postings(scan: PageScan) -> list[dict[str, Any]]:
+    """Every schema.org JobPosting object on the page (including inside @graph arrays)."""
+    postings: list[dict[str, Any]] = []
+    for block in scan.json_ld:
+        postings.extend(_walk(block))
+    return postings
+
+
+def registrable_domain(host: str) -> str:
+    """A simple eTLD+1: "careers.acme.co.uk" -> "acme.co.uk", "jobs.acme.com" -> "acme.com"."""
+    labels = host.lower().rstrip(".").split(".")
+    if len(labels) >= 3 and len(labels[-1]) == 2 and labels[-2] in _MULTI_PART_SUFFIXES:
+        return ".".join(labels[-3:])
+    return ".".join(labels[-2:])
+
+
+def same_site(url: str, base_url: str) -> bool:
+    """True when `url` is on the same registrable domain as `base_url`."""
+    host = (urlsplit(url).hostname or "").lower()
+    base = registrable_domain(urlsplit(base_url).hostname or "")
+    return bool(host) and (host == base or host.endswith("." + base))
+
+
+def job_links(scan: PageScan, base_url: str, limit: int) -> list[str]:
+    """Links from a careers page that look like job pages on the same site."""
+    base = base_url.split("#", 1)[0].rstrip("/")
+    seen: dict[str, None] = {}
+    for link in scan.links:
+        clean = link.split("#", 1)[0]
+        if clean.rstrip("/") == base or not same_site(clean, base_url):
+            continue
+        if urlsplit(clean).scheme not in ("http", "https") or not _JOB_PATH.search(urlsplit(clean).path):
+            continue
+        seen[clean] = None
+        if len(seen) >= limit:
+            break
+    return list(seen)

@@ -1,0 +1,47 @@
+# Real Job Score default weights (docs/SCORING.md §2). Override any of these in
+# <data_dir>/scoring.yaml (it is deep-merged over this file), then run `employmentmaxxing rescore`.
+base: 50
+cap_not_current_vacancy: 15
+
+freshness:            # exclusive; uses age of best_posted_at
+  F1_age_0_3:    15
+  F2_age_4_7:    10
+  F3_age_8_14:    5
+  F4_age_15_30:   0
+  F5_age_31_60: -10
+  F6_age_61_up: -20
+  approx_positive_cap: 5     # if posted_confidence != exact, positive freshness points are capped at this
+
+verification:         # exclusive
+  V1_verified:     20        # live tier-1 posting (company ATS or USAJOBS)
+  V2_contradicted: -25       # company ATS fetched OK in last 48h and this job is not there
+
+transparency:
+  T1_salary_disclosed:       8    # salary_origin in {structured, parsed}; predicted does not count
+  T2_fill_by_date:           5    # disclosure == fill_by and fill_by_date >= today
+  T3_not_current_vacancy:  -30    # disclosure == not_current_vacancy (the cap also applies)
+  T4_evergreen_language:   -15    # any phrase in evergreen_phrases (case-insensitive) in title or description
+
+reposting:
+  R1_per_repost:   -8
+  R1_max_total:   -16
+
+quality:
+  Q1_short_description: -5   # description_text < 400 chars AND source.provides_full_description
+  Q2_mass_posting:      -5   # same company_key + normalized_title open in >= 15 distinct locations
+
+staffing:
+  S1_staffing_agency:    0   # flag only by default; users may set e.g. -5
+
+evergreen_phrases:
+  - "talent community"
+  - "talent pool"
+  - "talent network"
+  - "future opportunities"
+  - "future openings"
+  - "evergreen"
+  - "pipeline requisition"
+  - "always accepting applications"
+  - "general application"
+  - "not currently hiring"
+  - "join our talent"

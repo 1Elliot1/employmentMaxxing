@@ -1,0 +1,35 @@
+{
+  "_meta": {
+    "source": "workday",
+    "case": "job_detail",
+    "synthetic": true,
+    "derived_from": null,
+    "why": "live detail requests were rate limited (429); built from the documented shape"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body_format": "json",
+  "body": {
+    "jobPostingInfo": {
+      "id": "abc123",
+      "title": "Senior Security Engineer, Detection Engineering",
+      "jobDescription": "<p>Build detections in Python.</p><p>5+ years of experience. $180,000 - $280,000 a year.</p>",
+      "location": "US, CA, Remote",
+      "additionalLocations": [
+        "US, WA, Remote"
+      ],
+      "postedOn": "Posted 14 Days Ago",
+      "startDate": "2026-11-25",
+      "timeType": "Full time",
+      "jobReqId": "JR2022836",
+      "remoteType": "Remote",
+      "externalUrl": "https://acme.wd5.myworkdayjobs.com/AcmeCareers/job/US-CA-Remote/Senior-Security-Engineer--Detection-Engineering_JR2022836"
+    },
+    "hiringOrganization": {
+      "name": "Acme",
+      "url": ""
+    }
+  }
+}

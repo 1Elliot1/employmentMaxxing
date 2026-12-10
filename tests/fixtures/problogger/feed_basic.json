@@ -1,0 +1,22 @@
+{
+  "_meta": {
+    "source": "problogger",
+    "case": "feed_basic",
+    "url": "https://problogger.com/jobs/wpjobboard/xml/rss/",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-09T22:02:17+00:00",
+    "trimmed": null,
+    "replacements": [],
+    "scrubbed": true,
+    "synthetic": false,
+    "anonymized": "company names in descriptions replaced with fictional ones; snippets shortened"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/xml"
+  },
+  "body_format": "xml",
+  "body": "<?xml version=\"1.0\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\">\n  <channel>\n    <title>ProBlogger Job Board</title>\n    <link>https://problogger.com/jobs</link>\n    <description>ProBlogger Job Board</description>\n    <item>\n      <title>Action-Mystery Series</title>\n      <link>https://problogger.com/jobs/job/action-mystery-series/</link>\n      <description><![CDATA[No AI-generated text. This is non-negotiable.\r\n\r\nWe've work with excellent writers from ProBlogger. Successful completion of this project will open up possibilities for ongoing work.\r\n\r\nAbout the project\r\nWe're recruiting an experienced ghostwriter f]]></description>\n      <pubDate>Mon, 23 Nov 2026 00:00:00 +0000</pubDate>\n      <guid>https://problogger.com/jobs/job/action-mystery-series/</guid>\n      <category>Freelance</category>\n      <category>Ghostwriting</category>\n    </item>\n    <item>\n      <title>Expert Writer for Business and Career AI Prompts (Freelance, Remote)</title>\n      <link>https://problogger.com/jobs/job/expert-writer-for-business-and-career-ai-prompts-freelance-remote/</link>\n      <description><![CDATA[About us\r\nAcme Inc (www.acme.example) is a prompt library written by human experts. We help professionals get better results from writing tools at work.\r\n\r\nThe]]></description>\n      <pubDate>Wed, 02 Dec 2026 00:00:00 +0000</pubDate>\n      <guid>https://problogger.com/jobs/job/expert-writer-for-business-and-career-ai-prompts-freelance-remote/</guid>\n      <category>Freelance</category>\n      <category>Copywriting</category>\n    </item>\n    <item>\n      <title>AI Red Teamer</title>\n      <link>https://problogger.com/jobs/job/ai-red-teamer/</link>\n      <description><![CDATA[About Globex\r\nGlobex is building a data marketplace for people who write for a living. We are based in San Francisco and fully remote friendly.\r\n\r\nWe]]></description>\n      <pubDate>Tue, 01 Dec 2026 00:00:00 +0000</pubDate>\n      <guid>https://problogger.com/jobs/job/ai-red-teamer/</guid>\n      <category>Contract</category>\n      <category>Ghostwriting</category>\n    </item>\n    <item>\n      <title>Freelance Veterinarian (DVM/VMD) to Write or Review Senior-Dog Articles</title>\n      <link>https://problogger.com/jobs/job/freelance-veterinarian-dvm-vmd-to-write-or-review-senior-dog-articles/</link>\n      <description><![CDATA[Initech is looking for U.S.-licensed veterinarians who enjoy writing about older dogs. We have paid freelance assignments for our brand and related pet publications.\r\n\r\nAn example assig]]></description>\n      <pubDate>Tue, 01 Dec 2026 00:00:00 +0000</pubDate>\n      <guid>https://problogger.com/jobs/job/freelance-veterinarian-dvm-vmd-to-write-or-review-senior-dog-articles/</guid>\n      <category>Freelance</category>\n      <category>Blog / Article Writing</category>\n    </item>\n  </channel>\n</rss>\n"
+}

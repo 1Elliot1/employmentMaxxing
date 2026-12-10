@@ -1,0 +1,225 @@
+# EmploymentMaxxing role profiles: example and schema (SPEC §10).
+# The setup wizard copies the profiles you pick into <data_dir>/role_profiles.yaml.
+# Edit that copy (in the app or in a text editor). This file is the template.
+#
+# Matching rules (SPEC §10):
+#   title_any        at least one term must appear in the normalized title (whole word/phrase, case-insensitive)
+#   title_exclude    no term may appear in the normalized title
+#   seniority_exclude  any of: intern, entry, mid, senior, lead_plus
+#   max_years_required jobs requiring more years are hidden (unknown passes)
+#   keywords_any     boosts "relevance" sorting only; never filters
+#   keywords_exclude no term may appear in the description
+#   locations        free text matched against city/state/metro aliases (config/metros.yaml)
+#   remote           any | remote_only | remote_or_hybrid | onsite_ok   (onsite_ok = remote, hybrid or onsite in `locations`)
+#   remote_scope     any | us | worldwide
+#   employment_types full_time, part_time, contract, temporary, internship, freelance
+#   sources.*        controls WHAT GETS FETCHED for keyword-based sources (FR-205); does not filter results
+#
+# Remotive categories and Jobicy industries were checked against their list endpoints on
+# 2026-12-09. The Adzuna category needs an API key to list, so it is still marked (verify).
+# Category/industry slugs marked (verify) must be checked against each source's
+# list endpoint when the connector is built (see docs/SOURCES.md).
+
+version: 1
+profiles:
+
+  - id: copywriting-content
+    name: Copywriting & Content
+    title_any:
+      - copywriter
+      - copy writer
+      - copywriting
+      - content writer
+      - content writing
+      - content marketing
+      - content marketer
+      - content strategist
+      - content specialist
+      - content coordinator
+      - content producer
+      - content creator
+      - content designer
+      - brand writer
+      - brand copywriter
+      - creative copywriter
+      - marketing writer
+      - ux writer
+      - web writer
+      - seo writer
+      - seo content
+      - blog writer
+      - newsletter writer
+      - email copywriter
+      - editor
+      - copy editor
+      - writer
+    title_exclude:
+      - engineer
+      - developer
+      - software
+      - grant writer        # remove if wanted
+      - medical writer      # remove if wanted
+      - sales development
+      - account executive
+    seniority_exclude: [lead_plus]
+    max_years_required: 5
+    keywords_any: [brand voice, campaigns, copy, storytelling, social, email, landing page, editorial calendar]
+    keywords_exclude: ["commission only", "commission-only", "unpaid", "pay per word below"]
+    locations: ["Remote (US)"]          # set in the wizard, e.g. ["New York, NY", "Remote (US)"]
+    remote: remote_or_hybrid
+    remote_scope: us
+    employment_types: [full_time, part_time, contract, freelance]
+    min_salary: null
+    sources:
+      api_queries: [copywriter, "content writer", "content marketing", "content strategist", "ux writer"]
+      adzuna_category: null              # e.g. "pr-advertising-marketing-jobs" (verify)
+      remotive_categories: [writing, marketing]
+      jobicy_industries: [copywriting, marketing]
+      wwr_categories: [sales-and-marketing, all-other]
+      problogger: true
+      himalayas_queries: [copywriter, "content writer"]
+      usajobs_category_codes: ["1082", "1035", "1083"]   # Writer-Editor, Public Affairs, Technical Writing
+      workday_search_terms: [copywriter, content]
+
+  - id: marketing-advertising
+    name: Marketing & Advertising
+    title_any:
+      - marketing coordinator
+      - marketing specialist
+      - marketing associate
+      - marketing manager
+      - digital marketing
+      - social media
+      - community manager
+      - email marketing
+      - lifecycle marketing
+      - crm marketing
+      - brand marketing
+      - brand manager
+      - communications specialist
+      - communications coordinator
+      - communications manager
+      - public relations
+      - pr coordinator
+      - advertising
+      - media planner
+      - media buyer
+      - account coordinator
+      - creative strategist
+      - growth marketing
+      - performance marketing
+      - seo specialist
+    title_exclude: [engineer, developer, sales development, account executive, "marketing operations engineer"]
+    seniority_exclude: [lead_plus]
+    max_years_required: 5
+    keywords_any: [campaign, brand, social media, content calendar, analytics, creative]
+    keywords_exclude: ["commission only", "commission-only", "door to door", "door-to-door"]
+    locations: ["Remote (US)"]
+    remote: onsite_ok
+    remote_scope: us
+    employment_types: [full_time, part_time, contract]
+    min_salary: null
+    sources:
+      api_queries: ["marketing coordinator", "social media", "digital marketing", "communications specialist", "advertising"]
+      remotive_categories: [marketing]
+      jobicy_industries: [marketing]
+      wwr_categories: [sales-and-marketing]
+      problogger: false
+      himalayas_queries: [marketing, "social media"]
+      usajobs_category_codes: ["1035"]
+      workday_search_terms: [marketing, communications, social media]
+
+  - id: security-engineering-automation
+    name: Security Engineering & Automation
+    title_any:
+      - security engineer
+      - security automation
+      - detection engineer
+      - detection and response
+      - security operations engineer
+      - soc engineer
+      - soc analyst
+      - soar
+      - siem engineer
+      - threat detection
+      - cloud security
+      - application security
+      - product security
+      - security analyst
+      - incident response
+      - penetration tester
+      - pentester
+      - offensive security
+      - red team
+      - iam engineer
+      - identity engineer
+      - devsecops
+    title_exclude: [sales, account executive, "physical security", "security officer", "security guard", "loss prevention"]
+    seniority_exclude: [lead_plus]
+    max_years_required: 6
+    keywords_any: [python, powershell, siem, soar, elastic, opensearch, defender, entra, microsoft graph, aws, terraform, detection, automation]
+    keywords_exclude: ["ts/sci required", "active clearance required"]   # remove if you hold a clearance
+    locations: ["New York, NY", "Philadelphia, PA", "Washington, DC", "Boston, MA", "Remote (US)"]
+    remote: onsite_ok
+    remote_scope: us
+    employment_types: [full_time]
+    min_salary: null
+    sources:
+      api_queries: ["security engineer", "detection engineer", "security automation", "soc analyst", "cloud security engineer"]
+      remotive_categories: [devops]
+      jobicy_industries: [cybersecurity]
+      wwr_categories: [devops-sysadmin]
+      problogger: false
+      himalayas_queries: ["security engineer", "detection engineer"]
+      usajobs_category_codes: ["2210"]
+      workday_search_terms: [security engineer, detection, security automation]
+
+  - id: security-data-ml
+    name: Security Data & ML
+    title_any:
+      - security data scientist
+      - security data engineer
+      - security data analyst
+      - security machine learning
+      - detection data scientist
+      - threat intelligence analyst
+      - data scientist
+      - machine learning engineer
+      - ml engineer
+      - data engineer
+      - analytics engineer
+    title_exclude: [sales, "data entry", "marketing analyst"]
+    seniority_exclude: [lead_plus]
+    max_years_required: 6
+    keywords_any: [security, threat, anomaly, fraud, detection, python, sql, spark, pipelines, logs]
+    keywords_exclude: []
+    locations: ["New York, NY", "Philadelphia, PA", "Washington, DC", "Boston, MA", "Remote (US)"]
+    remote: onsite_ok
+    remote_scope: us
+    employment_types: [full_time]
+    min_salary: null
+    sources:
+      api_queries: ["security data scientist", "machine learning engineer security", "data scientist security", "security data engineer"]
+      remotive_categories: [data]
+      jobicy_industries: [cybersecurity]
+      wwr_categories: [programming]
+      problogger: false
+      himalayas_queries: ["data scientist", "machine learning engineer"]
+      usajobs_category_codes: ["1560", "2210"]
+      workday_search_terms: [data scientist, machine learning, security data]
+
+  # Blank template: copy this block to make your own profile.
+  # - id: my-profile
+  #   name: My Profile
+  #   title_any: []
+  #   title_exclude: []
+  #   seniority_exclude: []
+  #   max_years_required: null
+  #   keywords_any: []
+  #   keywords_exclude: []
+  #   locations: ["Remote (US)"]
+  #   remote: any
+  #   remote_scope: any
+  #   employment_types: [full_time]
+  #   min_salary: null
+  #   sources: { api_queries: [] }

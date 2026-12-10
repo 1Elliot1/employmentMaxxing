@@ -1,0 +1,16 @@
+<li class="app-card{% if card.posting_closed %} app-card--posting-closed{% endif %}" id="app-{{ card.id }}" draggable="true" data-application-id="{{ card.id }}">
+  <h3 class="app-card__title"><a href="/tracker/{{ card.id }}" hx-get="/tracker/{{ card.id }}" hx-target="#drawer" hx-swap="innerHTML">{{ card.title }}</a></h3>
+  {% if card.company %}<p class="app-card__company">{{ card.company }}</p>{% endif %}
+  {% if card.posting_closed or card.due or card.ghost %}
+  <ul class="chips" aria-label="Flags">
+    {% if card.posting_closed %}<li class="badge badge--warn">Posting closed</li>{% endif %}
+    {% if card.due == 'overdue' %}<li class="badge badge--fail">Overdue</li>{% elif card.due == 'today' %}<li class="badge badge--warn">Due today</li>{% endif %}
+    {% if card.ghost %}<li class="badge badge--skip">Mark as ghosted?</li>{% endif %}
+  </ul>
+  {% endif %}
+  <p class="app-card__meta">
+    {% if card.applied_at %}Applied {{ card.applied_at|day }}{% else %}Added {{ card.created_at|day }}{% endif %}
+    {% if card.next_action_due and not card.is_closed %}<br><span class="app-card__next">{{ card.next_action or 'Next step' }}: due {{ card.next_action_due|day }}</span>{% endif %}
+  </p>
+  {% with app=card %}{% include "partials/move_form.html" %}{% endwith %}
+</li>

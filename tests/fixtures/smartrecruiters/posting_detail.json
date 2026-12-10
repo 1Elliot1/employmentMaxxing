@@ -1,0 +1,120 @@
+{
+  "_meta": {
+    "source": "smartrecruiters",
+    "case": "posting_detail",
+    "url": "https://api.smartrecruiters.com/v1/companies/Acme/postings/744000166315559",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-09T21:45:16+00:00",
+    "trimmed": {
+      "path": "$.customField",
+      "original_length": 5,
+      "kept": 3
+    },
+    "replacements": [
+      "Acme"
+    ],
+    "scrubbed": true,
+    "synthetic": false,
+    "note": "creator (a recruiter's name) removed after recording"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "etag": "W/\"1ee7-4VmPiV/0pOm7j2A6ui/zz9o8lYk\""
+  },
+  "body_format": "json",
+  "body": {
+    "id": "744000166315559",
+    "name": "Style Advisors, San Mateo",
+    "uuid": "2641071d-7b4f-4dbc-8796-ef2f097fa0b1",
+    "jobId": "8eb902dc-7886-4531-acd6-d27623c92b39",
+    "jobAdId": "5ef4e2f2-6cb1-4b89-ad4a-3909a1ad25f7",
+    "defaultJobAd": true,
+    "refNumber": "REF126V",
+    "company": {
+      "name": "Acme",
+      "identifier": "Acme"
+    },
+    "location": {
+      "city": "San Mateo",
+      "region": "CA",
+      "country": "us",
+      "remote": false,
+      "hybrid": false,
+      "fullLocation": "San Mateo, CA, United States"
+    },
+    "customField": [
+      {
+        "fieldId": "5d9f91b45d95674b7eff50f4",
+        "fieldLabel": "Location - Region",
+        "valueId": "19bd547f-c1f3-4a76-be70-08b69ba0ae40",
+        "valueLabel": "Nor Cal"
+      },
+      {
+        "fieldId": "558d7f79e4b06067bdf6900e",
+        "fieldLabel": "Location",
+        "valueId": "a832555c-8dad-4a0d-bc24-e6e0a9cf760a",
+        "valueLabel": "721 - San Mateo"
+      },
+      {
+        "fieldId": "COUNTRY",
+        "fieldLabel": "Country/Region",
+        "valueId": "us",
+        "valueLabel": "United States"
+      }
+    ],
+    "releasedDate": "2026-12-09T21:38:15.486Z",
+    "postingUrl": "https://jobs.smartrecruiters.com/Acme/744000166315559-style-advisors-san-mateo",
+    "applyUrl": "https://jobs.smartrecruiters.com/Acme/744000166315559-style-advisors-san-mateo?oga=true",
+    "referralUrl": "https://jobs.smartrecruiters.com/external-referrals/company/Acme/publication/2641071d-7b4f-4dbc-8796-ef2f097fa0b1?dcr_ci=Acme",
+    "jobAd": {
+      "sections": {
+        "companyDescription": {
+          "title": "Company Description",
+          "text": "<p><strong>WHO WE ARE</strong></p><p>Acme is a category of one, setting the global standard for luxury health, wellness, and hospitality. Our spaces are intentionally elevated, our standards uncompromising, and our expectations high. We attract people who take pride in excellence, care deeply about quality, and want to be part of something that feels different the moment you walk through the door.<br>\n<br>\nWe are builders, operators, and innovators who believe great environments and meaningful human connection change lives. Diversity, belonging, and ownership aren’t slogans here, they’re how we work. At Acme, colleagues don’t just support the business; they shape the future of wellness. Because for us, it’s not fitness. It’s life.</p><p><strong>WHAT WE DO</strong></p><p>We create premium, immersive experiences where performance, hospitality, design, and human connection converge—and every detail matters. This is not a traditional fitness environment. It is a place where high standards, accountability, and pride in craft define the work.<br>\n<br>\nFueled by an entrepreneurial mindset, we trust our people with real responsibility and real impact. Growth is earned through action, learning is hands‑on, and careers are built by those who want to operate at the highest level. At Acme, we don’t just offer opportunities—we offer long‑term pathways for people who want to do meaningful work in an environment that expects more and delivers more.</p>"
+        },
+        "jobDescription": {
+          "title": "Job Description",
+          "text": "<p>We are looking for energetic, creative, and enthusiastic&#xa0;<strong>Style Advisors</strong>&#xa0;to join the Acme team at its state-of-the-art location in&#xa0;<strong>San Mateo!</strong> This is a great position for a candidate looking to make a significant impact in a growing and dynamic organization.&#xa0;</p><p>The&#xa0;Style Advisors provides a total and unparalleled customer experience to all visitors Acme and Shop visitors. The&#xa0;Style Advisors takes direction from the Shop MOD on business strategy and action plans to ensure maximum productivity and compliance with all company policies and procedures. The Style Advisors also assists with the timely and accurate completion of operational tasks.&#xa0;</p><p>&#xa0;</p><p>Responsibilities include, but are not limited to the following:</p><p>SALES &amp; SERVICE:</p><ul><li>Achievement of assigned monthly sales goals (individual contribution to total monthly store goal)</li><li>Ensure an unparalleled customer experience for all visitors to The Shop and to Acme</li><li>Maintain knowledge of all club and Shop services, programs and products</li></ul><p>OPERATIONAL EXCELLENCE:</p><ul><li>Understands and upholds all loss prevention and inventory management policies on a consistent basis</li><li>Ensures personal comprehension of all communication and training materials, and assists Shop MOD with timely/accurate completion of all assigned operational tasks</li></ul><p>PRODUCT &amp; PRESENTATION</p><ul><li>Assists Shop MOD to ensure that The Shop is reflective of the company brand standards; i.e., through assisting with execution of merchandising and marketing direction, and through adherence to The Shop dress code</li><li>Maintains excellent housekeeping and organizational standards on sales floors, at cash wraps and in stockrooms</li></ul><p>PROFESSIONAL DIMENSION</p><ul><li>Builds effective relationships and partnerships with fellow employees, colleagues, supervisors and clients</li><li>Maintains working knowledge of happenings and general standards and practices outside of The Shop, in other departments to encourage camaraderie and team spirit</li><li>Complies with and enforces all company policies and procedures; embraces and supports company initiatives</li><li>Communicates clearly and effectively at all levels with both tact and diplomacy</li></ul>"
+        },
+        "qualifications": {
+          "title": "Qualifications",
+          "text": "<p>To successfully perform in this role, the individual should meet the following minimum requirements and qualifications:</p><ul><li>The ability to take direction</li><li>Experience in a customer service business; preferably in retail</li><li>Hardworking and diligent, possessing both honesty and personal integrity</li><li>Excellent time management, organizational, problem solving and communication skills</li><li>Ability to utilize new techniques and ideas</li><li>Be available to work a varied schedule, based on the needs of our unique retail business</li></ul><p><strong><u>Essential Physical Requirements</u></strong>:</p><ul><li>&#xa0; Standing, sitting, and walking</li><li>&#xa0;&#xa0;Squatting, bending, and reaching</li></ul>"
+        },
+        "additionalInformation": {
+          "title": "Additional Information",
+          "text": "<p><strong><u>AS A MEMBER OF THE ACME TEAM YOU WILL RECEIVE:</u></strong></p><ul><li>We offer competitive salary, benefits, and industry leading commission opportunities for club employees</li><li>Complimentary Club membership</li><li>Perks and incentives with our products and services including Personal Training, Pilates, Spa and Shop</li></ul><p><strong>Pay Transparency - $18.20/hour;&#xa0;ability to earn additional incentives</strong></p><p>This job description is intended to describe the general requirements for the position. It is not a complete statement of duties, responsibilities, or requirements. Other duties not listed here may be assigned as necessary to ensure the proper operations of the department.</p><p><strong>Acme is an equal opportunity employer. For more information regarding our career opportunities, please visit one of our clubs or our website at&#xa0;</strong><em><strong><a href=\"https://careers.acme.com/\" rel=\"noopener noreferrer\">https://careers.acme.com/</a></strong></em></p><p>All your information will be kept confidential according to EEO guidelines. Must have a legal right to work in the United States.&#xa0;</p>"
+        }
+      }
+    },
+    "active": true,
+    "visibility": "PUBLIC",
+    "industry": {
+      "id": "health_wellness_fitness",
+      "label": "Health, Wellness And Fitness"
+    },
+    "function": {
+      "id": "sales",
+      "label": "Sales"
+    },
+    "department": {
+      "id": 890416,
+      "label": "Club - Retail"
+    },
+    "experienceLevel": {
+      "id": "not_applicable",
+      "label": "Not Applicable"
+    },
+    "typeOfEmployment": {
+      "id": "part-time",
+      "label": "Part-time"
+    },
+    "language": {
+      "code": "en",
+      "label": "English",
+      "labelNative": "English (US)"
+    }
+  }
+}

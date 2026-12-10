@@ -1,0 +1,16 @@
+{# Kanban (FR-907). Drag a card between lists, or use its "Move to" menu (keyboard alternative). #}
+<p id="board-help" class="help">Drag a card to another column, or use its <strong>Move to</strong> menu.</p>
+<div class="board">
+  {% for column in board %}
+  {% set split = column.groups|length > 1 %}
+  <section class="board-col board-col--{{ column.key }}" aria-labelledby="col-{{ column.key }}">
+    <h2 id="col-{{ column.key }}" class="board-col__title">{{ column.label }} <span class="count">({{ column.count }})</span></h2>
+    {% for group in column.groups %}
+    {% if split %}<h3 id="sub-{{ group.status }}" class="board-sub">{{ group.label }} <span class="count">({{ group.cards|length }})</span></h3>{% endif %}
+    <ul class="board-list" data-kanban-column="{{ group.status }}" aria-labelledby="{{ ('sub-' ~ group.status) if split else ('col-' ~ column.key) }}" aria-describedby="board-help">
+      {% for card in group.cards %}{% include "partials/tracker_card.html" %}{% endfor %}
+    </ul>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>

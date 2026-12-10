@@ -1,0 +1,69 @@
+# Changelog
+
+All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v1.0.0 is the first release for end users.
+
+## [Unreleased]
+
+### Added (M6: application tracker and insights)
+- Application tracker: Save or "Mark applied" on any job card or job page puts it in the tracker with a copy of the posting (title, company, location, link, pay, description, score and posted date at the time), which stays even after the posting closes or disappears.
+- Statuses Saved, Applied, Screening, Interviewing, Offer, Accepted, Rejected, Ghosted, Withdrawn. Any status can move to any other, and each move is recorded in the application's history.
+- Board view with drag and drop between columns, plus a "Move to" menu on every card that works from the keyboard. Table view with sorting. Filters for status, how you applied, tag, applied dates and text search.
+- Application details (beside the board or as a page): every field from FR-903, Markdown notes (sanitized), status history, the saved copy of the posting and a "Posting closed" badge when the job closes.
+- Reminders: marking a job applied creates a "Follow up" due in 7 days. Due and overdue follow-ups show in the tracker header, as a count on the Tracker link and as a notice on Search.
+- Ghost suggestions: after 21 days in Applied with nothing happening, the tracker asks "Mark as ghosted?". Nothing changes unless you choose; "Not yet" puts it off for a week.
+- Add an application by hand; a link that matches a job EmploymentMaxxing already knows is linked to it.
+- CSV export of every application, and CSV import from any spreadsheet with a column-matching step. Bad rows are listed with the reason; rows already in the tracker are skipped.
+- Insights page: funnel, applications per week (last 12 weeks), response rates by where you found the job, how you applied, Real Job Score and posting age when you applied (with n on every row, small groups greyed out), median days to first reply, and new jobs per source.
+- JSON API: `GET/POST /api/applications`, `GET/PATCH/DELETE /api/applications/{id}`, `POST /api/applications/{id}/status`.
+- Demo data now includes about 60 applications covering every status.
+
+### Added (M5: liveness and the Real Job Score)
+- Real Job Score exactly as `docs/SCORING.md` defines it: freshness, verification, salary and vacancy transparency, evergreen wording, reposts, quality and staffing signals, with evidence for every line. Default weights in `scoring/default_weights.yaml`; override them in `<data_dir>/scoring.yaml` and run `employmentmaxxing rescore`.
+- Vacancy disclosure detector: "not for a current vacancy" (score capped at 15) and "intends to fill this position by <date>".
+- Score chips with Strong / Good / Caution / Likely stale labels and a top-3 tooltip; the job page shows the whole breakdown.
+- Liveness: company-board jobs close after two misses from complete board reads; other jobs go stale after 10 unseen days; official closing dates close jobs; saved and applied jobs get a daily link check. Jobs missing from a freshly read company board are marked as contradicted.
+- Reposts: a new listing of a closed job reopens it and counts as a repost, keeping the original posting date.
+- Nightly maintenance (sweep, link checks, full rescore) runs with a refresh when it's due.
+
+### Added (M4: job APIs, feeds, setup)
+- Connectors for Adzuna and USAJOBS (with free keys), Remotive, Himalayas, Jobicy and Remote OK (no key), and the We Work Remotely and ProBlogger RSS feeds. Each names its source and links back to the listing.
+- Searches built from role profiles (FR-205): per-source terms, categories and series codes, times locations, deduplicated. `employmentmaxxing refresh --profile <id>`.
+- Per-source politeness: minimum time between runs, daily/monthly call budgets (configurable in `[budgets]`, never above a source's own terms), query rotation when a budget runs out, keys only passed to the source that needs them.
+- Sources page: on/off switch, attribution, "good for" note, last run with counts and duration, calls left, rate-limit pause, expandable error details and "Run now". A "Refresh now" button with live progress in the header.
+- Setup wizard on first visit: starter profiles, locations and remote preference, sources and API keys (masked, with show/hide; saved keys are never shown again), the scraper notice (off), refresh cadence and contact email.
+- Role profile editor: a form per profile, new/turn off/delete, and a validated YAML editor that never saves a broken file.
+
+### Fixed (M4)
+- Locations: "Anywhere in the World", "Anywhere in the U.S.", "USA, Canada" and "Washington, D.C." now parse correctly.
+
+### Added (M3: more boards, detection, discovery)
+- SmartRecruiters, Workable, Workday (CXS) and schema.org JSON-LD careers-page connectors.
+- ATS detection from any careers URL (URL patterns, embedded boards, JSON-LD, unsupported ATSs) with an SSRF guard on every user-supplied URL.
+- Companies page: Watched / Discovered / Ignored tabs, "Add company" (detect, confirm, watch), open and profile-matching job counts. CLI: `detect`, `add-company`.
+- Discovery: links from other sources to an ATS board create (and, up to a cap, watch) the company and fetch its board in the same refresh, so the listing is verified on the employer's site.
+- Staffing-agency flag from a bundled, editable list and wording heuristics.
+
+### Added (M2: search)
+- Search page with every FR-602 filter, a query language (OR, "phrases", -exclude, title:/company:/desc:, prefix*, grouping) that never errors, four sorts, pagination and shareable URLs.
+- Result cards: posted badge with confidence mark and date source, "Early", salary (est. when predicted), verified badge, attribution links and "also on" sources, flags, Save / Dismiss with reason.
+- Job detail page: sanitized description, every posting, timeline, company card, "Apply on company site".
+- Role profiles from `role_profiles.yaml` (bundled starters until the wizard exists), applied as search filters.
+- JSON API: `GET /api/jobs`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/state`.
+- Demo mode: `employmentmaxxing demo` and a "Load sample data" button (329 made-up jobs from 10 sources).
+
+### Added (M1: connectors and ingest)
+- Connector framework (`connectors/base.py`, registry) with Greenhouse, Lever (global + EU host) and Ashby board connectors.
+- Shared HTTP client: per-host concurrency <= 2 and spacing, 3 retries with 1/2/4 s backoff, Retry-After handling with per-source cooldowns, ETag/Last-Modified reuse, per-source call budgets, secret-free request logs.
+- Normalization of titles, seniority, years required, locations (with metro aliases), employment type, salary (structured, parsed, predicted; annualized), dates and sanitized HTML.
+- Dedupe (ATS URL, exact key, fuzzy with role-noun guard), canonical fields by source tier, earliest-credible posting date with the date-refreshed flag, idempotent ingest.
+- `employmentmaxxing refresh [--source] [--company]`.
+
+### Added (M0: skeleton)
+- Python 3.12 project managed with uv (`pyproject.toml`, `uv.lock`); ruff, mypy --strict, pytest with pytest-socket network isolation.
+- Data folder resolution (`--data-dir` > `EMPLOYMENTMAXXING_DATA_DIR` > platform default), `config.toml` settings, `.env` secrets, `EMPLOYMENTMAXXING_DB_URL` and `EMPLOYMENTMAXXING_CONTACT_EMAIL` overrides.
+- SQLite schema for SPEC §7 (WAL mode, 5 s busy timeout, foreign keys) with Alembic migrations and an FTS5 search index kept in sync by triggers.
+- JSON-lines logs in `<data_dir>/logs/` (5 MB x 5 rotation) with secret redaction.
+- `employmentmaxxing serve` (127.0.0.1:8765 by default; refuses other addresses without `--i-understand-this-exposes-my-data`), `init`, `doctor` and `--version`.
+- Status page and `GET /api/health`; strict CSP and security headers, Host-header (DNS-rebinding) guard, CSRF + Origin checks.
+- Launchers: `scripts/start.bat`, `start.ps1`, `start.command`, `start.sh` (ask before installing uv; default No).
+- CI workflow running the milestone gate on Ubuntu, Windows and macOS.

@@ -1,0 +1,61 @@
+{# One source on the Sources page (FR-1101). Needs `card`, `state` and `status_labels`. #}
+{%- set progress = state.sources.get(card.id) if state.running else none -%}
+{%- set status = "running" if progress and progress.status == "running" else card.status -%}
+<article id="source-{{ card.id }}" class="source-card source-card--{{ status }}" aria-labelledby="source-{{ card.id }}-name">
+  <header class="source-card__head">
+    <h3 id="source-{{ card.id }}-name">{{ card.name }}</h3>
+    {% include "partials/status_badge.html" %}
+  </header>
+  <p class="source-card__blurb">{{ card.good_for }}</p>
+  <p class="muted">Source: <a href="{{ card.attribution_url }}" target="_blank" rel="noopener noreferrer">{{ card.attribution_url }}<span class="visually-hidden"> (new tab)</span></a></p>
+
+  {% if card.missing %}
+  <p class="notice">Needs {{ card.missing|join(" and ") }}.
+    <a href="/setup#sources">Add {{ "it" if card.missing|length == 1 else "them" }} in Setup</a>{% if card.signup_url %} · <a href="{{ card.signup_url }}" target="_blank" rel="noopener noreferrer">get a free key<span class="visually-hidden"> for {{ card.name }} (new tab)</span></a>{% endif %}
+  </p>
+  {% endif %}
+
+  <dl class="facts">
+    {% if progress %}
+    <dt>Right now</dt><dd>{{ progress.done }} of {{ [progress.planned, progress.done]|max }} checks done, {{ progress.new }} new jobs so far</dd>
+    {% endif %}
+    <dt>Last run</dt>
+    <dd>
+      {% if card.last_run %}{% set run = card.last_run %}
+        {{ time_tag(run.started_at) }}: {{ run.fetched }} jobs read, {{ run.new }} new{% if run.updated %}, {{ run.updated }} updated{% endif %}
+        ({{ run.targets }} {{ "check" if run.targets == 1 else "checks" }}{% if run.duration_s is not none %}, {{ "%.1f"|format(run.duration_s) }} s{% endif %})
+      {% else %}Never{% endif %}
+    </dd>
+    <dt>Next run</dt>
+    <dd>{% if not card.enabled %}Off{% elif card.missing %}After setup{% elif card.cooldown_until %}Paused until {{ time_tag(card.cooldown_until) }} (the site asked us to slow down){% else %}When you refresh{% endif %}</dd>
+    {% if card.budget_day is not none or card.budget_month is not none %}
+    <dt>Calls left</dt>
+    <dd>
+      {% if card.budget_day is not none %}<span data-budget-day>{{ card.budget_day_left }} of {{ card.budget_day }} today</span>{% endif %}{% if card.budget_day is not none and card.budget_month is not none %} · {% endif %}{% if card.budget_month is not none %}<span data-budget-month>{{ card.budget_month_left }} of {{ card.budget_month }} this month</span>{% endif %}
+    </dd>
+    {% endif %}
+  </dl>
+
+  {% if card.last_run and card.last_run.problems %}
+  <details class="source-card__errors">
+    <summary>Show error details ({{ card.last_run.problems|length }})</summary>
+    <ul>
+      {% for problem in card.last_run.problems %}
+      <li><strong>{{ problem.target }}</strong> ({{ status_labels.get(problem.status, problem.status) }}): {{ problem.error }}</li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+
+  <div class="row-actions">
+    {% if card.enabled %}
+    <form method="post" action="/sources/{{ card.id }}/run" hx-post="/sources/{{ card.id }}/run" hx-target="#sources-list" hx-swap="outerHTML">
+      <button type="submit"{% if state.running or card.missing %} disabled{% endif %}>Run now<span class="visually-hidden"> {{ card.name }}</span></button>
+    </form>
+    {% endif %}
+    <form method="post" action="/sources/{{ card.id }}/enabled" hx-post="/sources/{{ card.id }}/enabled" hx-target="#source-{{ card.id }}" hx-swap="outerHTML">
+      <input type="hidden" name="enabled" value="{{ '' if card.enabled else 'on' }}">
+      <button type="submit" class="secondary">{{ "Turn off" if card.enabled else "Turn on" }}<span class="visually-hidden"> {{ card.name }}</span></button>
+    </form>
+  </div>
+</article>
