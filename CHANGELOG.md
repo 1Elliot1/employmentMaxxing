@@ -6,6 +6,13 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 
 v1.0.0 will be tagged once CI passes on Linux and macOS and the owner signs off (ACCEPTANCE §6).
 
+### Changed (look and feel, chosen by the owner)
+- New default look: deep black background, neon red text, terminal-style IBM Plex Mono font (bundled, works offline), high-contrast green/cyan/amber/grey for scores and statuses. Settings > Appearance offers "Light, for bright rooms".
+- Narrow screens: form fields and grids shrink instead of widening the page; the Status, job-detail and import-problem tables scroll in their own box.
+
+### Fixed
+- A button pressed in the instant after part of a page updated (for example "Mark applied" straight after "Save", or a triage shortcut straight after the next card appeared) could post its form without HTMX and land on a "403 Missing or invalid CSRF token" page. Such submits now wait until HTMX is ready, then go through as normal (regression tests in `tests/e2e/test_journeys.py` and `tests/e2e/test_m7_journeys.py`).
+
 ### Added (M8: hardening and release readiness)
 - Settings page: time zone, reminder timing, refresh interval, appearance, scraper interval, the daily email (including the app password, never shown again), backups with restore, setup export and import, job export, and "Delete all data" with typed confirmation. Navigation is now Search, Triage, Saved searches, Tracker, Companies, Insights, Sources, Settings.
 - Commands: `backup`, `export jobs`, `export setup`, `import setup`.

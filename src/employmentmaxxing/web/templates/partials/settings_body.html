@@ -17,7 +17,8 @@
         <div>
           <label for="set-theme">Appearance</label>
           <select id="set-theme" name="theme">
-            {% for value, label in [("system", "Follow this computer"), ("light", "Light"), ("dark", "Dark")] %}<option value="{{ value }}"{% if s.theme == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            <option value="dark"{% if s.theme != 'light' %} selected{% endif %}>Terminal: black and neon red</option>
+            <option value="light"{% if s.theme == 'light' %} selected{% endif %}>Light, for bright rooms</option>
           </select>
         </div>
         <div>

@@ -21,7 +21,7 @@ A free, private job-search app that runs on your own computer. It pulls openings
 - **Tracker:** every job you save or mark applied, on a board you can drag cards across (or use each card's "Move to" menu). It reminds you to follow up and suggests marking applications as ghosted after three quiet weeks. Import your old spreadsheet from **Import CSV**.
 - **Insights:** which sources, ways of applying and kinds of postings actually get replies.
 - **Companies:** paste a company's careers page to watch its own job board. Jobs found there are marked "confirmed on the company's site".
-- **Settings:** time zone, reminder timing, appearance, the daily email, backups, export, and "Delete all data".
+- **Settings:** time zone, reminder timing, appearance (the black-and-red terminal look, or light for bright rooms), the daily email, backups, export, and "Delete all data".
 
 ### The Real Job Score (0 to 100)
 
@@ -110,3 +110,4 @@ Commands: `serve`, `init`, `demo`, `refresh`, `detect`, `add-company`, `rescore`
 | `config/role_profiles.example.yaml` | Starter search profiles (copywriting, marketing, security, security data/ML) |
 | `.claude/skills/` | Project skills the agent uses while building |
 | `PROGRESS.md`, `docs/DECISIONS.md`, `docs/LIVE_CHECK.md` | Logs the agent keeps up to date |
+| `src/employmentmaxxing/web/static/vendor/` | Bundled third-party files: HTMX (BSD Zero Clause) and the IBM Plex Mono font (SIL Open Font License 1.1); versions, sources and checksums in `VERSIONS.txt` |

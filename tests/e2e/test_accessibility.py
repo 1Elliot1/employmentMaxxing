@@ -23,18 +23,25 @@ PAGES = [
 
 
 @pytest.mark.parametrize("path", PAGES)
-@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("theme", ["terminal", "light"])
 def test_AT_A11Y_01_axe_finds_no_serious_problems(
-    browser: Browser, demo_server: str, path: str, scheme: str
+    browser: Browser, demo_server: str, path: str, theme: str
 ) -> None:
     """AT-A11Y-01: axe-core on Search, Job detail, Tracker (board and table), Companies, Settings
-    (and the other main pages), in light and dark: 0 serious or critical violations.
+    (and the other main pages), in the dark terminal theme and the light theme: 0 serious or
+    critical violations.
 
-    axe injects a script, so only this context bypasses the CSP; every other test runs under it."""
+    axe injects a script, so only this context bypasses the CSP; every other test runs under it.
+    The demo server uses the default theme (terminal); the light run switches the page's theme
+    attribute the way the Settings choice does."""
+    scheme = "dark" if theme == "terminal" else "light"
     context = browser.new_context(bypass_csp=True, color_scheme=scheme)  # type: ignore[arg-type]
     try:
         page = context.new_page()
         page.goto(demo_server + path)
+        if theme == "light":
+            page.evaluate("document.documentElement.dataset.theme = 'light'")
+        page.evaluate("document.fonts.ready.then(() => true)")
         results = Axe().run(page)
         serious = [v for v in results.response["violations"] if v["impact"] in ("serious", "critical")]
         assert not serious, results.generate_report()

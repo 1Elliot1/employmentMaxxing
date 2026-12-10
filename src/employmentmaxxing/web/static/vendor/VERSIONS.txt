@@ -5,3 +5,10 @@ htmx.min.js   htmx.org 2.0.11
   source: https://unpkg.com/htmx.org@2.0.11/dist/htmx.min.js
   sha256: d6fdc75f204e6bdefa99b69bf1e6d4ac69b8a364f77929f45c13476b4000f717
   downloaded: 2026-12-09
+
+fonts/ibm-plex-mono-latin-400.woff2, fonts/ibm-plex-mono-latin-600.woff2   IBM Plex Mono (Google Fonts v23, Latin subset)
+  source: https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600
+  sha256 400: 7ced53420784c93cecccb7c27237594f0e41e5a7990581565f0aef8eda9e9d2f
+  sha256 600: cecb8f0bc58b996a828bc0a23e2814e4acec33f0f531adf565c0248e242061e1
+  licence: SIL Open Font License 1.1 (fonts/IBM-Plex-OFL.txt)
+  downloaded: 2026-12-10

@@ -1,0 +1,171 @@
+/* The terminal look (D-073): near-black background, neon red text, IBM Plex Mono, a faint glow
+   on titles, and signal colours for meaning (green strong, cyan good, amber caution, grey stale).
+   It is the default (theme "dark" or "system"); Settings > Appearance > Light switches to the plain
+   light theme, which keeps the same font.
+   Every text colour here keeps at least 4.5:1 contrast on its background (WCAG AA). */
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../vendor/fonts/ibm-plex-mono-latin-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../vendor/fonts/ibm-plex-mono-latin-600.woff2") format("woff2");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root:not([data-theme="light"]) {
+  --bg: #050505;
+  --surface: #0c0c0e;
+  --text: #ff2e3e;
+  --muted: #ff8f97;
+  --border: #4a1820;
+  --accent: #ff2e3e;
+  --accent-text: #050505;
+  --link: #f2f2f2;
+  --focus: #ffc400;
+  --ok-bg: #0d2b14;
+  --ok-text: #45ff8a;
+  --warn-bg: #2e2300;
+  --warn-text: #ffc400;
+  --fail-bg: #3a0a10;
+  --fail-text: #ff8f97;
+  --skip-bg: #1d1d1d;
+  --skip-text: #b5b5b5;
+  --info-bg: #062730;
+  --info-text: #4ff0ff;
+  --glow: 0 0 6px rgba(255, 46, 62, 0.55);
+  --radius: 2px;
+  --control: #b8323f;
+  color-scheme: dark;
+}
+
+:root {
+  --font: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  --mono: var(--font);
+}
+
+:root:not([data-theme="light"]) body {
+  font-size: 0.95rem;
+}
+
+/* Links: near-white with a red underline; pointing at one inverts it, like a selected line. */
+:root:not([data-theme="light"]) a {
+  color: var(--link);
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+:root:not([data-theme="light"]) a:hover,
+:root:not([data-theme="light"]) .button-link:hover,
+:root:not([data-theme="light"]) button.secondary:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+  text-decoration: none;
+  text-shadow: none;
+}
+
+:root:not([data-theme="light"]) button:not(.secondary):hover,
+:root:not([data-theme="light"]) .button-link--primary:hover {
+  background: var(--link);
+  border-color: var(--link);
+  color: var(--bg);
+}
+
+/* Titles glow and stay red. */
+:root:not([data-theme="light"]) h1,
+:root:not([data-theme="light"]) h2,
+:root:not([data-theme="light"]) .brand,
+:root:not([data-theme="light"]) .card-title a,
+:root:not([data-theme="light"]) .app-card__title a {
+  color: var(--text);
+  text-shadow: var(--glow);
+}
+
+:root:not([data-theme="light"]) .card-title a:hover,
+:root:not([data-theme="light"]) .app-card__title a:hover,
+:root:not([data-theme="light"]) .brand:hover {
+  color: var(--accent-text);
+}
+
+:root:not([data-theme="light"]) .brand {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* The current page in the navigation is shown inverted. */
+:root:not([data-theme="light"]) .site-header nav a[aria-current] {
+  background: var(--accent);
+  color: var(--accent-text);
+  text-decoration: none;
+  padding: 0 0.3rem;
+}
+
+/* Square-ish chips and badges. */
+:root:not([data-theme="light"]) .badge,
+:root:not([data-theme="light"]) .score,
+:root:not([data-theme="light"]) .chip,
+:root:not([data-theme="light"]) .nav-count,
+:root:not([data-theme="light"]) .posted {
+  border-radius: var(--radius);
+}
+
+/* Score bands: green strong, cyan good, amber caution, grey stale (plus their words and shapes). */
+:root:not([data-theme="light"]) .score--good {
+  background: var(--info-bg);
+  color: var(--info-text);
+  border-color: var(--info-text);
+}
+
+:root:not([data-theme="light"]) .score--ghost {
+  background: var(--skip-bg);
+  color: var(--skip-text);
+  border-color: var(--skip-text);
+  border-style: dashed;
+}
+
+:root:not([data-theme="light"]) .badge--new {
+  background: var(--info-bg);
+  color: var(--info-text);
+}
+
+:root:not([data-theme="light"]) input,
+:root:not([data-theme="light"]) select,
+:root:not([data-theme="light"]) textarea {
+  background: var(--bg);
+  color: var(--text);
+  border-color: var(--control);
+}
+
+:root:not([data-theme="light"]) ::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+/* Links styled as buttons look like the red buttons, not like text links. */
+:root:not([data-theme="light"]) a.button-link {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+:root:not([data-theme="light"]) a.button-link--primary {
+  color: var(--accent-text);
+}
+
+:root:not([data-theme="light"]) a.button-link:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+:root:not([data-theme="light"]) a.button-link--primary:hover {
+  background: var(--link);
+  border-color: var(--link);
+  color: var(--bg);
+}

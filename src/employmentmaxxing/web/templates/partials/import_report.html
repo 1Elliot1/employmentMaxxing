@@ -10,12 +10,14 @@
   <div class="notice notice--problem" role="alert">
     <h3>{{ report.problems|length }} row{{ '' if report.problems|length == 1 else 's' }} couldn't be imported</h3>
     <p>Fix these in your spreadsheet and import it again. Rows that were imported this time will be skipped.</p>
+    <div class="table-scroll" role="region" aria-label="Rows that couldn't be imported" tabindex="0">
     <table class="import-problems">
       <thead><tr><th scope="col">Row</th><th scope="col">Problem</th></tr></thead>
       <tbody>
         {% for problem in report.problems %}<tr><th scope="row">{{ problem.row }}</th><td>{{ problem.message[:1]|upper }}{{ problem.message[1:] }}{{ '' if problem.message.endswith('.') else '.' }}</td></tr>{% endfor %}
       </tbody>
     </table>
+    </div>
   </div>
   {% endif %}
   <p class="row-actions"><a class="button-link button-link--primary" href="/tracker">Open the tracker</a> <a href="/tracker/import">Import another file</a></p>

@@ -93,3 +93,33 @@ def test_saved_searches_page_counts_and_opens(page_strict: Page, demo_server: st
     row.get_by_role("link", name=re.compile("^Open")).click()
     page.wait_for_url(re.compile(r"/search\?.*saved=\d+"))
     expect(page.locator(".notice--saved")).to_contain_text("Remote anything")
+
+
+def test_triage_key_pressed_right_after_a_swap_still_goes_through_htmx(
+    page_strict: Page, demo_server: str
+) -> None:
+    """FR-605: HTMX wires up a swapped-in card a moment after inserting it. A shortcut pressed in
+    that gap must wait for it, not let the browser post the form itself (which the CSRF check
+    rightly refuses with a 403 page). The gap is widened to 800 ms here so the test is certain to
+    land in it."""
+    page = page_strict
+    _stay_local(page)
+    page.goto(demo_server + "/search?posted_within=any&q=title%3Amanager")
+    page.get_by_text("Save this search").click()
+    page.get_by_label("Name").fill("Managers (E2E)")
+    page.get_by_role("button", name="Save search").click()
+    expect(page.locator("#save-search")).to_contain_text("Saved as")
+    page.goto(demo_server + "/triage")
+    page.get_by_role("button", name="Triage \u201cManagers (E2E)\u201d").click()
+    page.wait_for_url(re.compile(r"/triage/\d+\?pos=0$"))
+    _, total = _position(page)
+    assert total >= 3
+
+    page.evaluate("htmx.config.defaultSettleDelay = 800")
+    page.keyboard.press("j")
+    expect(page.locator(".triage-position")).to_have_text(f"Job 2 of {total}")
+    assert page.evaluate("document.getElementById('triage-card').classList.contains('htmx-added')")
+    page.keyboard.press("s")
+    expect(page.locator("#triage-card")).to_contain_text("Saved. Next job:")
+    expect(page.locator(".triage-position")).to_have_text(f"Job 3 of {total}")
+    assert "/act" not in page.url

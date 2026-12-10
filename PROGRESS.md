@@ -15,6 +15,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ Windows (local gate); Linux/macOS CI and v1 sign-off pending | 2026-12-10 |
 
 ## Gate reports
+### After M8: terminal theme and HTMX submit guard (2026-12-10)
+- run_gate.py --milestone 8: **PASS** (exit 0). Q1-Q11 and AT all pass: 935 unit/integration tests, coverage 96.8%, E2E 33 passed (re-run: 33 passed), perf within budget, 94 AT IDs.
+- Changes: owner-chosen terminal look (D-073), narrow-screen fixes, hold back form submits until HTMX is ready (D-074).
+- Three earlier gate runs in this round failed: the E2E race fixed by D-074 (AT-TRIAGE-01 once, AT-A11Y-02 once), ruff format on a new test once, and AT-PERF-01 twice (API p95 up to 360 ms against 300) while a demo copy of the app was running on the same machine. AT-PERF-01 passed when run alone and in both gate runs after that copy was stopped.
+
 ### M8: 2026-12-10
 - run_gate.py result: **PASS** (exit 0)
 

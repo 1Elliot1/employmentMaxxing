@@ -10,6 +10,16 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-074: Hold back form submits until HTMX has wired up swapped content (2026-12-10, after M8)
+Context: HTMX inserts swapped HTML at once but only attaches its handlers after the settle delay (20 ms). A form submitted in that gap was posted by the browser itself, without the HX-Request/CSRF headers, and the CSRF check correctly answered 403. Seen as rare E2E failures (AT-A11Y-02, AT-TRIAGE-01) under load.
+Decision: `app.js` listens for `submit` in the capture phase; a form inside an element still marked `htmx-added` has its submit cancelled and re-sent through the same button on that element's `htmx:load`. Triage shortcuts wait the same way, so j/k links also stay partial. The CSRF rules are unchanged.
+Consequence: Two E2E regression tests widen the gap to 800 ms; both fail with the 403 page without the guard and pass with it.
+
+## D-073: Terminal look chosen by the owner (2026-12-10, after M8)
+Context: The owner was consulted on colours and fonts at the end of M7/M8 and found the blue palette too soft; they asked for deep black, neon red text and a typewriter/terminal font.
+Decision: New default theme in `css/theme-terminal.css`: near-black background, neon red text (#ff2e3e), near-white links with a red underline that invert on hover, green/cyan/amber/grey for score bands and statuses (each still labelled in words and shapes), a faint glow on headings, and IBM Plex Mono (OFL, vendored woff2 in `static/vendor/fonts/`) for both themes. Theme values "system" and "dark" both mean the terminal look; "light" keeps the old light palette. The old blue dark palette was removed. Monospaced text is wider, so form fields, fieldsets and single-column grids may now shrink and the remaining wide tables scroll in their own box.
+Consequence: All text pairs are at least 5.3:1 and field borders 3.4:1; axe passes on 9 pages in both themes (AT-A11Y-01), and every page fits a 288px-wide screen in both themes.
+
 ## D-072: Deferred SHOULD/COULD items and unverified packaging (2026-12-10, milestone M8)
 Context: DoD §5.1 needs every SHOULD done or deferred here with a reason.
 Decision: FR-803 (COULD, browser notifications) is not built: the daily email covers new high-score jobs. FR-1004's "jobs that pass your saved searches" is deferred: source yield counts every job a source found in four weeks (D-057), which is what the live check needed; filtering by saved searches can follow. The Dockerfile is written but not built here (Docker isn't installed on the build machine); the launchers are the supported way to run it.
