@@ -211,3 +211,20 @@ def test_backup_restore_and_exports_through_the_page(ctx: AppContext, web: TestC
     assert "an EmploymentMaxxing setup export" in junk.text and "Setup imported" not in junk.text
     assert "Choose a setup file first" in web.post("/settings/setup", headers=HTMX).text
     assert io.BytesIO(setup.content).read(1) == b"{"
+
+
+@pytest.mark.parametrize("theme", ["dark", "neon-noir", "synthwave", "light"])
+def test_every_theme_can_be_chosen(ctx: AppContext, web: TestClient, theme: str) -> None:
+    """Settings > Appearance offers four looks; the choice lands on the page's theme attribute and
+    is the selected option afterwards. An unknown theme is refused."""
+    saved = web.post("/settings/preferences", data={"theme": theme, "timezone": "local"}, headers=HTMX)
+    assert "Saved." in saved.text and ctx.settings.theme == theme
+    page = web.get("/settings").text
+    assert f'data-theme="{theme}"' in page
+    assert f'<option value="{theme}" selected>' in page
+    assert page.count("<option value=") >= 4 and page.count(" selected>") >= 1
+
+
+def test_unknown_theme_is_refused(ctx: AppContext, web: TestClient) -> None:
+    bad = web.post("/settings/preferences", data={"theme": "vaporwave", "timezone": "local"}, headers=HTMX)
+    assert "Nothing was saved" in bad.text and ctx.settings.theme != "vaporwave"

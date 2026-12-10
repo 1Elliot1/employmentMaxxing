@@ -171,7 +171,7 @@ _INT_SETTINGS = {
     "smtp_port": (1, 65535),
     "scraper_min_interval_hours": (1, 24 * 7),
 }
-_THEMES = {"system", "light", "dark"}
+_THEMES = {"system", "light", "dark", "neon-noir", "synthwave"}
 _SMTP_SECURITY = {"starttls", "ssl"}
 _TIME_OF_DAY = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 _HOST = re.compile(r"^[A-Za-z0-9.-]{1,253}$")

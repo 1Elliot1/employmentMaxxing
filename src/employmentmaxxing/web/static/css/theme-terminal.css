@@ -1,5 +1,7 @@
 /* The terminal look (D-073): near-black background, neon red text, IBM Plex Mono, a faint glow
    on titles, and signal colours for meaning (green strong, cyan good, amber caution, grey stale).
+   Neon Noir and Synthwave (D-078, at the end of this file) reuse every rule here with their own
+   colours: near-white body text, with the neon on headings, buttons and links.
    It is the default (theme "dark" or "system"); Settings > Appearance > Light switches to the plain
    light theme, which keeps the same font.
    Every text colour here keeps at least 4.5:1 contrast on its background (WCAG AA). */
@@ -29,6 +31,9 @@
   --accent: #ff2e3e;
   --accent-text: #050505;
   --link: #f2f2f2;
+  --heading: #ff2e3e;
+  --nav: #f2f2f2;
+  --button-hover: #f2f2f2;
   --focus: #ffc400;
   --ok-bg: #0d2b14;
   --ok-text: #45ff8a;
@@ -74,18 +79,18 @@
 
 :root:not([data-theme="light"]) button:not(.secondary):hover,
 :root:not([data-theme="light"]) .button-link--primary:hover {
-  background: var(--link);
-  border-color: var(--link);
+  background: var(--button-hover);
+  border-color: var(--button-hover);
   color: var(--bg);
 }
 
-/* Titles glow and stay red. */
+/* Titles glow in the heading colour (red in the terminal look). */
 :root:not([data-theme="light"]) h1,
 :root:not([data-theme="light"]) h2,
 :root:not([data-theme="light"]) .brand,
 :root:not([data-theme="light"]) .card-title a,
 :root:not([data-theme="light"]) .app-card__title a {
-  color: var(--text);
+  color: var(--heading);
   text-shadow: var(--glow);
 }
 
@@ -100,7 +105,15 @@
   letter-spacing: 0.06em;
 }
 
-/* The current page in the navigation is shown inverted. */
+/* Navigation links take the nav colour; the current page is shown inverted. */
+:root:not([data-theme="light"]) .site-header nav a:not([aria-current]) {
+  color: var(--nav);
+}
+
+:root:not([data-theme="light"]) .site-header nav a:not([aria-current]):hover {
+  color: var(--accent-text);
+}
+
 :root:not([data-theme="light"]) .site-header nav a[aria-current] {
   background: var(--accent);
   color: var(--accent-text);
@@ -149,7 +162,7 @@
   opacity: 0.8;
 }
 
-/* Links styled as buttons look like the red buttons, not like text links. */
+/* Links styled as buttons look like the buttons, not like text links. */
 :root:not([data-theme="light"]) a.button-link {
   color: var(--accent);
   text-decoration: none;
@@ -165,7 +178,64 @@
 }
 
 :root:not([data-theme="light"]) a.button-link--primary:hover {
-  background: var(--link);
-  border-color: var(--link);
+  background: var(--button-hover);
+  border-color: var(--button-hover);
   color: var(--bg);
+}
+
+/* ------------------------------------------------------------------ Neon Noir and Synthwave */
+/* Chosen by the owner for a friend who finds red on black hard to read (D-078). Every text pair is
+   at least 6.6:1, field borders and the focus ring at least 3:1. */
+:root[data-theme="neon-noir"] {
+  --bg: #070b1a;
+  --surface: #0e1631;
+  --text: #dff6ff;
+  --heading: #3ef0ff;
+  --muted: #9ab7cf;
+  --border: #2a3a68;
+  --accent: #ff5fd8;
+  --accent-text: #12041a;
+  --link: #ff5fd8;
+  --nav: #dff6ff;
+  --button-hover: #dff6ff;
+  --focus: #ffd23f;
+  --ok-bg: #0b2a1c;
+  --ok-text: #3dff9a;
+  --warn-bg: #2e2600;
+  --warn-text: #ffd23f;
+  --fail-bg: #33081f;
+  --fail-text: #ff8fd0;
+  --skip-bg: #1a2030;
+  --skip-text: #b4bfd3;
+  --info-bg: #062636;
+  --info-text: #3ef0ff;
+  --glow: 0 0 6px rgba(62, 240, 255, 0.55);
+  --control: #5a74b8;
+}
+
+:root[data-theme="synthwave"] {
+  --bg: #13061f;
+  --surface: #1e0c33;
+  --text: #f4eaff;
+  --heading: #ff5ec4;
+  --muted: #c9b0e8;
+  --border: #45246b;
+  --accent: #2de2e6;
+  --accent-text: #08151a;
+  --link: #2de2e6;
+  --nav: #f4eaff;
+  --button-hover: #f4eaff;
+  --focus: #ffd319;
+  --ok-bg: #0e2b1c;
+  --ok-text: #4dff95;
+  --warn-bg: #2d2500;
+  --warn-text: #ffd319;
+  --fail-bg: #3a0a2a;
+  --fail-text: #ff9ad6;
+  --skip-bg: #241a35;
+  --skip-text: #bfb5d4;
+  --info-bg: #06282c;
+  --info-text: #2de2e6;
+  --glow: 0 0 6px rgba(255, 94, 196, 0.55);
+  --control: #8a5cc2;
 }

@@ -17,7 +17,9 @@
         <div>
           <label for="set-theme">Appearance</label>
           <select id="set-theme" name="theme">
-            <option value="dark"{% if s.theme != 'light' %} selected{% endif %}>Terminal: black and neon red</option>
+            <option value="dark"{% if s.theme in ('dark', 'system') %} selected{% endif %}>Terminal: black and neon red</option>
+            <option value="neon-noir"{% if s.theme == 'neon-noir' %} selected{% endif %}>Neon Noir: navy, cyan and magenta</option>
+            <option value="synthwave"{% if s.theme == 'synthwave' %} selected{% endif %}>Synthwave: purple, pink and cyan</option>
             <option value="light"{% if s.theme == 'light' %} selected{% endif %}>Light, for bright rooms</option>
           </select>
         </div>

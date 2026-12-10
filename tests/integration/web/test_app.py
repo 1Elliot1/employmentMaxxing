@@ -83,6 +83,21 @@ def test_static_assets_are_served(client: TestClient) -> None:
     assert client.get("/static/favicon.svg").status_code == 200
 
 
+def test_static_links_carry_a_content_fingerprint(client: TestClient) -> None:
+    """Stylesheet and script links end in ?v=<hash of the file>, so an updated file is fetched
+    again instead of a stale cached copy being reused."""
+    import hashlib
+
+    from employmentmaxxing.web.app import STATIC_DIR, asset_version
+
+    html = client.get("/status").text
+    for path in ("css/app.css", "css/theme-terminal.css", "js/app.js", "vendor/htmx.min.js"):
+        digest = hashlib.sha256((STATIC_DIR / path).read_bytes()).hexdigest()[:10]
+        assert f"/static/{path}?v={digest}" in html
+    assert asset_version("no/such/file.css") == "0"
+    assert client.get(f"/static/css/app.css?v={asset_version('css/app.css')}").status_code == 200
+
+
 def test_AT_SEC_01_csp_header_exact_on_html_and_json(client: TestClient) -> None:
     """AT-SEC-01: the exact NFR-SEC-2 CSP is on every response, with the other security headers."""
     assert CSP == EXPECTED_CSP

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import functools
+import hashlib
 import traceback
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -54,6 +56,18 @@ from employmentmaxxing.web.security import SECURITY_HEADERS, SecurityMiddleware,
 WEB_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = WEB_DIR / "templates"
 STATIC_DIR = WEB_DIR / "static"
+
+
+@functools.lru_cache(maxsize=64)
+def asset_version(path: str) -> str:
+    """A short fingerprint of a static file, added to its link (`?v=`) so browsers fetch the new
+    file after an update instead of reusing a cached old one. Read once per app start."""
+    try:
+        data = (STATIC_DIR / path).read_bytes()
+    except OSError:
+        return "0"
+    return hashlib.sha256(data).hexdigest()[:10]
+
 
 log = get_logger(__name__)
 
@@ -114,6 +128,7 @@ def _build_templates(ctx: AppContext, server: ServerInfo) -> Jinja2Templates:
     templates.env.globals["time_tag"] = time_tag
     templates.env.globals["score_bucket"] = bucket
     templates.env.globals["is_sample_url"] = is_sample_url
+    templates.env.globals["asset_version"] = asset_version
 
     def day(value: date | datetime | None) -> str:
         """'Dec 17, 2026' (datetimes in the user's zone); '' for None."""

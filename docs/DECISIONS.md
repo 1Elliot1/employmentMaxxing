@@ -10,6 +10,11 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-078: Neon Noir and Synthwave themes; fingerprinted static links (2026-12-10, after M8)
+Context: The owner's friend finds red on black hard to read. The owner picked two of three cyberpunk palettes from a preview, to sit beside the red terminal look and the light theme.
+Decision: Theme values `neon-noir` and `synthwave` (Settings > Appearance). They reuse every terminal rule in `theme-terminal.css` and only swap colour variables; new variables `--heading`, `--nav` and `--button-hover` let their body text be near-white while headings, buttons and links carry the neon (the red look is unchanged). Each copy of the app keeps its own choice. Static CSS/JS links now end in `?v=<content hash>`, because browsers kept serving the old stylesheet after it changed.
+Consequence: axe runs on 9 pages in all four themes (AT-A11Y-01); every text pair is at least 6.6:1. Updates to CSS or JS now show without a hard refresh.
+
 ## D-077: Sample data can be removed, and is clearly marked (2026-12-10, after M8)
 Context: Sample jobs link to example.com, carried no marker, and could only be removed with "Delete all data"; after real refreshes they mixed with real jobs. Loading samples into a database that already had jobs also crashed and gave real jobs random states and statuses.
 Decision: Sample jobs are recognised by their `demo-` ids and `https://example.com/demo/` links. They show a "Sample" badge and no listing, apply or board links. Settings > Sample data, `POST /settings/remove-sample` and `employmentmaxxing demo --remove` delete them with their applications, the sample saved search and made-up companies left without jobs (never watched companies or real data). The loader now touches only the jobs it created.
