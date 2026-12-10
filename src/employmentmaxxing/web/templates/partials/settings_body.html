@@ -117,6 +117,21 @@
     </form>
   </section>
 
+  {% if sample_jobs is not none %}
+  <section aria-labelledby="sample-heading" id="sample-data">
+    <h2 id="sample-heading">Sample data</h2>
+    {% if sample_jobs %}
+    <p>{{ sample_jobs }} made-up sample job{{ ' is' if sample_jobs == 1 else 's are' }} mixed in with your jobs. They're marked "Sample" and have no real listing.</p>
+    <p class="help">Removing them also removes their tracker entries, the sample saved search and the made-up companies. Your own jobs, applications, saved searches and watched companies stay. You can load the sample data again later.</p>
+    <form method="post" action="/settings/remove-sample" hx-post="/settings/remove-sample" hx-target="#settings-body" hx-swap="outerHTML" hx-confirm="Remove all sample jobs and their tracker entries?">
+      <button type="submit" class="secondary">Remove sample data</button>
+    </form>
+    {% else %}
+    <p>No sample jobs are left.</p>
+    {% endif %}
+  </section>
+
+  {% endif %}
   <section aria-labelledby="backup-heading">
     <h2 id="backup-heading">Backups</h2>
     <p class="help">A backup copies your jobs, tracker and settings into the data folder's backups folder. Keys and passwords aren't included. The newest 10 are kept.</p>

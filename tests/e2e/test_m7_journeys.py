@@ -23,9 +23,10 @@ def _position(page: Page) -> tuple[int, int]:
     return int(match.group(1)), int(match.group(2))
 
 
-def test_AT_TRIAGE_01_keyboard_triage_persists(page_strict: Page, demo_server: str) -> None:
+def test_AT_TRIAGE_01_keyboard_triage_persists(page_strict: Page, real_links_server: str) -> None:
     """AT-TRIAGE-01: j/k move, s saves, d dismisses, o opens the listing in a new tab, a marks
     applied, ? shows the help; what was done is stored (checked through the JSON API)."""
+    demo_server = real_links_server
     page = page_strict
     _stay_local(page)
     page.goto(demo_server + "/search?posted_within=any&q=title%3Awriter")
@@ -123,3 +124,25 @@ def test_triage_key_pressed_right_after_a_swap_still_goes_through_htmx(
     expect(page.locator("#triage-card")).to_contain_text("Saved. Next job:")
     expect(page.locator(".triage-position")).to_have_text(f"Job 3 of {total}")
     assert "/act" not in page.url
+
+
+def test_sample_job_in_triage_has_no_listing_to_open(page_strict: Page, demo_server: str) -> None:
+    """Sample jobs are marked and offer no listing: "o" opens nothing, the card says why."""
+    page = page_strict
+    _stay_local(page)
+    page.goto(demo_server + "/search?posted_within=any&q=title%3Aeditor")
+    page.get_by_text("Save this search").click()
+    page.get_by_label("Name").fill("Editors (sample check)")
+    page.get_by_role("button", name="Save search").click()
+    expect(page.locator("#save-search")).to_contain_text("Saved as")
+    page.goto(demo_server + "/triage")
+    page.get_by_role("button", name="Triage \u201cEditors (sample check)\u201d").click()
+    page.wait_for_url(re.compile(r"/triage/\d+\?pos=0$"))
+    card = page.locator("#triage-card")
+    expect(card.locator(".badge--sample")).to_have_text("Sample")
+    expect(card).to_contain_text("Sample job: no real listing")
+    expect(card.get_by_role("link", name=re.compile("Open listing"))).to_have_count(0)
+    pages_before = len(page.context.pages)
+    page.keyboard.press("o")
+    page.wait_for_timeout(300)
+    assert len(page.context.pages) == pages_before

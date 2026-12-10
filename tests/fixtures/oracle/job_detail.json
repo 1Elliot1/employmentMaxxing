@@ -1,0 +1,143 @@
+{
+  "_meta": {
+    "source": "oracle",
+    "case": "job_detail",
+    "url": "https://acme.fa.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails?expand=all&onlyData=true&finder=ById%3BId%3D%22210725190%22%2CsiteNumber%3DCX_1001",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-10T21:27:22+00:00",
+    "trimmed": null,
+    "replacements": [
+      "Acme Inc",
+      "Acme Inc",
+      "Acme Inc",
+      "Acme",
+      "Acme",
+      "Acme",
+      "ACMEWM",
+      "ACME",
+      "acme",
+      "Acme"
+    ],
+    "scrubbed": true,
+    "synthetic": false,
+    "edited": {
+      "why": "recruiter contact details and internal-only fields removed (personal data, unused)",
+      "blanked": [],
+      "address": "street address replaced with a made-up one"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body_format": "json",
+  "body": {
+    "items": [
+      {
+        "Id": "210725190",
+        "Title": "Lead Software Engineer - Java/Python/Cloud",
+        "Category": "Software Engineering",
+        "RequisitionType": "Professional",
+        "JobGrade": null,
+        "RequisitionId": 300084891274103,
+        "ExternalPostedStartDate": "2026-12-10T15:31:07+00:00",
+        "JobLevel": null,
+        "JobSchedule": "Full time",
+        "JobShift": null,
+        "StudyLevel": null,
+        "InternationalTravelRequired": null,
+        "ExternalContactName": null,
+        "ExternalContactEmail": null,
+        "ContractType": null,
+        "ExternalPostedEndDate": null,
+        "JobFamilyId": 300000086152753,
+        "GeographyId": 300000020678161,
+        "GeographyNodeId": 100302248342389,
+        "ExternalDescriptionStr": "<p><span>We have an opportunity to impact your career and provide an adventure where you can push the limits of what's possible.</span></p><p class=\"MsoNormal\">As a Lead Software Engineer at Acme Inc within the Corporate Technology organization, you are an integral part of an agile team dedicated to enhancing, building, and delivering trusted, market-leading technology products in a secure, stable, and scalable manner. As a core technical contributor, you will be responsible for implementing critical technology solutions across multiple technical domains, supporting various business functions to achieve the firm’s business objectives.</p><p class=\"MsoListParagraph\" style=\"margin-left: 0.95pt;\"><strong>Job responsibilities</strong></p><ul><li>Executes creative software solutions, design, development, and technical troubleshooting with ability to think beyond routine or conventional approaches to build solutions or break down technical problems</li><li>Develops secure high-quality production code, and reviews and debugs code written by others</li><li>Drives team adoption of enterprise-authorized AI-assisted engineering practices within the work environment to improve code quality, delivery speed, and operational outcomes (e.g., AI-assisted code review/refactoring, test strategy acceleration, incident/root-cause analysis support), while establishing consistent validation standards (secure coding, peer review, automated testing) and promoting reuse of effective patterns across the team.</li><li>Applies knowledge of tools within the Software Development Life Cycle toolchain, including enterprise-authorized AI-assisted development and automation capabilities, to improve the value realized by automation.</li><li>Identifies opportunities to eliminate or automate remediation of recurring issues to improve overall operational stability of software applications and systems</li><li>Leads evaluation sessions with external vendors, startups, and internal teams to drive outcomes-oriented probing of architectural designs, technical credentials, and applicability for use within existing systems and information architecture</li><li>Leads communities of practice across Software Engineering to drive awareness and use of new and leading-edge technologies</li><li>Adds to team culture of diversity, opportunity, inclusion, and respect</li></ul><p>&nbsp;</p><p class=\"MsoListParagraph\" style=\"margin-left: 0.95pt;\"><strong>Required qualifications, capabilities, and skills</strong></p><ul><li>Formal training or certification on software engineering concepts and 5+ years applied experience</li><li>Hands-on practical experience delivering system design, application development, testing, and operational stability</li><li>Advanced coding in Python and Java with strong grasp of design patterns, <strong>Spring/Spring Boot</strong>, and Kubernetes (k8s).</li><li>Demonstrated experience leading effective use of approved AI-assisted software development tools (e.g., for coding, code review, test acceleration, troubleshooting) with the ability to set team expectations for validating AI outputs for correctness, performance, and security.</li><li>Strong understanding of responsible AI use in engineering workflows, including data sensitivity considerations, secure handling of inputs/outputs, and adherence to resiliency and security expectations; experience coaching engineers on safe, compliant adoption within delivery practices</li><li>Hands-on experience building and testing <strong>Spring Boot </strong>services and <strong>React</strong> applications, including automated unit/integration/E2E and performance testing (e.g., <strong>Cypress, JMeter</strong>, or similar tools).</li><li>Experience leading effective use of approved AI-assisted dev tools, setting expectations for validating AI outputs (correctness, performance, security).</li><li>Strong understanding of responsible AI use (data sensitivity, secure handling, resiliency/security expectations) and coaching engineers on compliant adoption.</li><li>Cloud-native experience (e.g., AWS) and proficiency with automation, CI/CD, SDLC, agile, resiliency, and security practices.</li></ul><div>&nbsp;</div><div><strong>Preferred qualifications, capabilities, and skills</strong></div><ul><li>In-depth knowledge of the financial services industry and its IT systems</li></ul>",
+        "CorporateDescriptionStr": "<div>\n <div>\n  Acme Inc, one of the oldest financial institutions, offers innovative financial solutions to millions of consumers, small businesses and many of the world’s most prominent corporate, institutional and government clients under the Acme and Acme brands. Our history spans over 200 years and today we are a leader in investment banking, consumer and small business banking, commercial banking, financial transaction processing and asset management.\n </div>\n <div>\n  <p></p>\n  <p>We offer a competitive total rewards package including base salary determined based on the role, experience, skill set and location. Those in eligible roles may receive commission-based pay and/or discretionary incentive compensation, paid in the form of cash and/or forfeitable equity, awarded in recognition of individual achievements and contributions. We also offer a range of benefits and programs to meet employee needs, based on eligibility. These benefits include comprehensive health care coverage, on-site health and wellness centers, a retirement savings plan, backup childcare, tuition reimbursement, mental health support, financial coaching and more. Additional details about total compensation and benefits will be provided during the hiring process.&nbsp;</p>\n  <div>\n   <p>We recognize that our people are our strength and the diverse talents they bring to our global workforce are directly linked to our success. We are an equal opportunity employer and place a high value on diversity and inclusion at our company. We do not discriminate on the basis of any protected attribute, including race, religion, color, national origin, gender, sexual orientation, gender identity, gender expression, age, marital or veteran status, pregnancy or disability, or any other basis protected under applicable law. We also make reasonable accommodations for applicants’ and employees’ religious practices and beliefs, as well as mental health or physical disability needs. Visit our&nbsp;<a href=\"https://careers.acme.com/us/en/how-we-hire/faqs\" target=\"_blank\" rel=\"nofollow\">FAQs</a>&nbsp;for more information about requesting an accommodation.</p>\n   <p>Acme Inc &amp; Co. is an Equal Opportunity Employer, including Disability/Veterans</p>\n  </div>\n </div>\n</div>",
+        "OrganizationDescriptionStr": "Our professionals in our Corporate Functions cover a diverse range of areas from finance and risk to human resources and marketing. Our corporate teams are an essential part of our company, ensuring that we’re setting our businesses, clients, customers and employees up for success.",
+        "ShortDescriptionStr": "Enhance, build, and deliver trusted market-leading technology products within the Corporate Technology organization",
+        "ContentLocale": "en",
+        "PrimaryLocation": "Houston, TX, United States",
+        "PrimaryLocationCountry": "US",
+        "ObjectVerNumberProfile": null,
+        "ApplyWhenNotPostedFlag": false,
+        "ExternalQualificationsStr": "",
+        "InternalQualificationsStr": null,
+        "InternalResponsibilitiesStr": null,
+        "ExternalResponsibilitiesStr": "",
+        "JobFunctionCode": "TEC",
+        "HotJobFlag": false,
+        "TrendingFlag": false,
+        "BeFirstToApplyFlag": false,
+        "WorkplaceTypeCode": null,
+        "WorkplaceType": "",
+        "OtherRequisitionTitle": null,
+        "NumberOfOpenings": null,
+        "HiringManager": null,
+        "Organization": null,
+        "BusinessUnitId": 300000086610244,
+        "LegalEmployerId": 300000087185180,
+        "OrganizationId": 300000164560243,
+        "WorkerType": null,
+        "JobType": null,
+        "WorkMonths": null,
+        "WorkYears": null,
+        "WorkHours": null,
+        "WorkDays": null,
+        "LegalEmployer": null,
+        "BusinessUnit": "Corporate Sector",
+        "Department": null,
+        "DomesticTravelRequired": null,
+        "JobFunction": "Technology",
+        "secondaryLocations": [],
+        "media": [],
+        "workLocation": [
+          {
+            "LocationId": 300000161065556,
+            "LocationName": "01530-Acme Inc Tower Houston",
+            "AddressLine1": "100 Example Plaza",
+            "AddressLine2": null,
+            "AddressLine3": null,
+            "AddressLine4": null,
+            "Building": null,
+            "TownOrCity": "Houston",
+            "PostalCode": "77002",
+            "Country": "US",
+            "Region1": "Harris",
+            "Region2": "TX",
+            "Region3": null,
+            "Longitude": "-95.36719",
+            "Latitude": "29.75804"
+          }
+        ],
+        "otherWorkLocations": [],
+        "requisitionFlexFields": [],
+        "primaryLocationCoordinates": [
+          {
+            "GeographyNodeId": 100302248342389,
+            "GeographyId": 300000020678161,
+            "Latitude": "30.06844",
+            "Longitude": "-95.21911",
+            "CountryCode": "US"
+          }
+        ],
+        "skills": []
+      }
+    ],
+    "count": 1,
+    "hasMore": false,
+    "limit": 499,
+    "offset": 0,
+    "links": [
+      {
+        "rel": "self",
+        "href": "https://acme.fa.oraclecloud.com:443/hcmRestApi/resources/11.13.18.05/recruitingCEJobRequisitionDetails",
+        "name": "recruitingCEJobRequisitionDetails",
+        "kind": "collection"
+      }
+    ]
+  }
+}

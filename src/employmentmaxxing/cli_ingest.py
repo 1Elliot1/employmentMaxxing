@@ -65,9 +65,14 @@ def refresh(
 
 
 @app.command()
-def demo(data_dir: DataDirOption = None) -> None:
-    """Load made-up sample jobs so you can try EmploymentMaxxing offline."""
-    from employmentmaxxing.demo import load_demo
+def demo(
+    data_dir: DataDirOption = None,
+    remove: Annotated[
+        bool, typer.Option("--remove", help="Remove the sample jobs instead (your own data stays).")
+    ] = False,
+) -> None:
+    """Load made-up sample jobs so you can try EmploymentMaxxing offline (or remove them)."""
+    from employmentmaxxing.demo import load_demo, remove_demo
 
     try:
         ctx = open_context(data_dir)
@@ -75,6 +80,13 @@ def demo(data_dir: DataDirOption = None) -> None:
         typer.echo(f"Could not start: {exc}", err=True)
         raise typer.Exit(code=1) from exc
     try:
+        if remove:
+            removed = remove_demo(ctx)
+            typer.echo(
+                f"Removed {removed.jobs} sample jobs, {removed.applications} tracker entries, "
+                f"{removed.saved_searches} saved search(es) and {removed.companies} made-up companies."
+            )
+            return
         summary = load_demo(ctx)
     finally:
         ctx.close()

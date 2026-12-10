@@ -20,7 +20,7 @@ from employmentmaxxing.ingest.html_scan import job_postings, scan_page
 from employmentmaxxing.ingest.http import HttpClient
 from employmentmaxxing.ingest.ssrf import Resolver, default_resolver, safe_fetch
 from employmentmaxxing.logging import get_logger
-from employmentmaxxing.match.ats_urls import parse_ats_board_url, unsupported_ats
+from employmentmaxxing.match.ats_urls import UNSUPPORTED_NAMES, parse_ats_board_url, unsupported_ats
 
 log = get_logger(__name__)
 
@@ -75,7 +75,8 @@ def detect_url(url: str) -> Detection | None:
         return Detection(
             f"unsupported:{unsupported}",
             confidence="url",
-            message=f"That's a {unsupported} job board, which EmploymentMaxxing doesn't support yet.",
+            message=f"That job board runs on {UNSUPPORTED_NAMES.get(unsupported, unsupported)}, which "
+            "EmploymentMaxxing doesn't support yet.",
         )
     return None
 
@@ -113,7 +114,8 @@ async def detect(url: str, http: HttpClient, *, resolver: Resolver = default_res
             return Detection(
                 f"unsupported:{name}",
                 confidence="page",
-                message=f"This page uses {name}, which EmploymentMaxxing doesn't support yet.",
+                message=f"This page uses {UNSUPPORTED_NAMES.get(name, name)}, which EmploymentMaxxing "
+                "doesn't support yet.",
             )
     return Detection("unknown", message=UNKNOWN_HINT)
 

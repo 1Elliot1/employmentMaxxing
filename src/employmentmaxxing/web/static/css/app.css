@@ -466,6 +466,15 @@ button.secondary,
   color: var(--skip-text);
 }
 
+.badge--sample {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.sample-note {
+  align-self: center;
+}
+
 .badge--early {
   background: var(--ok-bg);
   color: var(--ok-text);

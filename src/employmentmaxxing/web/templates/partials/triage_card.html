@@ -8,7 +8,7 @@
   <article class="card triage-job" aria-labelledby="triage-title">
     <header class="card-header">
       <h2 class="card-title" id="triage-title" tabindex="-1" data-focus-on-swap><a href="/jobs/{{ card.id }}">{{ card.title }}</a></h2>
-      <p class="card-company">{{ card.company }}</p>
+      <p class="card-company">{{ card.company }}{% if is_sample_url(card.best_url) %} <span class="badge badge--sample">Sample</span>{% endif %}</p>
     </header>
     <ul class="chips" aria-label="About this job">
       <li><time class="posted posted--{{ card.posted.confidence }}" datetime="{{ card.posted.iso }}" title="{{ card.posted.tooltip }}"><span aria-hidden="true">{{ card.posted.mark }}</span> Posted {{ card.posted.relative }}</time></li>
@@ -19,7 +19,8 @@
       {% if card.verified %}<li class="badge badge--ok">✓ On company site</li>{% endif %}
       {% for flag in card.flags %}<li class="badge badge--warn">{{ flag }}</li>{% endfor %}
     </ul>
-    {% if card.sources %}<p class="sources">Source: <a href="{{ card.sources[0].url }}" target="_blank" rel="noopener noreferrer">{{ card.sources[0].name }}</a>{% if card.also_on %} · also on: {% for src in card.also_on %}{{ src.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</p>{% endif %}
+    {% if card.sources and is_sample_url(card.best_url) %}<p class="sources">Source: {{ card.sources[0].name }} (made-up sample job, no real listing)</p>
+    {% elif card.sources %}<p class="sources">Source: <a href="{{ card.sources[0].url }}" target="_blank" rel="noopener noreferrer">{{ card.sources[0].name }}</a>{% if card.also_on %} · also on: {% for src in card.also_on %}{{ src.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</p>{% endif %}
     {% if description %}
     <details class="triage-description">
       <summary>Description</summary>
@@ -46,7 +47,8 @@
       <input type="hidden" name="job_id" value="{{ card.id }}"><input type="hidden" name="pos" value="{{ pos }}"><input type="hidden" name="action" value="applied">
       <button type="submit" class="secondary" data-triage-key="a">Mark applied <kbd>a</kbd></button>
     </form>
-    {% if card.best_url %}<a class="button-link" href="{{ card.best_url }}" target="_blank" rel="noopener noreferrer" data-triage-key="o">Open listing <kbd>o</kbd><span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+    {% if card.best_url and is_sample_url(card.best_url) %}<span class="muted sample-note">Sample job: no real listing</span>
+    {% elif card.best_url %}<a class="button-link" href="{{ card.best_url }}" target="_blank" rel="noopener noreferrer" data-triage-key="o">Open listing <kbd>o</kbd><span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
   </div>
   <nav class="triage-nav" aria-label="Move through the queue">
     {% if pos > 0 %}<a href="{{ base }}?pos={{ pos - 1 }}" hx-get="{{ base }}?pos={{ pos - 1 }}" hx-target="#triage-card" hx-swap="outerHTML" hx-push-url="true" data-triage-key="k">Previous <kbd>k</kbd></a>{% endif %}

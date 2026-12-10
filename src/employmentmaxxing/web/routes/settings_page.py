@@ -23,6 +23,7 @@ from employmentmaxxing.data_admin import (
     list_backups,
     restore_backup,
 )
+from employmentmaxxing.demo import demo_loaded, remove_demo, sample_job_ids
 from employmentmaxxing.errors import ConfigError, InvalidInput, NotFound
 from employmentmaxxing.ingest.refresh_manager import RefreshManager
 from employmentmaxxing.notify.mailer import PASSWORD_KEY
@@ -93,10 +94,18 @@ def _context(ctx: AppContext, **extra: Any) -> dict[str, Any]:
         "zones": zones,
         "password_set": bool(ctx.secrets.get(PASSWORD_KEY)),
         "confirm_words": CONFIRM_WORDS,
+        "sample_jobs": _sample_jobs(ctx),
         "notice": None,
         "problem": None,
         **extra,
     }
+
+
+def _sample_jobs(ctx: AppContext) -> int | None:
+    """How many sample jobs there are, or None when no sample data was loaded."""
+    with ctx.session_factory() as session:
+        count = len(sample_job_ids(session))
+        return count if count or demo_loaded(session) else None
 
 
 def _render(request: Request, templates: Jinja2Templates, ctx: AppContext, **extra: Any) -> Response:
@@ -169,6 +178,23 @@ def restore(name: str, request: Request, ctx: ContextDep, templates: TemplatesDe
     if wants_partial(request):
         return Response(status_code=204, headers={"HX-Redirect": "/settings?restored=1"})
     return RedirectResponse("/settings?restored=1", status_code=303)
+
+
+@router.post("/settings/remove-sample", response_class=HTMLResponse)
+def remove_sample(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Response:
+    """Remove the made-up sample jobs and what was attached to them (real data stays)."""
+    if _manager(request).is_running():
+        return _render(request, templates, ctx, problem="A refresh is running. Try again when it finishes.")
+    removed = remove_demo(ctx)
+    parts = [f"{removed.jobs} sample job{'' if removed.jobs == 1 else 's'}"]
+    if removed.applications:
+        parts.append(f"{removed.applications} tracker entr{'y' if removed.applications == 1 else 'ies'}")
+    if removed.saved_searches:
+        parts.append("the sample saved search")
+    if removed.companies:
+        parts.append(f"{removed.companies} made-up compan{'y' if removed.companies == 1 else 'ies'}")
+    listed = ", ".join(parts[:-1]) + (" and " if len(parts) > 1 else "") + parts[-1]
+    return _render(request, templates, ctx, notice=f"Removed {listed}. Your own data wasn't touched.")
 
 
 @router.get("/settings/setup.json")

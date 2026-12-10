@@ -70,6 +70,24 @@ BOARDS: list[tuple[str, str, str, dict[str, str]]] = [
         "globex/GlobexCareers",
         {"tenant": "globex", "wd_host": "wd12", "site": "GlobexCareers"},
     ),
+    (
+        "https://acme.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/jobs",
+        "oracle",
+        "acme/CX_1001",
+        {"host": "acme.fa.oraclecloud.com", "site": "CX_1001", "lang": "en"},
+    ),
+    (
+        "https://initech.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/fr-FR/sites/CX_2/requisitions",
+        "oracle",
+        "initech/CX_2",
+        {"host": "initech.fa.us2.oraclecloud.com", "site": "CX_2", "lang": "fr-FR"},
+    ),
+    (
+        "https://acme.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/job/210725190?utm=x",
+        "oracle",
+        "acme/CX_1001",
+        {"host": "acme.fa.oraclecloud.com", "site": "CX_1001", "lang": "en"},
+    ),
 ]
 
 
@@ -88,7 +106,8 @@ def test_AT_DET_01_at_least_three_variants_each() -> None:
 
     counts = Counter(ats for _, ats, _, _ in BOARDS)
     assert all(
-        counts[ats] >= 3 for ats in ("greenhouse", "lever", "ashby", "smartrecruiters", "workable", "workday")
+        counts[ats] >= 3
+        for ats in ("greenhouse", "lever", "ashby", "smartrecruiters", "workable", "workday", "oracle")
     )
     assert any(meta.get("region") == "eu" for _, ats, _, meta in BOARDS if ats == "lever")
 
@@ -101,6 +120,9 @@ def test_AT_DET_01_at_least_three_variants_each() -> None:
         "https://www.workable.com/",
         "https://boards.greenhouse.io/",
         "https://example.wd5.myworkdayjobs.com/",
+        "https://acme.fa.oraclecloud.com/",
+        "https://acme.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/",
+        "https://acme.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/jobs",
         "ftp://boards.greenhouse.io/acme",
         "not a url",
         "",
@@ -124,6 +146,15 @@ def test_non_board_urls(url: str) -> None:
             "https://globex.wd5.myworkdayjobs.com/en-US/GlobexCareers/job/US-NY/Copywriter_R1",
             AtsJobRef("workday", "globex/GlobexCareers", "globex:/job/US-NY/Copywriter_R1"),
         ),
+        (
+            "https://acme.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/job/210725190",
+            AtsJobRef("oracle", "acme/CX_1001", "acme:210725190"),
+        ),
+        (
+            "https://acme.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/requisitions/preview/42",
+            AtsJobRef("oracle", "acme/CX_1001", "acme:42"),
+        ),
+        ("https://acme.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/jobs", None),
         ("https://globex.wd5.myworkdayjobs.com/GlobexCareers", None),
         ("https://jobs.smartrecruiters.com/Umbrella/about-us", None),
     ],
@@ -145,6 +176,9 @@ def test_job_refs_for_new_ats(url: str, ref: AtsJobRef | None) -> None:
         ("https://ats.rippling.com/acme/jobs", "rippling"),
         ("https://recruiting.paylocity.com/Recruiting/Jobs/All/1", "paylocity"),
         ("https://recruiting.ultipro.com/ACM1000/JobBoard/x", "ukg"),
+        ("https://acme.taleo.net/careersection/2/jobsearch.ftl", "taleo"),
+        ("https://career5.successfactors.eu/career?company=acme", "successfactors"),
+        ("https://acme.eightfold.ai/careers", "eightfold"),
         ("https://www.example.com", None),
     ],
 )
@@ -154,6 +188,7 @@ def test_unsupported_ats(url: str, name: str | None) -> None:
         detection = detect_url(url)
         assert detection is not None and detection.ats_type == f"unsupported:{name}"
         assert not detection.supported
+        assert "doesn't support yet" in detection.message
 
 
 def test_normalize_input_adds_scheme() -> None:

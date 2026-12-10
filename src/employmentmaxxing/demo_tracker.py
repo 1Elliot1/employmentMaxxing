@@ -84,16 +84,26 @@ def _apply(
     return app
 
 
-def add_demo_applications(session: Session, now: datetime, config: TrackerConfig, seed: int) -> int:
-    """Track the demo's saved jobs and add ~40 applications spread over the demo period."""
+# The sample saved search's name (remove_demo finds it by this name and its creation time).
+DEMO_SAVED_SEARCH = "Writing jobs, past 2 weeks"
+
+
+def add_demo_applications(
+    session: Session, now: datetime, config: TrackerConfig, seed: int, sample_ids: set[int]
+) -> int:
+    """Track the demo's saved jobs and add ~40 applications spread over the demo period (sample
+    jobs only: real jobs already in the database are left alone)."""
     rng = random.Random(seed + 2)
-    saved = list(session.scalars(select(UserJobState.job_id).where(UserJobState.state == "saved")))
+    in_sample = UserJobState.job_id.in_(sample_ids)
+    saved = list(session.scalars(select(UserJobState.job_id).where(UserJobState.state == "saved", in_sample)))
     for job_id in saved:
         track_job(session, job_id, "saved", now - timedelta(hours=rng.uniform(1, 200)), config)
-    dismissed = set(session.scalars(select(UserJobState.job_id).where(UserJobState.state == "dismissed")))
+    dismissed = set(
+        session.scalars(select(UserJobState.job_id).where(UserJobState.state == "dismissed", in_sample))
+    )
     pool = [
         j
-        for j in session.scalars(select(Job).order_by(Job.id))
+        for j in session.scalars(select(Job).where(Job.id.in_(sample_ids)).order_by(Job.id))
         if j.id not in dismissed and j.id not in saved and j.first_seen_at < now - timedelta(days=2)
     ]
     created = [
@@ -110,5 +120,5 @@ def add_demo_applications(session: Session, now: datetime, config: TrackerConfig
 
 def add_demo_saved_search(session: Session, now: datetime) -> None:
     """One saved search, last opened two days ago, so the demo shows new counts and triage."""
-    saved = create_saved(session, "Writing jobs, past 2 weeks", "q=writer OR copywriter OR editor", now)
+    saved = create_saved(session, DEMO_SAVED_SEARCH, "q=writer OR copywriter OR editor", now)
     saved.created_at = saved.last_viewed_at = now - timedelta(days=2)

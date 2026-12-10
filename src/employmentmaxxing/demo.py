@@ -9,13 +9,13 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from employmentmaxxing.db.models import Company, Job, Posting, Setting, UserJobState
-from employmentmaxxing.demo_tracker import add_demo_applications, add_demo_saved_search
+from employmentmaxxing.db.models import Application, Company, Job, Posting, SavedSearch, Setting, UserJobState
+from employmentmaxxing.demo_tracker import DEMO_SAVED_SEARCH, add_demo_applications, add_demo_saved_search
 from employmentmaxxing.domain import NormalizedPosting, PostedConfidence, RemoteType, SalaryOrigin
 from employmentmaxxing.ingest.store import Ingestor
 from employmentmaxxing.normalize.company import company_key
@@ -26,6 +26,8 @@ from employmentmaxxing.tracker.service import TrackerConfig
 
 DEMO_FLAG = "demo_loaded_at"
 DEMO_SOURCE_TAG = "demo"
+# Every sample listing links here, so a link alone tells a sample job from a real one.
+DEMO_URL_PREFIX = "https://example.com/demo/"
 DAYS = 45
 JOBS_PER_DAY = (7, 10)
 
@@ -289,12 +291,16 @@ def load_demo(ctx: AppContext, seed: int = 20261209) -> DemoSummary:
             board = companies.get(posting.company_name) if posting.source in _ATS_SOURCES else None
             Ingestor(session, seen_at).ingest(posting.source, board, [posting])
         rng = random.Random(seed + 1)
-        for company in session.scalars(select(Company)):
+        # Only the sample jobs and their companies are touched: real data already in the database
+        # keeps its states, statuses and flags.
+        samples = sample_job_ids(session)
+        sample_companies = select(Job.company_id).where(Job.id.in_(samples))
+        for company in session.scalars(select(Company).where(Company.id.in_(sample_companies))):
             if company.name in STAFFING_COMPANIES:
                 company.is_staffing = True
             if company.discovered_via is None:
                 company.discovered_via = DEMO_SOURCE_TAG
-        jobs = list(session.scalars(select(Job).order_by(Job.id)))
+        jobs = list(session.scalars(select(Job).where(Job.id.in_(samples)).order_by(Job.id)))
         for job in jobs:
             job.is_staffing = job.company_name in STAFFING_COMPANIES
             age = now - job.first_seen_at
@@ -308,7 +314,80 @@ def load_demo(ctx: AppContext, seed: int = 20261209) -> DemoSummary:
         session.add(Setting(key=DEMO_FLAG, value=now.isoformat()))
         session.flush()
         rescore_jobs(session, now, load_weights(ctx.paths), tz=ctx.timezone())  # sample jobs get real scores
-        add_demo_applications(session, now, TrackerConfig.from_context(ctx), seed)  # FR-102: tracker too
+        add_demo_applications(session, now, TrackerConfig.from_context(ctx), seed, set(samples))  # FR-102
         add_demo_saved_search(session, now)
     with ctx.session_factory() as session:
         return _summary(session, already_loaded=False)
+
+
+def is_sample_url(url: str | None) -> bool:
+    """True for a sample job's made-up listing link, which leads nowhere real."""
+    return bool(url) and str(url).startswith(DEMO_URL_PREFIX)
+
+
+def demo_loaded(session: Session) -> bool:
+    """Has the sample data been loaded (and not removed)?"""
+    return session.get(Setting, DEMO_FLAG) is not None
+
+
+def sample_job_ids(session: Session) -> list[int]:
+    """The sample jobs: the ones whose postings came from the demo generator."""
+    query = select(Posting.job_id).where(
+        Posting.source_job_id.like("demo-%"), Posting.url.like(DEMO_URL_PREFIX + "%")
+    )
+    return sorted(set(session.scalars(query)))
+
+
+@dataclass(frozen=True)
+class RemovedDemo:
+    """What "Remove sample data" took away."""
+
+    jobs: int
+    applications: int
+    saved_searches: int
+    companies: int
+
+
+def remove_demo(ctx: AppContext) -> RemovedDemo:
+    """Remove the sample jobs and what hangs off them: their tracker entries, the sample saved
+    search and the made-up companies left without jobs. Real jobs, companies you watch and your
+    own saved searches are untouched. The sample data can be loaded again afterwards."""
+    with ctx.session_factory() as session, session.begin():
+        flag = session.get(Setting, DEMO_FLAG)
+        ids = sample_job_ids(session)
+        applications = list(session.scalars(select(Application.id).where(Application.job_id.in_(ids))))
+        if applications:  # their events go with them (ON DELETE CASCADE)
+            session.execute(delete(Application).where(Application.id.in_(applications)))
+        if ids:  # postings, events, saved/dismissed state and the search index go with them
+            session.execute(delete(Job).where(Job.id.in_(ids)))
+        searches: list[int] = []
+        if flag is not None:
+            created = _parse_flag(flag.value) - timedelta(days=2)  # see add_demo_saved_search
+            searches = [
+                saved.id
+                for saved in session.scalars(select(SavedSearch).where(SavedSearch.name == DEMO_SAVED_SEARCH))
+                if abs(saved.created_at - created) < timedelta(seconds=1)
+            ]
+            if searches:
+                session.execute(delete(SavedSearch).where(SavedSearch.id.in_(searches)))
+            session.delete(flag)
+        has_jobs = select(Job.id).where(Job.company_id == Company.id).exists()
+        has_postings = select(Posting.id).where(Posting.company_id == Company.id).exists()
+        orphans = list(
+            session.scalars(
+                select(Company.id).where(
+                    Company.discovered_via == DEMO_SOURCE_TAG,
+                    Company.watched.is_(False),
+                    ~has_jobs,
+                    ~has_postings,
+                )
+            )
+        )
+        if orphans:
+            session.execute(delete(Company).where(Company.id.in_(orphans)))
+    return RemovedDemo(len(ids), len(applications), len(searches), len(orphans))
+
+
+def _parse_flag(value: str) -> datetime:
+    parsed = datetime.fromisoformat(value)
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)

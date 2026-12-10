@@ -17,7 +17,8 @@
     {% if app.next_action_due %}<li class="chip">{{ app.next_action or 'Next step' }}: due {{ app.next_action_due|day }}</li>{% endif %}
   </ul>
   <p class="row-actions">
-    {% if snap.url %}<a class="button-link" href="{{ snap.url }}" target="_blank" rel="noopener noreferrer">Open listing<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+    {% if snap.url and is_sample_url(snap.url) %}<span class="muted sample-note">Sample job: no real listing</span>
+    {% elif snap.url %}<a class="button-link" href="{{ snap.url }}" target="_blank" rel="noopener noreferrer">Open listing<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
     {% if job %}<a class="button-link" href="/jobs/{{ job.id }}">See this job in {{ app_name }}</a>{% endif %}
   </p>
   {% if posting_closed %}<p class="notice">The posting has closed since you tracked it. Your copy of it is kept below, and the status stays as you set it.</p>{% endif %}

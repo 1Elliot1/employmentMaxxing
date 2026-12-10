@@ -6,6 +6,14 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 
 v1.0.0 will be tagged once CI passes on Linux and macOS and the owner signs off (ACCEPTANCE §6).
 
+### Added (after M8)
+- Oracle Recruiting Cloud as a company job source: paste a company's Oracle careers link (`…oraclecloud.com/hcmUI/CandidateExperience/…`) to watch it. Posting dates are exact. Recruiter contact details in Oracle's data are never stored.
+- "Remove sample data" in Settings (and `employmentmaxxing demo --remove`). Sample jobs now show a "Sample" badge and no listing links.
+- Clearer messages for job boards that aren't supported yet, now also naming Oracle Taleo, SAP SuccessFactors and Eightfold.
+
+### Fixed (after M8)
+- Loading sample data into a database that already had jobs crashed, and changed the existing jobs' states and statuses. It now touches only the sample jobs.
+
 ### Changed (look and feel, chosen by the owner)
 - New default look: deep black background, neon red text, terminal-style IBM Plex Mono font (bundled, works offline), high-contrast green/cyan/amber/grey for scores and statuses. Settings > Appearance offers "Light, for bright rooms".
 - Narrow screens: form fields and grids shrink instead of widening the page; the Status, job-detail and import-problem tables scroll in their own box.

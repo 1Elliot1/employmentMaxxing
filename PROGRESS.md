@@ -15,6 +15,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ Windows (local gate); Linux/macOS CI and v1 sign-off pending | 2026-12-10 |
 
 ## Gate reports
+### After M8: Oracle Recruiting Cloud and sample-data removal (2026-12-10)
+- run_gate.py --milestone 8: **PASS** (exit 0). 962 unit/integration tests, coverage 96.8%, E2E pass, perf within budget, 94 AT IDs.
+- Changes: `oracle` connector (D-076), "Remove sample data" and sample marking, sample loader no longer touches real jobs (D-077).
+- The run before this one failed on a registry test that listed sources in order (updated for `oracle`) and on AT-PERF-01 (API p95 328 ms). AT-PERF-01 then failed once and passed once run alone, and passed in this gate. Today's local API p95 readings ranged 158-330 ms against the 300 ms budget, with no change to the search code, so the margin on this laptop is thin.
+
 ### After M8: terminal theme and HTMX submit guard (2026-12-10)
 - run_gate.py --milestone 8: **PASS** (exit 0). Q1-Q11 and AT all pass: 935 unit/integration tests, coverage 96.8%, E2E 33 passed (re-run: 33 passed), perf within budget, 94 AT IDs.
 - Changes: owner-chosen terminal look (D-073), narrow-screen fixes, hold back form submits until HTMX is ready (D-074).

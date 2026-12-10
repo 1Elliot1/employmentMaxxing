@@ -35,7 +35,7 @@
     {% set c = row.company %}
     <tr id="company-{{ c.id }}">
       <th scope="row">{{ c.name }}{% if c.discovered_via %}<br><span class="muted">Found via {{ source_info(c.discovered_via).name }}</span>{% endif %}</th>
-      <td>{% if c.ats_type %}{{ source_info(c.ats_type).name }}{% endif %}{% if row.board_url %} · <a href="{{ row.board_url }}" target="_blank" rel="noopener noreferrer">open board<span class="visually-hidden"> for {{ c.name }} (new tab)</span></a>{% endif %}</td>
+      <td>{% if c.ats_type %}{{ source_info(c.ats_type).name }}{% endif %}{% if row.board_url and is_sample_url(row.board_url) %} · sample company{% elif row.board_url %} · <a href="{{ row.board_url }}" target="_blank" rel="noopener noreferrer">open board<span class="visually-hidden"> for {{ c.name }} (new tab)</span></a>{% endif %}</td>
       <td>{% if c.last_checked_at %}{{ c.last_check_status|replace('_', ' ') }}, {{ time_tag(c.last_checked_at) }}{% else %}Not checked yet{% endif %}</td>
       <td>{{ row.open_jobs }}{% if c.ats_meta.get("confirmed_job_count") is not none and row.open_jobs == 0 %} <span class="muted">({{ c.ats_meta["confirmed_job_count"] }} on the board)</span>{% endif %}</td>
       <td>{{ row.matching_jobs }}</td>

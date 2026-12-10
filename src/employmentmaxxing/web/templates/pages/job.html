@@ -6,6 +6,7 @@
   <header>
     <h1 id="job-title">{{ job.title }}</h1>
     <p class="lede">{{ job.company_name }}{% if job.location_text %} · {{ job.location_text }}{% endif %}</p>
+    {% if detail.postings and is_sample_url(detail.postings[0].url) %}<p class="notice" role="note">This is a made-up sample job: it has no real listing. You can remove all sample jobs in <a href="/settings#sample-data">Settings</a>.</p>{% endif %}
     <ul class="chips" aria-label="About this job">
       <li><time class="posted posted--{{ posted.confidence }}" datetime="{{ posted.iso }}" title="{{ posted.absolute }}"><span aria-hidden="true">{{ posted.mark }}</span> Posted {{ posted.relative }}</time></li>
       {% if salary %}<li class="chip chip--pay">{{ salary }}{% if job.salary_origin == 'predicted' %} (est.){% endif %}</li>{% endif %}
@@ -23,7 +24,8 @@
   </header>
 
   <div class="detail-actions">
-    {% if detail.apply_url %}<a class="button-link button-link--primary" href="{{ detail.apply_url }}" target="_blank" rel="noopener noreferrer">Apply on company site<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+    {% if detail.apply_url and is_sample_url(detail.apply_url) %}<span class="muted sample-note">Sample job: nowhere to apply</span>
+    {% elif detail.apply_url %}<a class="button-link button-link--primary" href="{{ detail.apply_url }}" target="_blank" rel="noopener noreferrer">Apply on company site<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
     {% with job_id=job.id, state=detail.state, reason=detail.dismissed_reason, open_url=None, where="page" %}{% include "partials/job_actions.html" %}{% endwith %}
   </div>
   <p class="muted">EmploymentMaxxing never applies or fills in forms for you.</p>
@@ -53,7 +55,8 @@
         {% if detail.company %}
         <dl class="facts">
           {% if detail.company.ats_type %}<dt>Hiring system</dt><dd>{{ source_info(detail.company.ats_type).name }}</dd>{% endif %}
-          {% if board_url %}<dt>Job board</dt><dd><a href="{{ board_url }}" target="_blank" rel="noopener noreferrer">View all jobs</a></dd>{% endif %}
+          {% if board_url and is_sample_url(board_url) %}<dt>Job board</dt><dd>None (made-up sample company)</dd>
+          {% elif board_url %}<dt>Job board</dt><dd><a href="{{ board_url }}" target="_blank" rel="noopener noreferrer">View all jobs</a></dd>{% endif %}
           <dt>Watched</dt><dd>{{ "Yes" if detail.company.watched else "No" }}</dd>
           <dt>Open jobs here</dt><dd>{{ detail.company_open_jobs }}</dd>
         </dl>
@@ -70,7 +73,7 @@
       <tbody>
         {% for posting in detail.postings %}
         <tr>
-          <th scope="row"><a href="{{ posting.url }}" target="_blank" rel="noopener noreferrer">{{ source_info(posting.source).name }}</a>{% if posting.closed_at %} (closed){% endif %}</th>
+          <th scope="row">{% if is_sample_url(posting.url) %}{{ source_info(posting.source).name }} (sample){% else %}<a href="{{ posting.url }}" target="_blank" rel="noopener noreferrer">{{ source_info(posting.source).name }}</a>{% endif %}{% if posting.closed_at %} (closed){% endif %}</th>
           <td>{% if posting.posted_claim_at %}{{ time_tag(posting.posted_claim_at) }}{% else %}No date given{% endif %}</td>
           <td>{{ time_tag(posting.first_seen_at) }}</td>
           <td>{{ time_tag(posting.last_seen_at) }}</td>

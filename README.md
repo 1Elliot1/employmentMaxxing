@@ -1,6 +1,6 @@
 # EmploymentMaxxing
 
-A free, private job-search app that runs on your own computer. It pulls openings from company career sites (Greenhouse, Lever, Ashby, Workday and others), free job APIs and job-board feeds (and, if you switch it on, LinkedIn and Indeed). It sorts them by **when they were really posted** and **how likely they are to be real and still open**, and it tracks your applications. Nothing you do leaves your computer, and it never applies for jobs on your behalf.
+A free, private job-search app that runs on your own computer. It pulls openings from company career sites (Greenhouse, Lever, Ashby, Workday, Oracle and others), free job APIs and job-board feeds (and, if you switch it on, LinkedIn and Indeed). It sorts them by **when they were really posted** and **how likely they are to be real and still open**, and it tracks your applications. Nothing you do leaves your computer, and it never applies for jobs on your behalf.
 
 ## Quick start
 
@@ -77,7 +77,7 @@ To install it: close EmploymentMaxxing, run `uv sync --extra scrapers` in this f
 ## Known limitations
 
 - **LinkedIn, Indeed and the other scraper sites** are opt-in, slow on purpose (at most 200 results per site per day), can be blocked by those sites for a while, and give only approximate posting dates.
-- **Workday** boards use an undocumented endpoint that Workday may change at any time; when it does, those boards fail with a clear error on the Sources page until the connector is updated.
+- **Workday** and **Oracle Recruiting Cloud** boards use undocumented endpoints that the vendors may change at any time; when they do, those boards fail with a clear error on the Sources page until the connector is updated.
 - **Posting dates from job boards and feeds** are approximate; only employer systems (and USAJOBS) give exact dates. EmploymentMaxxing shows which is which.
 - **The daily email** is sent only while the app is running (or from a scheduled task with `employmentmaxxing digest --send`).
 - **One person per copy.** It runs on your computer for you; there are no accounts and no sync between computers (export and import your setup instead).

@@ -70,6 +70,16 @@ General rules for every connector:
 - **Politeness:** treat it as undocumented: 1 request/second per host, concurrency 1 per tenant.
 - **URL parsing:** `https://{tenant}.{wd_host}.myworkdayjobs.com/[{locale}/]{site}[/job/...]` (`wd_host` like `wd1`, `wd5`, `wd12`); also `https://{wd_host}.myworkdaysite.com/recruiting/{tenant}/{site}`. Store `{tenant, wd_host, site}` in `ats_meta`.
 
+### Oracle Recruiting Cloud: Candidate Experience REST (undocumented, added after M8)
+- **Board page:** `https://{pod}.fa[.{dc}].oraclecloud.com/hcmUI/CandidateExperience/{lang}/sites/{site}/jobs` (e.g. `site` = `CX_1001`). The page is a script app; its jobs come from the REST resources below, which need no sign-in.
+- **List:** `GET https://{host}/hcmRestApi/resources/latest/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList.secondaryLocations&finder=findReqs;siteNumber={site},limit=25,offset={n},sortBy=POSTING_DATES_DESC[,keyword="{term}"]`. Response: `items[0].{TotalJobsCount, requisitionList[]}`; each requisition has `Id`, `Title`, `PostedDate` (date), `PrimaryLocation`, `secondaryLocations[].Name`, `WorkplaceType`, `ShortDescriptionStr` (plain text), `JobSchedule`. Confirmed 2026-12-10 (fixtures `tests/fixtures/oracle/`).
+- **Detail:** `GET .../recruitingCEJobRequisitionDetails?expand=all&onlyData=true&finder=ById;Id="{id}",siteNumber={site}` → `items[0].{ExternalPostedStartDate (ISO timestamp), ExternalPostedEndDate, ExternalDescriptionStr / ExternalResponsibilitiesStr / ExternalQualificationsStr (HTML), JobSchedule, WorkplaceType(Code), workLocation[], ...}`. It also carries `ExternalContactName`, `ExternalContactEmail` and `HiringManager`: the connector drops these and never stores them.
+- **Dates:** `ExternalPostedStartDate` / `PostedDate` is the posting start on the employer's own system → `exact` (D-076).
+- **Big tenants:** like Workday, search with the profiles' terms (`keyword`), newest first, at most `max_pages` pages per term, and stop once a page is entirely older than the fetch window. Details only for profile-matching titles.
+- **Quirk:** an unknown `siteNumber` is not an error; the tenant answers with its default site's jobs. So the site comes from the URL the user pastes.
+- **Politeness:** 1 request/second per host, concurrency 1 per tenant.
+- **URL parsing:** board, `.../sites/{site}/job/{id}` and `.../sites/{site}/requisitions/preview/{id}`. Store `{host, site, lang}` in `ats_meta`; slug `{pod}/{site}`; job ref `oracle:{pod}:{id}`.
+
 ### Generic careers pages: schema.org `JobPosting` JSON-LD (SHOULD)
 - **Fetch:** the careers page and each job URL linked from it (same registrable domain only, ≤ 50 job pages per company per run, 1 request/second). Parse `<script type="application/ld+json">` blocks, including `@graph` arrays, and keep `@type` == `JobPosting`.
 - **Fields:** `title`, `datePosted` (→ `exact`), `validThrough` (→ `valid_through`; in the past → closed), `hiringOrganization.name`, `jobLocation[].address.{addressLocality, addressRegion, addressCountry}`, `jobLocationType` (`TELECOMMUTE` → remote), `employmentType`, `baseSalary.value.{minValue,maxValue,unitText}`, `description` (HTML), `url`/`identifier`.
@@ -81,7 +91,7 @@ General rules for every connector:
 3. JSON-LD `JobPosting` present → `jsonld`.
 4. Not detected → return `unknown`, with a suggestion to paste the "View all jobs" link.
 5. Confirm with one live API call and report the job count.
-- **Not yet supported** (show as "detected but unsupported" so the user knows): iCIMS (`*.icims.com`), Jobvite (`jobs.jobvite.com`), BambooHR (`*.bamboohr.com/careers`), Recruitee (`*.recruitee.com`), Teamtailor (`*.teamtailor.com`), Rippling (`ats.rippling.com`), Paylocity, UKG.
+- **Not yet supported** (show as "detected but unsupported" so the user knows): iCIMS (`*.icims.com`), Jobvite (`jobs.jobvite.com`), BambooHR (`*.bamboohr.com/careers`), Recruitee (`*.recruitee.com`), Teamtailor (`*.teamtailor.com`), Rippling (`ats.rippling.com`), Paylocity, UKG, Oracle Taleo (`*.taleo.net`), SAP SuccessFactors (`*.successfactors.com`/`.eu`, `*.sapsf.com`/`.eu`), Eightfold (`*.eightfold.ai`).
 
 ---
 

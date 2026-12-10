@@ -10,6 +10,16 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-077: Sample data can be removed, and is clearly marked (2026-12-10, after M8)
+Context: Sample jobs link to example.com, carried no marker, and could only be removed with "Delete all data"; after real refreshes they mixed with real jobs. Loading samples into a database that already had jobs also crashed and gave real jobs random states and statuses.
+Decision: Sample jobs are recognised by their `demo-` ids and `https://example.com/demo/` links. They show a "Sample" badge and no listing, apply or board links. Settings > Sample data, `POST /settings/remove-sample` and `employmentmaxxing demo --remove` delete them with their applications, the sample saved search and made-up companies left without jobs (never watched companies or real data). The loader now touches only the jobs it created.
+Consequence: Tests in `tests/integration/test_sample_data.py` and an E2E check of a sample job in triage; the "o" triage test runs on demo jobs relinked to example.org.
+
+## D-076: Oracle Recruiting Cloud connector, with exact dates (2026-12-10, after M8)
+Context: The owner tried a large employer's Oracle Candidate Experience site; detection said "no job board found". Oracle wasn't supported or listed. The site's own public REST resources return the jobs with a posting start date and timestamp.
+Decision: New `oracle` ATS connector (tier 1) modelled on Workday: keyword series from the profiles, newest first, capped pages, stop at the fetch window, details only for matching titles, 1 request/s. `ExternalPostedStartDate`/`PostedDate` is the start of the posting on the employer's own system, so `exact`, like USAJOBS `PublicationStartDate`; a re-posting shows up through the usual repost detection. Recruiter contact fields are dropped before storing. Also listed Taleo, SuccessFactors and Eightfold as recognised-but-unsupported, with readable names in the message.
+Consequence: Live check 2026-12-10: detection found the board (6,306 jobs); a refresh with the starter profiles fetched 821 postings (686 jobs, all exact dates) in about 2 minutes with no contact data stored. Fixtures are anonymised to Acme.
+
 ## D-075: CI runs Q1-Q10; performance is measured on the reference machine (2026-12-10, after M8)
 Context: ACCEPTANCE section 1 says CI runs Q1-Q10 on three OSes, but `run_gate.py` also ran Q11 there. On the shared Linux runner AT-PERF-01 measured an API p95 of 1,225 ms (relevance-sorted searches; 16-75 ms for the rest) while Windows and macOS runners and the local machine met the 300 ms budget. The owner chose not to spend effort on Linux, as no current user runs it.
 Decision: `run_gate.py --ci` reports Q11 as skipped (not required) and CI passes `--ci`. The local gate without `--ci` still requires Q11, and PROGRESS gate reports come from it.

@@ -45,5 +45,6 @@
     <button type="submit" class="secondary">Dismiss</button>
   </form>
   {% endif %}
-  {% if open_url %}<a class="button-link" href="{{ open_url }}" target="_blank" rel="noopener noreferrer">Open listing<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+  {% if open_url and is_sample_url(open_url) %}<span class="muted sample-note">Sample job: no real listing</span>
+  {% elif open_url %}<a class="button-link" href="{{ open_url }}" target="_blank" rel="noopener noreferrer">Open listing<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
 </div>

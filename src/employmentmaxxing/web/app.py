@@ -20,6 +20,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from employmentmaxxing import APP_NAME, __version__
 from employmentmaxxing.config import DEFAULT_HOST, DEFAULT_PORT, is_loopback_host
+from employmentmaxxing.demo import is_sample_url
 from employmentmaxxing.ingest.http import HttpClient
 from employmentmaxxing.ingest.refresh_manager import RefreshManager
 from employmentmaxxing.ingest.ssrf import Resolver, default_resolver
@@ -112,6 +113,7 @@ def _build_templates(ctx: AppContext, server: ServerInfo) -> Jinja2Templates:
     templates = Jinja2Templates(directory=TEMPLATES_DIR, context_processors=[page_context])
     templates.env.globals["time_tag"] = time_tag
     templates.env.globals["score_bucket"] = bucket
+    templates.env.globals["is_sample_url"] = is_sample_url
 
     def day(value: date | datetime | None) -> str:
         """'Dec 17, 2026' (datetimes in the user's zone); '' for None."""
