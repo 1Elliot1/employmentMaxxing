@@ -135,7 +135,9 @@
     var next =
       document.querySelector("#tracker-body [data-focus-after-swap]") ||
       document.querySelector(".notice--problem[data-focus-on-swap]") ||
-      document.querySelector("#application-detail [data-focus-on-swap], #import-step [data-focus-on-swap]");
+      document.querySelector(
+        "#application-detail [data-focus-on-swap], #import-step [data-focus-on-swap], #triage-card [data-focus-on-swap]"
+      );
     if (next) {
       next.focus();
     }
@@ -169,6 +171,29 @@
     }
     if (drawerOpener && document.body.contains(drawerOpener)) {
       drawerOpener.focus();
+    }
+  });
+
+  // ---- Triage shortcuts (FR-605) ---------------------------------------------------------
+  // j/k/s/d/o/a/? press the control carrying the matching data-triage-key, so every shortcut
+  // does exactly what clicking that control does. Ignored while typing or choosing from a list.
+  document.addEventListener("keydown", function (event) {
+    if (!document.querySelector("[data-triage]") || event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    var target = event.target;
+    var tag = target && target.tagName ? target.tagName.toLowerCase() : "";
+    if (tag === "input" || tag === "textarea" || tag === "select" || (target && target.isContentEditable)) {
+      return;
+    }
+    var key = event.key === "?" ? "?" : String(event.key || "").toLowerCase();
+    var controls = document.querySelectorAll("#triage-card [data-triage-key]");
+    for (var i = 0; i < controls.length; i += 1) {
+      if (controls[i].getAttribute("data-triage-key") === key) {
+        event.preventDefault();
+        controls[i].click();
+        return;
+      }
     }
   });
 

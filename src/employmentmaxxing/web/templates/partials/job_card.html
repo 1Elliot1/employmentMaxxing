@@ -1,7 +1,7 @@
 <article class="card{% if card.state == 'dismissed' %} card--dismissed{% endif %}" id="job-{{ card.id }}" data-age-days="{{ card.age_days }}" aria-labelledby="job-{{ card.id }}-title">
   <header class="card-header">
     <h2 class="card-title" id="job-{{ card.id }}-title"><a href="/jobs/{{ card.id }}">{{ card.title }}</a></h2>
-    <p class="card-company">{{ card.company }}{% if card.state == 'saved' %} <span class="badge badge--info">Saved</span>{% endif %}{% if card.state == 'new' %} <span class="badge badge--new">New</span>{% endif %}</p>
+    <p class="card-company">{{ card.company }}{% if card.state == 'saved' %} <span class="badge badge--info">Saved</span>{% endif %}{% if card.extra.get('new', card.state == 'new') %} <span class="badge badge--new">New</span>{% endif %}</p>
   </header>
   <ul class="chips" aria-label="About this job">
     <li><time class="posted posted--{{ card.posted.confidence }}" datetime="{{ card.posted.iso }}" title="{{ card.posted.tooltip }}"><span aria-hidden="true">{{ card.posted.mark }}</span> Posted {{ card.posted.relative }}<span class="visually-hidden"> ({{ card.posted.tooltip }})</span></time></li>

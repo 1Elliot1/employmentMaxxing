@@ -1,5 +1,6 @@
 {# Table view (FR-907): sortable columns; the Status column has the same "Move to" menu. #}
 {% set sortable = [("title", "Job"), ("company", "Company"), ("status", "Status"), ("applied", "Applied"), ("due", "Next action")] %}
+<div class="table-scroll" role="region" aria-label="Applications table" tabindex="0">
 <table class="tracker-table">
   <caption class="visually-hidden">Applications, sorted by {{ sorts[filters.sort]|lower }} ({{ 'ascending' if filters.order == 'asc' else 'descending' }})</caption>
   <thead>
@@ -29,3 +30,4 @@
     {% endfor %}
   </tbody>
 </table>
+</div>

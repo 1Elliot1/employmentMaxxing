@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Settings · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<p class="lede">Your preferences, your data, and the other set-up pages.</p>
+<nav class="settings-links" aria-label="More settings">
+  <ul>
+    <li><a href="/setup">Setup wizard</a>: role profiles, locations, sources and keys, all at once</li>
+    <li><a href="/profiles">Role profiles</a>: what each search looks for</li>
+    <li><a href="/status">Status</a>: version, data folder and a health check</li>
+  </ul>
+</nav>
+{% if request.query_params.get("restored") %}<p class="notice notice--ok" role="status">Backup restored. Your previous state was backed up first.</p>{% endif %}
+{% include "partials/settings_body.html" %}
+{% endblock %}

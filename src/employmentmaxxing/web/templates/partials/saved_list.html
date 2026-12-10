@@ -1,0 +1,53 @@
+{# The saved searches table (FR-801): name, profile and filters, new since last visit, last refresh,
+   "Email me", and open / triage / rename / delete. #}
+<div id="saved-list">
+  {% if error is defined and error %}<p class="notice notice--problem" role="alert">{{ error }}</p>{% endif %}
+  {% if rows %}
+  <p class="muted">Sources last refreshed: {{ time_tag(last_refresh) }}.</p>
+  <div class="table-scroll" role="region" aria-label="Saved searches" tabindex="0">
+<table class="saved-table">
+    <thead>
+      <tr><th scope="col">Search</th><th scope="col">New since you last looked</th><th scope="col">Email me</th><th scope="col">Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      {% set s = row.saved %}
+      <tr id="saved-{{ s.id }}">
+        <th scope="row">
+          <a href="/saved/{{ s.id }}/open">{{ s.name }}</a>
+          <br><span class="muted">{{ row.summary }}</span>
+        </th>
+        <td>{% if row.new_count %}<span class="badge badge--new">{{ row.new_count }} new</span>{% else %}None{% endif %}<br><span class="muted">Last opened {{ time_tag(s.last_viewed_at) }}</span></td>
+        <td>
+          <form method="post" action="/saved/{{ s.id }}" hx-post="/saved/{{ s.id }}" hx-target="#saved-list" hx-swap="outerHTML">
+            <input type="hidden" name="notify" value="{{ '' if s.notify else 'on' }}">
+            <button type="submit" class="secondary small" aria-pressed="{{ 'true' if s.notify else 'false' }}">{{ "On" if s.notify else "Off" }}<span class="visually-hidden">: email me new jobs from {{ s.name }}</span></button>
+          </form>
+        </td>
+        <td class="row-actions">
+          <a class="button-link small" href="/saved/{{ s.id }}/open">Open<span class="visually-hidden"> {{ s.name }}</span></a>
+          <form method="post" action="/triage/{{ s.id }}/start" hx-post="/triage/{{ s.id }}/start"><button type="submit" class="secondary small">Triage<span class="visually-hidden"> {{ s.name }}</span></button></form>
+          <details class="rename">
+            <summary>Rename<span class="visually-hidden"> {{ s.name }}</span></summary>
+            <form method="post" action="/saved/{{ s.id }}" hx-post="/saved/{{ s.id }}" hx-target="#saved-list" hx-swap="outerHTML">
+              <label for="rename-{{ s.id }}">New name</label>
+              <input id="rename-{{ s.id }}" name="name" type="text" maxlength="200" required value="{{ s.name }}">
+              <button type="submit" class="small">Save name</button>
+            </form>
+          </details>
+          <form method="post" action="/saved/{{ s.id }}/delete" hx-post="/saved/{{ s.id }}/delete" hx-target="#saved-list" hx-swap="outerHTML" hx-confirm="Delete the saved search “{{ s.name }}”? The jobs stay; only the search goes.">
+            <button type="submit" class="secondary small">Delete<span class="visually-hidden"> {{ s.name }}</span></button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+  {% else %}
+  <div class="empty-state">
+    <h2>No saved searches yet</h2>
+    <p>Set up a search on the <a href="/search">Search page</a>, then press <strong>Save this search</strong>. Saved searches count new jobs for you and can email them to you.</p>
+  </div>
+  {% endif %}
+</div>

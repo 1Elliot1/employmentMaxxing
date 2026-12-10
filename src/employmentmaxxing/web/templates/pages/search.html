@@ -5,6 +5,9 @@
 {% if request.query_params.get("welcome") %}
 <p class="notice" role="status">You're set up. Press "Refresh now" at the top to fetch jobs from your sources (it takes a minute or two), or load sample data to look around first.</p>
 {% endif %}
+{% if saved_view %}
+<p class="notice notice--saved" role="status">Saved search <strong>{{ saved_view.name }}</strong>{% if saved_view.new_count is not none %}: {{ saved_view.new_count }} new since your last visit, marked “New”{% endif %}. <a href="/triage">Triage them one at a time</a> · <a href="/saved">All saved searches</a></p>
+{% endif %}
 {% if tracker_due %}
 <p class="notice notice--due" role="status"><strong>{{ tracker_due }} follow-up{{ '' if tracker_due == 1 else 's' }} due</strong> today or overdue. <a href="/tracker">Open the tracker</a></p>
 {% endif %}

@@ -1,0 +1,159 @@
+{# The Settings page body (FR-1103). Swapped in place after each action so its message shows. #}
+<div id="settings-body" class="settings-body">
+  {% if notice %}<p class="notice notice--ok" role="status" tabindex="-1" data-focus-on-swap>{{ notice }}</p>{% endif %}
+  {% if problem %}<div class="notice notice--problem" role="alert" tabindex="-1" data-focus-on-swap><p>{{ problem }}</p></div>{% endif %}
+
+  <section aria-labelledby="prefs-heading">
+    <h2 id="prefs-heading">Preferences</h2>
+    <form class="settings-form" method="post" action="/settings/preferences" hx-post="/settings/preferences" hx-target="#settings-body" hx-swap="outerHTML">
+      <div class="form-grid">
+        <div>
+          <label for="set-timezone">Time zone</label>
+          <select id="set-timezone" name="timezone">
+            <option value="local"{% if s.timezone in ('', 'local') %} selected{% endif %}>This computer's time zone</option>
+            {% for zone in zones %}<option value="{{ zone }}"{% if s.timezone == zone %} selected{% endif %}>{{ zone.replace('_', ' ') }}</option>{% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="set-theme">Appearance</label>
+          <select id="set-theme" name="theme">
+            {% for value, label in [("system", "Follow this computer"), ("light", "Light"), ("dark", "Dark")] %}<option value="{{ value }}"{% if s.theme == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="set-refresh">Refresh sources every (hours)</label>
+          <input id="set-refresh" name="refresh_interval_hours" type="number" min="1" max="168" value="{{ s.refresh_interval_hours }}">
+        </div>
+        <div>
+          <label for="set-followup">Follow up after applying (days)</label>
+          <input id="set-followup" name="followup_days" type="number" min="1" max="365" value="{{ s.followup_days }}">
+        </div>
+        <div>
+          <label for="set-ghost">Suggest "ghosted" after (days without news)</label>
+          <input id="set-ghost" name="ghost_after_days" type="number" min="1" max="365" value="{{ s.ghost_after_days }}">
+        </div>
+        <div>
+          <label for="set-stale">Treat unseen listings as stale after (days)</label>
+          <input id="set-stale" name="stale_after_days" type="number" min="1" max="365" value="{{ s.stale_after_days }}">
+        </div>
+        <div>
+          <label for="set-scraper">Scraper plugin: hours between runs of a site (1 or more)</label>
+          <input id="set-scraper" name="scraper_min_interval_hours" type="number" min="1" max="168" value="{{ s.scraper_min_interval_hours }}">
+        </div>
+      </div>
+
+      <fieldset>
+        <legend>Daily email</legend>
+        <p class="help">Once a day, new jobs from saved searches with "Email me" on, plus follow-ups due. It uses your own email account; see "Daily email" in the README for app passwords.</p>
+        <label class="inline"><input type="checkbox" name="digest_enabled" value="on"{% if s.digest_enabled %} checked{% endif %}> Send the daily email</label>
+        <div class="form-grid">
+          <div>
+            <label for="set-dtime">Send after (24-hour time)</label>
+            <input id="set-dtime" name="digest_time" type="time" value="{{ s.digest_time }}">
+          </div>
+          <div>
+            <label for="set-dscore">Only jobs scoring at least</label>
+            <input id="set-dscore" name="digest_min_score" type="number" min="0" max="100" value="{{ s.digest_min_score }}">
+          </div>
+          <div>
+            <label for="set-dto">Send to</label>
+            <input id="set-dto" name="digest_to" type="email" value="{{ s.digest_to or '' }}" autocomplete="email">
+          </div>
+          <div>
+            <label for="set-host">Mail server</label>
+            <input id="set-host" name="smtp_host" type="text" value="{{ s.smtp_host or '' }}" placeholder="smtp.gmail.com">
+          </div>
+          <div>
+            <label for="set-port">Port</label>
+            <input id="set-port" name="smtp_port" type="number" min="1" max="65535" value="{{ s.smtp_port }}">
+          </div>
+          <div>
+            <label for="set-sec">Security</label>
+            <select id="set-sec" name="smtp_security">
+              <option value="starttls"{% if s.smtp_security == 'starttls' %} selected{% endif %}>STARTTLS (port 587)</option>
+              <option value="ssl"{% if s.smtp_security == 'ssl' %} selected{% endif %}>SSL (port 465)</option>
+            </select>
+          </div>
+          <div>
+            <label for="set-user">Username</label>
+            <input id="set-user" name="smtp_username" type="text" value="{{ s.smtp_username or '' }}" autocomplete="username">
+          </div>
+          <div>
+            <label for="set-from">From address</label>
+            <input id="set-from" name="smtp_from" type="email" value="{{ s.smtp_from or '' }}">
+          </div>
+          <div class="secret-field">
+            <label for="set-pass">App password</label>
+            <div class="query-row">
+              <input id="set-pass" name="smtp_password" type="password" value="" autocomplete="new-password" aria-describedby="set-pass-help">
+              <button type="button" class="secondary small" data-toggle-secret="set-pass" aria-pressed="false"><span>Show</span><span class="visually-hidden"> app password</span></button>
+            </div>
+            <p id="set-pass-help" class="help">{% if password_set %}Saved. Leave empty to keep it.{% else %}Not set.{% endif %} It's stored in .env, never shown again, never logged.</p>
+            {% if password_set %}<label class="inline"><input type="checkbox" name="remove_smtp_password" value="on"> Remove the saved app password</label>{% endif %}
+          </div>
+        </div>
+      </fieldset>
+      <button type="submit">Save preferences</button>
+    </form>
+  </section>
+
+  <section aria-labelledby="data-heading">
+    <h2 id="data-heading">Your data</h2>
+    <dl class="facts">
+      <dt>Data folder</dt><dd><code>{{ data_dir }}</code></dd>
+    </dl>
+    <p class="row-actions">
+      <a class="button-link" href="/settings/setup.json" download>Export my setup</a>
+      <a class="button-link" href="/tracker/export.csv" download>Export applications (CSV)</a>
+      <a class="button-link" href="/settings/jobs.csv" download>Export jobs (CSV)</a>
+    </p>
+    <p class="help">The setup export holds your role profiles, watched companies and saved searches, so someone else can start from your watchlist. It never includes keys or passwords.</p>
+    <form method="post" action="/settings/setup" hx-post="/settings/setup" hx-encoding="multipart/form-data" hx-target="#settings-body" hx-swap="outerHTML" class="settings-import">
+      <label for="setup-file">Import a setup file</label>
+      <input id="setup-file" name="file" type="file" accept=".json,application/json" required>
+      <label class="inline"><input type="checkbox" name="replace_profiles" value="on"> Also replace my role profiles with the file's</label>
+      <button type="submit" class="secondary">Import setup</button>
+    </form>
+  </section>
+
+  <section aria-labelledby="backup-heading">
+    <h2 id="backup-heading">Backups</h2>
+    <p class="help">A backup copies your jobs, tracker and settings into the data folder's backups folder. Keys and passwords aren't included. The newest 10 are kept.</p>
+    <form method="post" action="/settings/backup" hx-post="/settings/backup" hx-target="#settings-body" hx-swap="outerHTML">
+      <button type="submit">Back up now</button>
+    </form>
+    {% if backups %}
+    <div class="table-scroll" role="region" aria-label="Backups" tabindex="0">
+    <table class="backups">
+      <thead><tr><th scope="col">Backup</th><th scope="col">Made</th><th scope="col">Size</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+        {% for b in backups %}
+        <tr>
+          <th scope="row"><code>{{ b.name }}</code></th>
+          <td>{{ time_tag(b.created) }}</td>
+          <td>{{ (b.size / 1024)|round(0)|int }} KB</td>
+          <td>
+            <form method="post" action="/settings/restore/{{ b.name }}" hx-post="/settings/restore/{{ b.name }}" hx-target="#settings-body" hx-swap="outerHTML" hx-confirm="Restore this backup? Your current data is backed up first, then replaced.">
+              <button type="submit" class="secondary small">Restore<span class="visually-hidden"> {{ b.name }}</span></button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p class="muted">No backups yet.</p>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="delete-heading" class="danger-zone">
+    <h2 id="delete-heading">Delete all data</h2>
+    <p>This removes every job, application, saved search, setting, key, log and backup from the data folder. It can't be undone. Export what you want to keep first.</p>
+    <form method="post" action="/settings/delete-all" hx-post="/settings/delete-all" hx-target="#settings-body" hx-swap="outerHTML">
+      <label for="delete-confirm">Type <strong>{{ confirm_words }}</strong> to confirm</label>
+      <input id="delete-confirm" name="confirm" type="text" autocomplete="off" required>
+      <button type="submit" class="danger">Delete all data</button>
+    </form>
+  </section>
+</div>

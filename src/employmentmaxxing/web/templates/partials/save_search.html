@@ -1,0 +1,19 @@
+{# "Save this search" (FR-604). Lives in the results header so it always carries the filters shown.
+   After saving it is replaced by a confirmation with links. #}
+<div id="save-search" class="save-search">
+  {% if saved_id is defined and saved_id %}
+  <p class="notice notice--ok" role="status">Saved as “{{ saved_name }}”. <a href="/saved">See your saved searches</a> · <a href="/triage">Triage new jobs one at a time</a></p>
+  {% else %}
+  <details{% if error is defined and error %} open{% endif %}>
+    <summary>Save this search</summary>
+    <form method="post" action="/saved" hx-post="/saved" hx-target="#save-search" hx-swap="outerHTML">
+      {% if error is defined and error %}<p class="notice notice--problem" role="alert">{{ error }}</p>{% endif %}
+      <input type="hidden" name="query" value="{{ query }}">
+      <label for="save-search-name">Name</label>
+      <input id="save-search-name" name="name" type="text" maxlength="200" required value="{{ name if name is defined else '' }}" placeholder="Remote copywriting, past week">
+      <label class="inline"><input type="checkbox" name="notify" value="on"> Email me new jobs from this search (daily digest)</label>
+      <button type="submit">Save search</button>
+    </form>
+  </details>
+  {% endif %}
+</div>

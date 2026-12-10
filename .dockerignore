@@ -1,0 +1,14 @@
+.venv
+.git
+.gate
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.playwright-browsers
+.coverage
+tests
+**/__pycache__
+*.db
+*.db-wal
+*.db-shm
+.env

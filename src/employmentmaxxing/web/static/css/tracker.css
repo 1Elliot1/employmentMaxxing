@@ -57,7 +57,7 @@ button.small,
 .filter-grid,
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
   gap: 0.5rem 1.25rem;
 }
 
@@ -144,6 +144,7 @@ button.small,
 
 /* Kanban */
 .board {
+  position: relative; /* keeps screen-reader-only labels inside the scroll box */
   display: grid;
   grid-template-columns: repeat(6, minmax(12rem, 1fr));
   gap: 0.75rem;
@@ -312,7 +313,7 @@ button.small,
 
 .insight-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
   gap: 1.5rem;
 }
 
@@ -371,4 +372,113 @@ button.small,
 
 .week-chart__label {
   fill: var(--muted);
+}
+
+/* Saved searches, triage, digest and the scraper plugin card (M7) */
+kbd {
+  display: inline-block;
+  min-width: 1.2em;
+  padding: 0 0.3em;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 0.8em;
+  text-align: center;
+}
+
+.save-search {
+  margin-top: 0.5rem;
+}
+
+.save-search summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.save-search form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.notice--saved {
+  margin-bottom: 1rem;
+}
+
+.saved-table {
+  width: 100%;
+}
+
+.saved-table .row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.saved-table .rename summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.digest-box {
+  margin-top: 2rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.triage-picks {
+  padding-left: 0;
+  list-style: none;
+}
+
+.triage-picks li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.5rem 0;
+}
+
+.triage-card {
+  max-width: 52rem;
+}
+
+.triage-position {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+}
+
+.triage-actions,
+.triage-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.triage-actions form {
+  margin: 0;
+}
+
+.triage-nav a {
+  font-weight: 600;
+}
+
+.triage-help summary,
+.triage-description summary {
+  cursor: pointer;
+}
+
+.plugin-card .plugin-form {
+  margin: 0.75rem 0;
+}
+
+.plugin-card .plugin-limits {
+  margin-top: 1rem;
 }

@@ -155,6 +155,7 @@ General rules for every connector:
 
 ### JobSpy (`python-jobspy`)
 - `scrape_jobs(site_name=[...], search_term, google_search_term (Google only), location, distance, is_remote, job_type, results_wanted, hours_old, country_indeed, description_format="markdown", linkedin_fetch_description=False)` → DataFrame.
+- **Confirmed against 1.5.0 (2026-11-20, pinned in the `scrapers` extra):** `linkedin_fetch_description` is deprecated since 1.2.0 in favour of `fetch_description` (same meaning, all sites); the adapter sends `fetch_description=False`. Per-site failures come back in `DataFrame.attrs["errors"]` instead of only being logged, which is how blocks (429) are detected. The site id for ZipRecruiter is `zip_recruiter`. The adapter asks for `description_format="html"`, which goes through the normal sanitizer (D-062).
 - **Columns used:** `site`, `job_url`, `job_url_direct`, `title`, `company`, `location`, `date_posted`, `job_type`, `interval`, `min_amount`, `max_amount`, `currency`, `is_remote`, `description`, `company_url`.
 - **Known limits (from JobSpy docs):** LinkedIn usually rate-limits around page 10 from one IP. Results are capped at about 1,000 per search. Indeed allows only one of `hours_old` / (`job_type` + `is_remote`) / `easy_apply`. LinkedIn can't combine `hours_old` with `easy_apply`.
 - **Mapping:** `date_posted` → `approx`. `job_url_direct` (or the apply URL) → ATS detection and discovery (FR-303). `min_amount`/`max_amount` + `interval` → structured salary.

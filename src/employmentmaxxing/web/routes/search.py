@@ -2,28 +2,33 @@
 
 from __future__ import annotations
 
-from datetime import tzinfo
+from dataclasses import dataclass
+from datetime import datetime, tzinfo
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
-from employmentmaxxing.db.models import Job, Posting, Setting
+from employmentmaxxing.connectors.registry import REGISTRY
+from employmentmaxxing.db.models import Job, Posting, SavedSearch, Setting
 from employmentmaxxing.demo import load_demo
 from employmentmaxxing.errors import NotFound
+from employmentmaxxing.ingest.orchestrator import source_enabled
 from employmentmaxxing.jobs import DISMISS_REASONS, load_detail, mark_seen, set_state
 from employmentmaxxing.normalize.geo import metros
-from employmentmaxxing.profiles import load_profiles
+from employmentmaxxing.profiles import ProfilesResult, load_profiles
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.search.filters import (
     EMPLOYMENT_TYPES,
     POSTED_WITHIN_DAYS,
     SENIORITIES,
+    SearchFilters,
     parse_filters,
 )
-from employmentmaxxing.search.service import run_search
+from employmentmaxxing.search.service import matching_ids, run_search
 from employmentmaxxing.settings_store import setup_done
 from employmentmaxxing.sources_meta import source_info
 from employmentmaxxing.tracker.service import application_for_job, tracked_jobs
@@ -73,6 +78,54 @@ def timezone_for(ctx: AppContext) -> tzinfo:
     return ctx.timezone()
 
 
+@dataclass(frozen=True)
+class SavedView:
+    """The banner shown when Search was opened from a saved search (FR-606)."""
+
+    name: str
+    new_count: int | None
+
+
+def _new_since(raw: str | None) -> datetime | None:
+    try:
+        return datetime.fromisoformat(raw) if raw else None
+    except ValueError:
+        return None
+
+
+def _saved_view(
+    session: Session,
+    raw_id: str | None,
+    new_since: datetime | None,
+    *,
+    filters: SearchFilters,
+    now: datetime,
+    tz: tzinfo,
+    profiles: ProfilesResult,
+    blocked: tuple[str, ...],
+) -> SavedView | None:
+    """The saved-search banner, with how many matching jobs were found since the last visit."""
+    if not raw_id or not raw_id.isdigit():
+        return None
+    saved = session.get(SavedSearch, int(raw_id))
+    if saved is None:
+        return None
+    count = None
+    if new_since is not None:
+        count = len(
+            matching_ids(
+                session,
+                filters.with_page(1),
+                now=now,
+                tz=tz,
+                profiles=profiles,
+                blocklist=blocked,
+                first_seen_after=new_since,
+            )
+        )
+    return SavedView(saved.name, count)
+
+
 @router.get("/", include_in_schema=False)
 def index(ctx: ContextDep) -> RedirectResponse:
     """The home page is Search; the very first visit goes to the setup wizard (FR-101)."""
@@ -94,7 +147,22 @@ def search_page(request: Request, ctx: ContextDep, templates: TemplatesDep) -> R
             for job in result.jobs
         ]
         tracked = tracked_jobs(session, [card.id for card in cards])
+        new_since = _new_since(request.query_params.get("new_since"))
+        if new_since is not None:  # opened from a saved search: New = found since the last visit
+            for card, job in zip(cards, result.jobs, strict=True):
+                card.extra["new"] = job.first_seen_at > new_since
+        saved_view = _saved_view(
+            session,
+            request.query_params.get("saved"),
+            new_since,
+            filters=filters,
+            now=now,
+            tz=tz,
+            profiles=profiles,
+            blocked=blocklist(ctx),
+        )
         total_jobs = session.scalar(select(func.count()).select_from(Job)) or 0
+        sources_on = total_jobs > 0 or any(source_enabled(session, cls) for cls in REGISTRY.values())
         known_sources = sorted(session.scalars(select(Posting.source).distinct()))
     context = {
         "active": "search",
@@ -112,6 +180,8 @@ def search_page(request: Request, ctx: ContextDep, templates: TemplatesDep) -> R
         "dismiss_reasons": DISMISS_REASONS,
         "posted_choices": list(POSTED_WITHIN_DAYS),
         "tracked_apps": tracked,
+        "sources_on": sources_on,
+        "saved_view": saved_view,
     }
     template = "partials/results.html" if wants_partial(request) else "pages/search.html"
     response = templates.TemplateResponse(request, template, context)

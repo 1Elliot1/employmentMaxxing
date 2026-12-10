@@ -141,6 +141,18 @@ class Settings:
     max_watched_companies: int = 300
     # Call budgets per source, e.g. {"adzuna_per_day": 15, "adzuna_per_month": 200} (FR-204).
     budgets: Mapping[str, int] = field(default_factory=dict)
+    # Daily email digest (FR-802). The SMTP password lives in .env as SMTP_PASSWORD.
+    digest_enabled: bool = False
+    digest_time: str = "08:00"
+    digest_min_score: int = 55
+    digest_to: str | None = None
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_security: str = "starttls"
+    smtp_username: str | None = None
+    smtp_from: str | None = None
+    # Scraper plugin (SPEC §11): hours between runs of one site; never below 1.
+    scraper_min_interval_hours: int = 6
 
     def tzinfo(self) -> ZoneInfo | None:
         """The configured zone, or None for "use the operating system's local zone"."""
@@ -155,8 +167,14 @@ _INT_SETTINGS = {
     "ghost_after_days": (1, 365),
     "stale_after_days": (1, 365),
     "max_watched_companies": (0, 5000),
+    "digest_min_score": (0, 100),
+    "smtp_port": (1, 65535),
+    "scraper_min_interval_hours": (1, 24 * 7),
 }
 _THEMES = {"system", "light", "dark"}
+_SMTP_SECURITY = {"starttls", "ssl"}
+_TIME_OF_DAY = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+_HOST = re.compile(r"^[A-Za-z0-9.-]{1,253}$")
 
 
 def parse_settings(data: Mapping[str, Any]) -> Settings:
@@ -204,7 +222,31 @@ def parse_settings(data: Mapping[str, Any]) -> Settings:
     ):
         raise ConfigError("[budgets] entries look like adzuna_per_day = 15 (whole numbers, 0 or more)")
     values["budgets"] = dict(budgets)
+    _check_digest(values)
     return Settings(**values)
+
+
+def _check_digest(values: dict[str, Any]) -> None:
+    """Validate the digest and SMTP keys (empty strings mean "not set")."""
+    if not isinstance(values.get("digest_enabled", False), bool):
+        raise ConfigError("digest_enabled must be true or false")
+    if not _TIME_OF_DAY.match(str(values.get("digest_time", "08:00"))):
+        raise ConfigError('digest_time must be a 24-hour time like "08:00"')
+    if values.get("smtp_security", "starttls") not in _SMTP_SECURITY:
+        raise ConfigError('smtp_security must be "starttls" (usually port 587) or "ssl" (usually 465)')
+    for key in ("digest_to", "smtp_from", "smtp_username", "smtp_host"):
+        value = values.get(key)
+        if value in ("", None):
+            values[key] = None
+        elif not isinstance(value, str):
+            raise ConfigError(f"{key} must be text")
+    for key in ("digest_to", "smtp_from"):
+        if values[key] is not None and not _EMAIL_RE.match(values[key]):
+            raise ConfigError(f"{key} doesn't look like an email address: {values[key]!r}")
+    if values["smtp_host"] is not None and not _HOST.match(values["smtp_host"]):
+        raise ConfigError(
+            f"smtp_host should be a server name like smtp.gmail.com (got {values['smtp_host']!r})"
+        )
 
 
 def load_settings(paths: Paths) -> Settings:
@@ -240,6 +282,21 @@ theme = "system"
 # Companies found through links in other sources are watched automatically, up to this many.
 auto_watch_discovered = true
 max_watched_companies = 300
+
+# Daily email digest: new jobs from saved searches with "Email me" on, and follow-ups due.
+# Put the SMTP password (for Gmail or Outlook, an "app password") in .env as SMTP_PASSWORD.
+digest_enabled = false
+digest_time = "08:00"
+digest_min_score = 55
+digest_to = ""
+smtp_host = ""
+smtp_port = 587
+smtp_security = "starttls"
+smtp_username = ""
+smtp_from = ""
+
+# Scraper plugin (off unless you turn it on): hours between runs of one site, at least 1.
+scraper_min_interval_hours = 6
 """
 
 

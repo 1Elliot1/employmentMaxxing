@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from employmentmaxxing.config import Settings
 from employmentmaxxing.connectors.base import BaseConnector
+from employmentmaxxing.connectors.plugins import scraper_policy
 from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.db.models import SourceRun
 from employmentmaxxing.ingest.budget import load_budget
@@ -182,3 +183,39 @@ def overall_status(session: Session) -> tuple[str, datetime | None]:
         session.scalars(select(SourceRun.status).where(SourceRun.started_at >= latest - BATCH_WINDOW))
     )
     return aggregate_status(statuses), latest
+
+
+@dataclass(frozen=True)
+class PluginState:
+    """The scraper plugin card (FR-1102): installed?, acknowledged?, and the limits it enforces."""
+
+    installed: bool
+    acknowledged_at: datetime | None
+    interval_hours: float
+    notice: str
+    limits: tuple[str, ...]
+
+    @property
+    def on(self) -> bool:
+        """Installed and acknowledged (each site still has its own switch)."""
+        return self.installed and self.acknowledged_at is not None
+
+
+def plugin_state(session: Session, settings: Settings) -> PluginState:
+    """What the Sources page says about the scraper plugin."""
+    interval = scraper_policy.min_interval(settings).total_seconds() / 3600
+    limits = (
+        f"At most {scraper_policy.MAX_RESULTS_PER_QUERY} results per site per search.",
+        f"At most {scraper_policy.DAILY_RESULTS_CAP} results per site per day.",
+        f"Each site runs at most once every {interval:g} hours.",
+        "If a site blocks or rate-limits a request, that site pauses for 24 hours.",
+        "Full job descriptions aren't fetched one by one (that would multiply requests).",
+        "No accounts, passwords, browser cookies or proxy servers, ever.",
+    )
+    return PluginState(
+        installed=scraper_policy.installed(),
+        acknowledged_at=scraper_policy.acknowledged_at(session),
+        interval_hours=interval,
+        notice=scraper_policy.NOTICE,
+        limits=limits,
+    )

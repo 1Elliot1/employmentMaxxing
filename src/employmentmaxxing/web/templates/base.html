@@ -30,13 +30,13 @@
     <nav aria-label="Main">
       <ul>
         <li><a href="/search"{% if active == 'search' %} aria-current="page"{% endif %}>Search</a></li>
+        <li><a href="/triage"{% if active == 'triage' %} aria-current="page"{% endif %}>Triage</a></li>
+        <li><a href="/saved"{% if active == 'saved' %} aria-current="page"{% endif %}>Saved searches</a></li>
         <li><a href="/tracker"{% if active == 'tracker' %} aria-current="page"{% endif %}>Tracker{% if tracker_due %} <span class="nav-count">{{ tracker_due }}<span class="visually-hidden"> follow-up{{ '' if tracker_due == 1 else 's' }} due</span></span>{% endif %}</a></li>
         <li><a href="/companies"{% if active == 'companies' %} aria-current="page"{% endif %}>Companies</a></li>
         <li><a href="/insights"{% if active == 'insights' %} aria-current="page"{% endif %}>Insights</a></li>
         <li><a href="/sources"{% if active == 'sources' %} aria-current="page"{% endif %}>Sources</a></li>
-        <li><a href="/profiles"{% if active == 'profiles' %} aria-current="page"{% endif %}>Profiles</a></li>
-        <li><a href="/setup"{% if active == 'setup' %} aria-current="page"{% endif %}>Setup</a></li>
-        <li><a href="/status"{% if active == 'status' %} aria-current="page"{% endif %}>Status</a></li>
+        <li><a href="/settings"{% if active in ('settings', 'profiles', 'setup', 'status') %} aria-current="{{ 'page' if active == 'settings' else 'true' }}"{% endif %}>Settings</a></li>
       </ul>
     </nav>
     {% if refresh is defined %}{% include "partials/refresh_status.html" %}{% endif %}

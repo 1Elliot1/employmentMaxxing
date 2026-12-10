@@ -15,11 +15,18 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
+from employmentmaxxing.connectors.plugins import scraper_policy
 from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.ingest.orchestrator import set_source_enabled
 from employmentmaxxing.ingest.refresh_manager import RefreshManager, RefreshState
 from employmentmaxxing.runtime import AppContext
-from employmentmaxxing.sources_status import KIND_LABELS, overall_status, source_card, source_cards
+from employmentmaxxing.sources_status import (
+    KIND_LABELS,
+    overall_status,
+    plugin_state,
+    source_card,
+    source_cards,
+)
 from employmentmaxxing.web.deps import get_context, get_templates
 from employmentmaxxing.web.routes.search import wants_partial
 
@@ -59,9 +66,16 @@ def refresh_context(ctx: AppContext, state: RefreshState) -> dict[str, Any]:
 def _list_context(ctx: AppContext, state: RefreshState) -> dict[str, Any]:
     with ctx.session_factory() as session:
         cards = source_cards(session, ctx.settings, ctx.secrets, ctx.contact_email, ctx.clock.now())
-    groups = [(label, [c for c in cards if c.kind == kind]) for kind, label in KIND_LABELS.items()]
+        plugin = plugin_state(session, ctx.settings)
+    groups = [
+        (label, [c for c in cards if c.kind == kind])
+        for kind, label in KIND_LABELS.items()
+        if kind != "scraper"
+    ]
     return {
         "groups": [(label, items) for label, items in groups if items],
+        "plugin": plugin,
+        "plugin_sites": [c for c in cards if c.kind == "scraper"],
         "state": state,
         "status_labels": STATUS_LABELS,
     }
@@ -86,6 +100,49 @@ def sources_list(request: Request, ctx: ContextDep, templates: TemplatesDep) -> 
         _list_context(ctx, state),
         status_code=200 if state.running else STOP_POLLING,
     )
+
+
+@router.post("/sources/plugin/on", response_class=HTMLResponse)
+def plugin_on(
+    request: Request,
+    ctx: ContextDep,
+    templates: TemplatesDep,
+    acknowledge: Annotated[str, Form()] = "",
+    sites: Annotated[list[str] | None, Form()] = None,
+) -> Response:
+    """Turn the scraper plugin on: needs the notice acknowledged, and turns on the chosen sites."""
+    notice = None
+    if not scraper_policy.installed():
+        notice = f"The scraper plugin isn't installed. Install it with: {scraper_policy.INSTALL_HINT}"
+    elif acknowledge != "yes":
+        notice = "Tick the box to confirm you've read the notice, then turn the plugin on."
+    else:
+        chosen = set(sites or [])
+        with ctx.session_factory() as session, session.begin():
+            scraper_policy.acknowledge(session, ctx.clock.now())
+            for cls in REGISTRY.values():
+                if cls.kind == "scraper":
+                    set_source_enabled(session, cls.id, cls.id in chosen)
+    if not wants_partial(request):
+        return RedirectResponse("/sources", status_code=303)
+    context = _list_context(ctx, refresh_manager(request).snapshot())
+    context["plugin_notice"] = notice
+    return templates.TemplateResponse(request, "partials/sources_list.html", context)
+
+
+@router.post("/sources/plugin/off", response_class=HTMLResponse)
+def plugin_off(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Response:
+    """ "Disable all": every scraper site off, and the plugin needs your OK again before it runs."""
+    with ctx.session_factory() as session, session.begin():
+        scraper_policy.withdraw(session)
+        for cls in REGISTRY.values():
+            if cls.kind == "scraper":
+                set_source_enabled(session, cls.id, False)
+    if not wants_partial(request):
+        return RedirectResponse("/sources", status_code=303)
+    context = _list_context(ctx, refresh_manager(request).snapshot())
+    context["plugin_notice"] = "The scraper plugin is off. Nothing will be read from those sites."
+    return templates.TemplateResponse(request, "partials/sources_list.html", context)
 
 
 @router.post("/sources/{source_id}/enabled", response_class=HTMLResponse)

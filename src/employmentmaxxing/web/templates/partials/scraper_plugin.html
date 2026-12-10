@@ -1,0 +1,38 @@
+{# The scraper plugin card (FR-1102, SPEC section 11): notice, state, per-site switches, the limits it
+   enforces (read-only) and "Disable all". Needs `plugin`, `plugin_sites`, `state`, `status_labels`. #}
+<section class="source-group plugin-card" aria-labelledby="plugin-heading" id="scraper-plugin">
+  <h2 id="plugin-heading">LinkedIn, Indeed and others (optional scraper plugin)</h2>
+  {% if plugin_notice %}<p class="notice" role="status">{{ plugin_notice }}</p>{% endif %}
+  <p class="notice">{{ plugin.notice }}</p>
+
+  {% if not plugin.installed %}
+  <p><span class="badge badge--skip">Not installed</span> The plugin isn't installed, so it's off. Everything else works without it.</p>
+  <p class="help">To install it, close {{ app_name }} and run <code>uv sync --extra scrapers</code> in its folder, then start it again.</p>
+  {% elif not plugin.on %}
+  <p><span class="badge badge--skip">Off</span> Installed, but you haven't turned it on.</p>
+  <form class="plugin-form" method="post" action="/sources/plugin/on" hx-post="/sources/plugin/on" hx-target="#sources-list" hx-swap="outerHTML">
+    <fieldset class="checks">
+      <legend>Sites to read</legend>
+      {% for site in plugin_sites %}
+      <label><input type="checkbox" name="sites" value="{{ site.id }}"{% if site.id in ('linkedin', 'indeed') %} checked{% endif %}> {{ site.name }}</label>
+      {% endfor %}
+    </fieldset>
+    <label class="inline"><input type="checkbox" name="acknowledge" value="yes" required> I've read the notice above and want to turn the plugin on</label>
+    <button type="submit">Turn on the scraper plugin</button>
+  </form>
+  {% else %}
+  <p><span class="badge badge--ok">On</span> You turned it on {{ time_tag(plugin.acknowledged_at) }}. Each site below has its own switch.</p>
+  <div class="source-cards">
+    {% for card in plugin_sites %}{% include "partials/source_card.html" %}{% endfor %}
+  </div>
+  <form method="post" action="/sources/plugin/off" hx-post="/sources/plugin/off" hx-target="#sources-list" hx-swap="outerHTML">
+    <button type="submit" class="secondary">Disable all</button>
+  </form>
+  {% endif %}
+
+  <details class="plugin-limits"{% if plugin.on %} open{% endif %}>
+    <summary>Limits the plugin always keeps</summary>
+    <ul>{% for limit in plugin.limits %}<li>{{ limit }}</li>{% endfor %}</ul>
+    <p class="help">These can't be raised. The hours between runs can be set (never below 1) with <code>scraper_min_interval_hours</code> in config.toml.</p>
+  </details>
+</section>

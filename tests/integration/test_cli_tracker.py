@@ -77,3 +77,43 @@ def test_import_reports_bad_rows_and_bad_files(tmp_path: Path) -> None:
         cli.app, ["export", "applications", str(folder / "x" / "y.csv"), "--data-dir", str(data)]
     )
     assert cannot_write.exit_code == 1 and "Could not write" in cannot_write.output
+
+
+def test_backup_and_setup_commands(tmp_path: Path) -> None:
+    """`backup`, `export jobs`, `export setup` and `import setup` (SPEC section 6.12)."""
+    import json
+
+    source = tmp_path / "source"
+    ctx = open_context(source, clock=FrozenClock(NOW))
+    ctx.paths.role_profiles_path.write_text("version: 1\nprofiles: []\n", encoding="utf-8")
+    ctx.close()
+    made = runner.invoke(cli.app, ["backup", "--data-dir", str(source)])
+    assert made.exit_code == 0 and "Backup saved:" in made.output
+    assert len(list((source / "backups").glob("employmentmaxxing-*.zip"))) == 1
+    jobs = tmp_path / "jobs.csv"
+    assert runner.invoke(cli.app, ["export", "jobs", str(jobs), "--data-dir", str(source)]).exit_code == 0
+    assert jobs.read_bytes().startswith(b"\xef\xbb\xbfid,title,company")
+    setup = tmp_path / "setup.json"
+    assert runner.invoke(cli.app, ["export", "setup", str(setup), "--data-dir", str(source)]).exit_code == 0
+    assert json.loads(setup.read_text(encoding="utf-8"))["format"] == "employmentmaxxing-setup"
+    target = tmp_path / "target"
+    imported = runner.invoke(
+        cli.app, ["import", "setup", str(setup), "--replace-profiles", "--data-dir", str(target)]
+    )
+    assert imported.exit_code == 0 and "role profiles replaced" in imported.output
+    bad = tmp_path / "bad.json"
+    bad.write_text("{}", encoding="utf-8")
+    refused = runner.invoke(cli.app, ["import", "setup", str(bad), "--data-dir", str(target)])
+    assert refused.exit_code == 1 and "Not imported" in refused.output
+    bad.write_text("not json", encoding="utf-8")
+    assert runner.invoke(cli.app, ["import", "setup", str(bad), "--data-dir", str(target)]).exit_code == 1
+    missing = runner.invoke(
+        cli.app, ["import", "setup", str(tmp_path / "none.json"), "--data-dir", str(target)]
+    )
+    assert missing.exit_code == 1 and "Could not read" in missing.output
+    folder = tmp_path / "a-folder"
+    folder.mkdir()
+    blocked = runner.invoke(
+        cli.app, ["export", "jobs", str(folder / "x" / "y.csv"), "--data-dir", str(source)]
+    )
+    assert blocked.exit_code == 1 and "Could not write" in blocked.output

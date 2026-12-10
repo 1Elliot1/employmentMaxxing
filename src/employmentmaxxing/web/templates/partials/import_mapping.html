@@ -8,7 +8,8 @@
   <form method="post" action="/tracker/import/confirm" hx-post="/tracker/import/confirm" hx-target="#import-step" hx-swap="outerHTML" hx-indicator="#import-saving">
     <input type="hidden" name="token" value="{{ token }}">
     <input type="hidden" name="filename" value="{{ filename }}">
-    <table class="mapping">
+    <div class="table-scroll" role="region" aria-label="Column for each field" tabindex="0">
+<table class="mapping">
       <caption class="visually-hidden">Column for each field</caption>
       <thead><tr><th scope="col">Field</th><th scope="col">Column in your file</th><th scope="col">First row says</th></tr></thead>
       <tbody>
@@ -27,6 +28,7 @@
         {% endfor %}
       </tbody>
     </table>
+</div>
     <p class="row-actions">
       <button type="submit">Import {{ parsed.rows|length }} row{{ '' if parsed.rows|length == 1 else 's' }}</button>
       <a href="/tracker/import">Choose a different file</a>

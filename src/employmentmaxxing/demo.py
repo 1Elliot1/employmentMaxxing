@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from employmentmaxxing.db.models import Company, Job, Posting, Setting, UserJobState
-from employmentmaxxing.demo_tracker import add_demo_applications
+from employmentmaxxing.demo_tracker import add_demo_applications, add_demo_saved_search
 from employmentmaxxing.domain import NormalizedPosting, PostedConfidence, RemoteType, SalaryOrigin
 from employmentmaxxing.ingest.store import Ingestor
 from employmentmaxxing.normalize.company import company_key
@@ -309,5 +309,6 @@ def load_demo(ctx: AppContext, seed: int = 20261209) -> DemoSummary:
         session.flush()
         rescore_jobs(session, now, load_weights(ctx.paths), tz=ctx.timezone())  # sample jobs get real scores
         add_demo_applications(session, now, TrackerConfig.from_context(ctx), seed)  # FR-102: tracker too
+        add_demo_saved_search(session, now)
     with ctx.session_factory() as session:
         return _summary(session, already_loaded=False)

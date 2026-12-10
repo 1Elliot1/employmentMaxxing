@@ -6,7 +6,7 @@
   <h2 id="{{ id }}">{{ title }}</h2>
   <p class="help">{{ intro }}</p>
   {% if rows %}
-  <table class="rates" id="{{ id }}-table">
+  <div class="table-scroll"><table class="rates" id="{{ id }}-table">
     <thead><tr><th scope="col">{{ first_col }}</th><th scope="col">Response rate</th><th scope="col">Responses</th><th scope="col">Applications (n)</th></tr></thead>
     <tbody>
       {% for r in rows %}
@@ -21,7 +21,7 @@
       </tr>
       {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   {% else %}
   <p class="muted">Nothing to show until you've sent an application.</p>
   {% endif %}
@@ -84,14 +84,14 @@
   <h2 id="ttfr-heading">Time to first response</h2>
   <p class="help">Median days from applying to the first reply, by source. Counts only replies you recorded by moving the application on.</p>
   {% if insights.time_to_response %}
-  <table class="rates">
+  <div class="table-scroll"><table class="rates">
     <thead><tr><th scope="col">Found on</th><th scope="col">Median days</th><th scope="col">Replies (n)</th></tr></thead>
     <tbody>
       {% for r in insights.time_to_response %}
       <tr class="rate{% if r.low %} rate--low{% endif %}"><th scope="row">{{ r.label }}</th><td>{{ r.median_days }}{% if r.low %} <span class="low-n">(too few to judge)</span>{% endif %}</td><td>n={{ r.n }}</td></tr>
       {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   {% else %}
   <p class="muted">No replies recorded yet.</p>
   {% endif %}
@@ -102,14 +102,14 @@
   <h2 id="yield-heading">Source yield</h2>
   <p class="help">New jobs each source found in the last 4 weeks, how many were confirmed on the employer's own site, and how many had an exact posted date.</p>
   {% if insights.source_yield %}
-  <table class="rates">
+  <div class="table-scroll"><table class="rates">
     <thead><tr><th scope="col">Source</th><th scope="col">New jobs a week</th><th scope="col">Confirmed on employer site</th><th scope="col">Exact posted date</th><th scope="col">Jobs (4 weeks)</th></tr></thead>
     <tbody>
       {% for y in insights.source_yield %}
       <tr><th scope="row">{{ y.label }}</th><td>{{ y.per_week|round(1) }}</td><td>{{ y.verified_share }}</td><td>{{ y.exact_share }}</td><td>{{ y.total }}</td></tr>
       {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   {% else %}
   <p class="muted">No jobs found in the last 4 weeks. <a href="/sources">Check your sources</a>.</p>
   {% endif %}

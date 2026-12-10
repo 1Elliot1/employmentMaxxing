@@ -1,0 +1,79 @@
+{# One job in triage (FR-605). Every button carries data-triage-key so app.js can press it for the
+   matching key; all of them also work with a mouse or Tab + Enter. #}
+{% set base = "/triage/" ~ saved.id %}
+<div id="triage-card" class="triage-card">
+  {% if message %}<p class="notice notice--ok" role="status">{{ message }}</p>{% endif %}
+  {% if card %}
+  <p class="triage-position" aria-live="polite">Job {{ pos + 1 }} of {{ total }}</p>
+  <article class="card triage-job" aria-labelledby="triage-title">
+    <header class="card-header">
+      <h2 class="card-title" id="triage-title" tabindex="-1" data-focus-on-swap><a href="/jobs/{{ card.id }}">{{ card.title }}</a></h2>
+      <p class="card-company">{{ card.company }}</p>
+    </header>
+    <ul class="chips" aria-label="About this job">
+      <li><time class="posted posted--{{ card.posted.confidence }}" datetime="{{ card.posted.iso }}" title="{{ card.posted.tooltip }}"><span aria-hidden="true">{{ card.posted.mark }}</span> Posted {{ card.posted.relative }}</time></li>
+      {% if card.remote %}<li class="chip chip--mode">{{ card.remote }}</li>{% endif %}
+      {% for place in card.locations[:3] %}<li class="chip">{{ place }}</li>{% endfor %}
+      {% if card.salary %}<li class="chip chip--pay">{{ card.salary }}{% if card.salary_estimated %} (est.){% endif %}</li>{% endif %}
+      {% if card.score is not none %}<li class="score score--{{ card.score_bucket }}" title="{{ card.score_tooltip }}"><span aria-hidden="true" class="score-mark"></span>Score {{ card.score }} · {{ card.score_label }}</li>{% endif %}
+      {% if card.verified %}<li class="badge badge--ok">✓ On company site</li>{% endif %}
+      {% for flag in card.flags %}<li class="badge badge--warn">{{ flag }}</li>{% endfor %}
+    </ul>
+    {% if card.sources %}<p class="sources">Source: <a href="{{ card.sources[0].url }}" target="_blank" rel="noopener noreferrer">{{ card.sources[0].name }}</a>{% if card.also_on %} · also on: {% for src in card.also_on %}{{ src.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</p>{% endif %}
+    {% if description %}
+    <details class="triage-description">
+      <summary>Description</summary>
+      <div class="description">{{ description|sanitized }}</div>
+    </details>
+    {% endif %}
+  </article>
+
+  <div class="triage-actions" role="group" aria-label="Triage actions">
+    <form method="post" action="{{ base }}/act" hx-post="{{ base }}/act" hx-target="#triage-card" hx-swap="outerHTML">
+      <input type="hidden" name="job_id" value="{{ card.id }}"><input type="hidden" name="pos" value="{{ pos }}"><input type="hidden" name="action" value="save">
+      <button type="submit" data-triage-key="s">Save <kbd>s</kbd></button>
+    </form>
+    <form method="post" action="{{ base }}/act" hx-post="{{ base }}/act" hx-target="#triage-card" hx-swap="outerHTML" class="dismiss-form">
+      <input type="hidden" name="job_id" value="{{ card.id }}"><input type="hidden" name="pos" value="{{ pos }}"><input type="hidden" name="action" value="dismiss">
+      <label for="triage-reason" class="visually-hidden">Reason for dismissing</label>
+      <select id="triage-reason" name="reason">
+        <option value="">No reason</option>
+        {% for key, label in dismiss_reasons.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="secondary" data-triage-key="d">Dismiss <kbd>d</kbd></button>
+    </form>
+    <form method="post" action="{{ base }}/act" hx-post="{{ base }}/act" hx-target="#triage-card" hx-swap="outerHTML">
+      <input type="hidden" name="job_id" value="{{ card.id }}"><input type="hidden" name="pos" value="{{ pos }}"><input type="hidden" name="action" value="applied">
+      <button type="submit" class="secondary" data-triage-key="a">Mark applied <kbd>a</kbd></button>
+    </form>
+    {% if card.best_url %}<a class="button-link" href="{{ card.best_url }}" target="_blank" rel="noopener noreferrer" data-triage-key="o">Open listing <kbd>o</kbd><span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+  </div>
+  <nav class="triage-nav" aria-label="Move through the queue">
+    {% if pos > 0 %}<a href="{{ base }}?pos={{ pos - 1 }}" hx-get="{{ base }}?pos={{ pos - 1 }}" hx-target="#triage-card" hx-swap="outerHTML" hx-push-url="true" data-triage-key="k">Previous <kbd>k</kbd></a>{% endif %}
+    {% if pos + 1 < total %}<a href="{{ base }}?pos={{ pos + 1 }}" hx-get="{{ base }}?pos={{ pos + 1 }}" hx-target="#triage-card" hx-swap="outerHTML" hx-push-url="true" data-triage-key="j">Next <kbd>j</kbd></a>{% endif %}
+  </nav>
+  {% else %}
+  <div class="empty-state">
+    {% if finished %}
+    <h2 tabindex="-1" data-focus-on-swap>All done</h2>
+    <p>You've been through every job in this queue. <a href="/saved">Back to saved searches</a> · <a href="/tracker">Open the tracker</a></p>
+    {% else %}
+    <h2 tabindex="-1" data-focus-on-swap>Nothing new to triage</h2>
+    <p>Every job in “{{ saved.name }}” has been seen already. New ones appear after the next refresh. <a href="/saved/{{ saved.id }}/open">See all its jobs</a></p>
+    {% endif %}
+  </div>
+  {% endif %}
+  <details class="triage-help" id="triage-help">
+    <summary data-triage-key="?">Keyboard shortcuts <kbd>?</kbd></summary>
+    <dl class="facts">
+      <dt><kbd>j</kbd></dt><dd>Next job</dd>
+      <dt><kbd>k</kbd></dt><dd>Previous job</dd>
+      <dt><kbd>s</kbd></dt><dd>Save it (and go on)</dd>
+      <dt><kbd>d</kbd></dt><dd>Dismiss it (and go on)</dd>
+      <dt><kbd>o</kbd></dt><dd>Open the listing in a new tab</dd>
+      <dt><kbd>a</kbd></dt><dd>Mark applied (and go on)</dd>
+      <dt><kbd>?</kbd></dt><dd>Show or hide this list</dd>
+    </dl>
+    <p class="help">Shortcuts pause while you're typing in a box or choosing from a list.</p>
+  </details>
+</div>

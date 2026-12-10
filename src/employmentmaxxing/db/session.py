@@ -10,6 +10,8 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 BUSY_TIMEOUT_MS = 5000
+CACHE_KIB = 16 * 1024
+MMAP_BYTES = 256 * 1024 * 1024
 
 
 def _set_sqlite_pragmas(dbapi_connection: Any, _record: Any) -> None:
@@ -21,6 +23,12 @@ def _set_sqlite_pragmas(dbapi_connection: Any, _record: Any) -> None:
         cursor.execute("PRAGMA journal_mode = WAL")
         cursor.execute("PRAGMA synchronous = NORMAL")
         cursor.execute("PRAGMA foreign_keys = ON")
+        # NFR-PRF-1: a 50k-job database is ~200 MB; SQLite's default 2 MB page cache makes every
+        # broad search re-read it. Memory-mapped reads (shared by every connection), a 16 MB cache,
+        # and temporary sort space in memory.
+        cursor.execute(f"PRAGMA cache_size = -{CACHE_KIB}")
+        cursor.execute(f"PRAGMA mmap_size = {MMAP_BYTES}")
+        cursor.execute("PRAGMA temp_store = MEMORY")
     finally:
         cursor.close()
 

@@ -3,6 +3,7 @@
   {% if result.hint %}<p class="hint" role="note">{{ result.hint }}</p>{% endif %}
   {% for notice in result.notices %}<p class="hint" role="note">{{ notice }}</p>{% endfor %}
   {% if profiles.error %}<p class="hint" role="note">Your role profiles file has a problem: {{ profiles.error }}</p>{% endif %}
+  {% if total_jobs %}{% with query=filters.query_string() %}{% include "partials/save_search.html" %}{% endwith %}{% endif %}
 </div>
 {% if cards %}
 <ol class="cards">
@@ -18,6 +19,7 @@
 {% elif total_jobs == 0 %}
 <div class="empty-state">
   <h2>No jobs yet</h2>
+  {% if sources_on is defined and not sources_on %}<p class="notice">No job sources are turned on, so a refresh has nothing to read. <a href="/sources">Turn on sources</a> or <a href="/setup">run the setup wizard</a>.</p>{% endif %}
   <p>EmploymentMaxxing hasn't fetched any jobs. To look around first, load the sample data: it's made up and stays on this computer.</p>
   <form method="post" action="/demo/load" hx-post="/demo/load">
     <button type="submit">Load sample data</button>

@@ -27,6 +27,7 @@
 </nav>
 
 {% if rows %}
+<div class="table-scroll" role="region" aria-label="Companies" tabindex="0">
 <table class="companies">
   <thead><tr><th scope="col">Company</th><th scope="col">Job board</th><th scope="col">Last check</th><th scope="col">Open jobs</th><th scope="col">Match your profiles</th><th scope="col">Actions</th></tr></thead>
   <tbody>
@@ -53,6 +54,7 @@
     {% endfor %}
   </tbody>
 </table>
+</div>
 {% else %}
 <div class="empty-state">
   {% if tab == "watched" %}<h2>No watched companies yet</h2><p>Paste a company's careers page or job board address above. Companies you watch are checked on every refresh.</p>

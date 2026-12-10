@@ -68,7 +68,7 @@ def test_status_page_shows_checks_and_counts(client: TestClient, ctx: AppContext
     assert "migrations current" in html
     assert str(ctx.paths.data_dir) in html
     assert re.search(r"<dt>Jobs</dt><dd>0</dd>", html)
-    assert 'aria-current="page"' in html
+    assert 'href="/settings" aria-current="true">Settings' in html  # Status lives under Settings (D-067)
     # relative time with the absolute time on hover (NFR-UX-1)
     assert '<time datetime="2026-12-09T15:00:00+00:00" title="Dec 9, 2026' in html
     assert ">just now</time>" in html

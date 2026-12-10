@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GATE_MILESTONE: "6"
+  GATE_MILESTONE: "8"
   PYTHONUTF8: "1"
 
 jobs:

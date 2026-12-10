@@ -347,3 +347,36 @@ def matching_jobs_by_company(
             if company_id is not None:
                 seen.setdefault(int(company_id), set()).add(int(job_id))
     return {company_id: len(ids) for company_id, ids in seen.items()}
+
+
+def matching_ids(
+    session: Session,
+    filters: SearchFilters,
+    *,
+    now: datetime,
+    tz: tzinfo,
+    profiles: ProfilesResult | None = None,
+    blocklist: Sequence[str] = (),
+    first_seen_after: datetime | None = None,
+    unseen_only: bool = False,
+    limit: int | None = None,
+) -> list[int]:
+    """Job ids a search matches, in its sort order (saved-search counts, triage queues, digests).
+
+    `first_seen_after` keeps jobs found after a moment (FR-606 "new since last viewed");
+    `unseen_only` keeps jobs never opened, saved or dismissed (the triage queue, FR-605)."""
+    profile = profiles.get(filters.profile) if filters.profile and profiles else None
+    where, match, keywords = _build_where(filters, now, tz, profile, blocklist)
+    if first_seen_after is not None:
+        where.add(f"job.first_seen_at > {where.param(db_time(first_seen_after))}")
+    if unseen_only:
+        where.add(
+            "NOT EXISTS (SELECT 1 FROM user_job_state AS s WHERE s.job_id = job.id AND s.state != 'new')"
+        )
+    joins, order = _order_and_joins(filters, where, match, keywords)
+    sql = f"SELECT job.id FROM job {joins} WHERE {where.sql()} ORDER BY {order}"
+    params = dict(where.params)
+    if limit is not None:
+        sql += " LIMIT :limit"
+        params["limit"] = limit
+    return [int(row[0]) for row in session.execute(text(sql), params)]

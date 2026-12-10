@@ -1,20 +1,103 @@
 # EmploymentMaxxing
 
-A free, private job-search app that runs on your own computer. It pulls openings from company career sites (Greenhouse, Lever, Ashby, Workday and others), free job APIs and job-board feeds (and, if you switch it on, LinkedIn and Indeed). It sorts them by **when they were really posted** and **how likely they are to be real and still open**, and it tracks your applications.
+A free, private job-search app that runs on your own computer. It pulls openings from company career sites (Greenhouse, Lever, Ashby, Workday and others), free job APIs and job-board feeds (and, if you switch it on, LinkedIn and Indeed). It sorts them by **when they were really posted** and **how likely they are to be real and still open**, and it tracks your applications. Nothing you do leaves your computer, and it never applies for jobs on your behalf.
 
-> **Status: in development. Milestones M0 to M6 are done; see `PROGRESS.md`.** It searches company job boards (Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Workday, careers pages), job APIs (Adzuna, USAJOBS, Remotive, Himalayas, Jobicy, Remote OK) and feeds (We Work Remotely, ProBlogger), with a setup wizard, role-profile editor and Sources page. Every job gets a Real Job Score with a plain-language breakdown. An application tracker (board and table, reminders, CSV import/export) and an Insights page show what gets replies. Saved searches, triage and the scheduler come in M7. To keep building, open this folder in Claude Code and ask it to continue with the next milestone.
->
-> When v1 is finished, this README will be replaced with the end-user Quick start (see `docs/ACCEPTANCE.md` §5.6).
+## Quick start
 
-## For developers (until the v1 Quick start replaces this)
+**What's a terminal? You don't need one.** Everything below is double-clicking.
+
+1. **Get the files.** Download this project as a ZIP (on GitHub: the green **Code** button, then **Download ZIP**) and unzip it somewhere you'll find again, such as your Documents folder.
+2. **Start it.** Open the unzipped folder, then the `scripts` folder:
+   - **Windows:** double-click `start.bat`. If Windows says it protected your PC, choose **More info**, then **Run anyway**.
+   - **Mac:** double-click `start.command`. The first time, macOS may refuse to open it: right-click (or Control-click) it, choose **Open**, then **Open** again.
+   - **Linux:** run `scripts/start.sh` (from your file manager's "Run" option or a terminal).
+3. **The first time only,** a window asks whether to install **uv**, a free tool that sets up Python and everything EmploymentMaxxing needs. Type `y` and press Enter. It takes a few minutes. If the window then says to run the launcher again, close it and double-click the launcher once more.
+4. **Your browser opens** at `http://127.0.0.1:8765`. The setup wizard asks what kind of jobs you want, where, and which job sources to use. To look around first, press **Load sample data** on the Search page: it's made up and stays on your computer.
+5. **Keep the launcher window open** while you use EmploymentMaxxing (it refreshes jobs in the background while it runs). To stop it, close that window. Next time, double-click the launcher again.
+
+## Using it
+
+- **Search:** filter by when a job was really posted, remote or location, pay, and the Real Job Score. Save the searches you come back to; **Triage** then goes through their new jobs one at a time (keys: j next, k back, s save, d dismiss, o open, a applied).
+- **Tracker:** every job you save or mark applied, on a board you can drag cards across (or use each card's "Move to" menu). It reminds you to follow up and suggests marking applications as ghosted after three quiet weeks. Import your old spreadsheet from **Import CSV**.
+- **Insights:** which sources, ways of applying and kinds of postings actually get replies.
+- **Companies:** paste a company's careers page to watch its own job board. Jobs found there are marked "confirmed on the company's site".
+- **Settings:** time zone, reminder timing, appearance, the daily email, backups, export, and "Delete all data".
+
+### The Real Job Score (0 to 100)
+
+Each job gets a score for how likely it is to be real, recent and still open, with every reason listed on the job's page. **Strong (75+)**: recent, confirmed on the employer's own site, transparent. Apply soon. **Good (55 to 74)**: probably real. **Caution (35 to 54)**: old, unconfirmed or carrying red flags; check before spending time. **Likely stale or ghost (under 35)**: contradicted by the employer's own board, very old, or a listing that says it isn't a current vacancy. Points come from how fresh the posting really is (boards often "refresh" dates; EmploymentMaxxing remembers when it first saw a job), whether it's on the employer's own board, whether pay is listed, reposts, and a few more signals described in `docs/SCORING.md`.
+
+### Free API keys (optional, more jobs)
+
+Two good sources need a free key. Enter them in the setup wizard (Setup, step 3).
+- **Adzuna:** sign up at <https://developer.adzuna.com/signup>; you get an "app id" and an "app key".
+- **USAJOBS** (US federal jobs): request a key at <https://developer.usajobs.gov/apirequest/>. USAJOBS also needs a contact email, which you can enter in the wizard.
+
+Keys are stored only in the `.env` file in your data folder, never shown again, never logged, and never included in backups or exports.
+
+### Backups and moving to another computer
+
+**Settings > Back up now** saves your jobs, tracker and settings into the `backups` folder inside your data folder (keys aren't included); **Restore** puts one back (your current state is backed up first). To share a watchlist, use **Export my setup** and import it on the other computer. Your data folder is shown on the Settings page:
+- Windows: `%LOCALAPPDATA%\employmentmaxxing`
+- Mac: `~/Library/Application Support/employmentmaxxing`
+- Linux: `~/.local/share/employmentmaxxing`
+
+## Daily email (optional)
+EmploymentMaxxing can email you once a day: new jobs scoring 55 or more from saved searches with **Email me** turned on, plus follow-ups that are due. It sends through your own email account, and only while the app is running (or when you run `employmentmaxxing digest --send` from a scheduled task). Nothing is sent on days with nothing new.
+
+1. Get an **app password** from your email provider. This is a separate password just for this app, not your normal one.
+   - **Gmail:** turn on 2-Step Verification for your Google account, then create an app password at <https://myaccount.google.com/apppasswords>. Server `smtp.gmail.com`, port `587`.
+   - **Outlook.com / Hotmail:** server `smtp-mail.outlook.com`, port `587`, with an app password from your Microsoft account's security settings. Microsoft has been phasing out passwords for mail apps; if the server refuses the login, use Gmail or another provider.
+2. Put the app password in the `.env` file in your EmploymentMaxxing data folder (the Status page shows where that is), on its own line: `SMTP_PASSWORD=your-app-password`. It's only ever read from there, and it never appears in logs.
+3. In `config.toml` in the same folder, set:
+   ```toml
+   digest_enabled = true
+   digest_time = "08:00"          # your local time
+   smtp_host = "smtp.gmail.com"
+   smtp_port = 587
+   smtp_username = "you@gmail.com"
+   smtp_from = "you@gmail.com"
+   digest_to = "you@gmail.com"
+   ```
+4. Restart EmploymentMaxxing. Check it with `employmentmaxxing digest` (shows what would be sent) and `employmentmaxxing digest --send`.
+
+## LinkedIn and Indeed (optional scraper plugin)
+Off unless you install it and turn it on. It reads public, logged-out listings from LinkedIn, Indeed, ZipRecruiter, Glassdoor and Google Jobs. Those sites don't allow automated access and may block your IP address for a while, so the plugin is deliberately slow and small: at most 50 results per search and 200 per site per day, each site at most once every 6 hours, a 24-hour pause after any block, and never any accounts, passwords, cookies or proxies. Its main use is finding jobs whose employer board EmploymentMaxxing can then check directly.
+
+To install it: close EmploymentMaxxing, run `uv sync --extra scrapers` in this folder, start it again, and turn it on from the Sources page (it asks you to confirm you've read its notice first).
+
+## Troubleshooting
+
+- **"Port 8765 is already in use":** another program uses that port. Close it, or start EmploymentMaxxing on another port from a terminal: `uv run employmentmaxxing serve --port 8766 --open`. If EmploymentMaxxing itself is already running, the launcher just opens your browser.
+- **Windows "protected your PC" or antivirus warnings** about `start.bat` or `start.ps1`: they're plain text scripts you can open in Notepad to read. Choose **More info > Run anyway**, or allow them in your antivirus.
+- **Mac "can't be opened because it is from an unidentified developer"** for `start.command`: right-click it, choose **Open**, then **Open**. If it says it isn't allowed to run, open Terminal once and run `chmod +x` followed by a space and the file dragged into the window.
+- **Nothing new shows up:** check **Sources**: a red source shows its error; "Run now" tries again. Make sure at least one source is turned on.
+- **Something else:** run `uv run employmentmaxxing doctor` in the project folder for a health check, and look at the newest file in the `logs` folder inside your data folder.
+
+## Known limitations
+
+- **LinkedIn, Indeed and the other scraper sites** are opt-in, slow on purpose (at most 200 results per site per day), can be blocked by those sites for a while, and give only approximate posting dates.
+- **Workday** boards use an undocumented endpoint that Workday may change at any time; when it does, those boards fail with a clear error on the Sources page until the connector is updated.
+- **Posting dates from job boards and feeds** are approximate; only employer systems (and USAJOBS) give exact dates. EmploymentMaxxing shows which is which.
+- **The daily email** is sent only while the app is running (or from a scheduled task with `employmentmaxxing digest --send`).
+- **One person per copy.** It runs on your computer for you; there are no accounts and no sync between computers (export and import your setup instead).
+
+## Adding a connector
+
+A job source is one Python file in `src/employmentmaxxing/connectors/` (ATS boards in `ats/`, keyword APIs in `api/`, feeds in `feeds/`) plus one line in `connectors/registry.py`. It declares its politeness policy (rate limits, budgets, attribution), fetches raw items, and maps them to a `NormalizedPosting`. Recorded, anonymized responses go in `tests/fixtures/<source>/`, with contract tests next to the others in `tests/integration/connectors/`. The step-by-step guide is `.claude/skills/add-source-connector/SKILL.md`, and `docs/SOURCES.md` documents every source's endpoints, fields and terms.
+
+## For developers
 ```bash
-uv sync                                    # install
+uv sync                                    # install (add --extra scrapers for the JobSpy plugin)
 uv run employmentmaxxing doctor            # environment self-check
 uv run employmentmaxxing serve --open      # http://127.0.0.1:8765
+uv run employmentmaxxing demo              # load offline sample data
 uv run pytest                              # tests (no network)
-uv run python .claude/skills/milestone-gate/scripts/run_gate.py --milestone 0
+uv run pytest -m e2e                       # browser tests (run `uv run playwright install chromium` once)
+uv run pytest -m perf                      # performance budgets on 50,000 synthetic jobs
+uv run python .claude/skills/milestone-gate/scripts/run_gate.py --milestone 8
 ```
-Or double-click a launcher in `scripts/` (`start.bat` on Windows, `start.command` on macOS, `start.sh` on Linux).
+Commands: `serve`, `init`, `demo`, `refresh`, `detect`, `add-company`, `rescore`, `digest`, `backup`, `export {jobs,applications,setup}`, `import {applications,setup}`, `doctor`. A `Dockerfile` is included for running it in a container (see the comments in it).
 
 ## What's here
 | File | Purpose |

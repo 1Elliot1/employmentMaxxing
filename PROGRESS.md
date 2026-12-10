@@ -11,10 +11,63 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M4 | API & feed sources + query generation + budgets + profile editor/wizard | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-10 |
 | M5 | Liveness, reposts, date refresh, disclosure, Real Job Score | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-10 |
 | M6 | Tracker + Insights | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-10 |
-| M7 | Scraper plugin, saved searches, triage, scheduler, digest | ☐ | |
-| M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☐ | |
+| M7 | Scraper plugin, saved searches, triage, scheduler, digest | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-10 |
+| M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ Windows (local gate); Linux/macOS CI and v1 sign-off pending | 2026-12-10 |
 
 ## Gate reports
+### M8: 2026-12-10
+- run_gate.py result: **PASS** (exit 0)
+
+| ID | Check | Status | Detail |
+|---|---|---|---|
+| Q1 | ruff check | PASS |  |
+| Q2 | ruff format --check | PASS |  |
+| Q3 | mypy --strict src/ | PASS |  |
+| Q4 | pytest (unit+integration) | PASS | 935 tests, 0 failures, 0 errors, 0 skipped |
+| Q5 | coverage thresholds | PASS | overall 96.8% |
+| Q6 | network isolation (pytest-socket) | PASS |  |
+| Q7 | fixture secret/PII scan | PASS |  |
+| Q8 | dependency audit (pip-audit) | PASS |  |
+| Q9 | alembic upgrade head + check | PASS |  |
+| Q10 | E2E (Playwright) | PASS |  |
+| Q11 | performance budgets | PASS |  |
+| AT | acceptance IDs have tests | PASS | 94 IDs covered |
+| TODO | untracked TODO/FIXME in src/ | PASS |  |
+
+Manual DoD items (ACCEPTANCE §5) still need evidence: live check (docs/LIVE_CHECK.md), usefulness smoke test, fresh-install test per OS, README content, CHANGELOG v1.0.0.
+
+- Platform: Windows 11, Python 3.12.5, Chromium (Playwright) - local run.
+- ATs covered: AT-PLAT-05 full (start.ps1 and start.bat bring the app up and /api/health answers; on Linux/macOS the same test runs start.sh / start.command); AT-SEC-05 (canary keys and SMTP password planted in .env, a real-looking refresh that sends them, a crash page, every export, a backup, the database files and logs scanned: no canary anywhere; fixtures clean); AT-SEC-06/07 (as before); AT-PRIV-02 (Delete all data refuses anything but the typed words, then removes the database, logs, backups and .env and keeps working on an empty database); AT-A11Y-01 (axe-core: 0 serious or critical on Search, Job detail, Tracker board and table, Companies, Settings, Saved searches, Insights and Sources, in light and dark); AT-A11Y-02 (keyboard only: search, open a job, save, mark applied, open the application, set a next step and due date, save); AT-UX-01 (empty states for no sources on, no results, no applications, no companies, no saved searches); AT-PERF-01 (50,000 synthetic jobs: API p95 158 ms, Search page p95 197 ms); AT-PERF-02 (200 boards at 300 ms latency: 44 s, at most 2 requests per host).
+- Live check (docs/LIVE_CHECK.md): all six no-key sources returned real postings; Copywriting & Content 30 jobs from 5 sources and Security Engineering 48 from 4 (thresholds met); exact dates 0% (threshold not met: no employer boards were reachable through these feeds; see D-071). Adzuna/USAJOBS not checked (no keys).
+- Deviations: [D-067](docs/DECISIONS.md) navigation · [D-068](docs/DECISIONS.md) backups and delete-all · [D-069](docs/DECISIONS.md) log redaction at the source · [D-070](docs/DECISIONS.md) database tuning · [D-071](docs/DECISIONS.md) live exact-date share · [D-072](docs/DECISIONS.md) deferred items and Docker
+- Still open for v1 (DoD §5/§6): CI green on all three systems (needs the first push), the fresh-install test per system, the v1.0.0 tag, the colour and font choice, the exact-date threshold (needs watched companies or keys), and the owner's persona walkthroughs.
+
+### M7: 2026-12-10
+- run_gate.py result: **PASS** (exit 0)
+
+| ID | Check | Status | Detail |
+|---|---|---|---|
+| Q1 | ruff check | PASS |  |
+| Q2 | ruff format --check | PASS |  |
+| Q3 | mypy --strict src/ | PASS |  |
+| Q4 | pytest (unit+integration) | PASS | 923 tests, 0 failures, 0 errors, 0 skipped |
+| Q5 | coverage thresholds | PASS | overall 93.7% |
+| Q6 | network isolation (pytest-socket) | PASS |  |
+| Q7 | fixture secret/PII scan | PASS |  |
+| Q8 | dependency audit (pip-audit) | PASS |  |
+| Q9 | alembic upgrade head + check | PASS |  |
+| Q10 | E2E (Playwright) | PASS |  |
+| Q11 | performance budgets (optional) | SKIP | required from M8 |
+| AT | acceptance IDs have tests | PASS | 85 IDs covered |
+| TODO | untracked TODO/FIXME in src/ (optional) | PASS |  |
+
+- Platform: Windows 11, Python 3.12.5, Chromium (Playwright) - local run.
+- Coverage note: 93.7% because two M8 modules (`data_admin.py`, `web/routes/settings_page.py`) were written while this run was going and were measured before their tests existed; the M7 code itself was at about 97% in the previous full run.
+- ATs covered: AT-SAVED-01 (a saved search counts jobs first seen since it was last opened, two of three new jobs match; opening it resets the count, the banner says "2 new since your last visit" and those cards carry New); AT-TRIAGE-01 (E2E, keyboard only: j/k move, s saves, d dismisses, o opens the listing in a new tab (stubbed, nothing leaves the machine), a marks applied, ? opens help; after a reload the position and every state are stored, checked through the JSON API); AT-SCHED-01 (frozen clock: due at once when never refreshed, skipped while a refresh runs, next run 6 h after the last finished full refresh, the same for a freshly started scheduler; a failing tick doesn't stop the loop; `serve` starts and stops it); AT-DIGEST-01 (new jobs >= 55 from "Email me" searches only, follow-ups due today and overdue, HTML escaped; SMTP mocked: STARTTLS, login with the right password, send, quit; nothing sent on a quiet day; a refused login is reported plainly; the planted password never appears in logs, the database or messages); AT-JSPY-01 (no `python-jobspy`: app starts, card says not installed, sites skipped even when asked by name); AT-JSPY-02 (an enabled site doesn't run until the notice is acknowledged; the acknowledgment is stored with its time; Disable all withdraws it); AT-JSPY-03 (every mocked `scrape_jobs` call uses only allowlisted arguments, never login/cookie/proxy ones; no such setting exists in code, config or templates); AT-JSPY-04 (results_wanted <= 50 and within the 200-a-day budget; a second run within 6 h is skipped; the interval never goes below 1 h); AT-JSPY-05 (a 429 pauses that site for 24 h, its other queries aren't tried, other sites and Greenhouse carry on; a per-site block reported in `attrs["errors"]` works the same); AT-JSPY-06 (2,000 random filter combinations never produce an invalid JobSpy combination).
+- Also checked: `python-jobspy==1.5.0` and its 144 pinned dependencies audited separately with pip-audit (no known vulnerabilities; the gate's audit only covers installed packages). Every page fits a 288 px wide screen (wide tables scroll inside their own box).
+- Deviations: [D-059](docs/DECISIONS.md) navigation · [D-060](docs/DECISIONS.md) save from the results header · [D-061](docs/DECISIONS.md) no APScheduler · [D-062](docs/DECISIONS.md) JobSpy 1.5 details · [D-063](docs/DECISIONS.md) scraper sites as connectors · [D-064](docs/DECISIONS.md) saved search storage and New · [D-065](docs/DECISIONS.md) triage snapshot · [D-066](docs/DECISIONS.md) digest settings in config.toml
+- Blocked on human: CI matrix (the M0-M6 commit is ready; the first push needs your GitHub sign-in). SMTP details only if you want the daily email.
+
 ### M6: 2026-12-10
 - run_gate.py result: **PASS** (exit 0)
 

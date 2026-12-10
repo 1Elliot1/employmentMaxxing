@@ -658,7 +658,7 @@ button.secondary,
 .dot--run { animation: emx-pulse 1.2s ease-in-out infinite; }
 @keyframes emx-pulse { 50% { opacity: 0.25; } }
 @media (prefers-reduced-motion: reduce) { .dot--run { animation: none; } }
-.source-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 1rem; }
+.source-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: 1rem; }
 .source-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .source-card--failed { border-color: var(--fail-text); }
 .source-card--partial, .source-card--rate_limited { border-color: var(--warn-text); }
@@ -696,3 +696,19 @@ label.inline { display: inline; font-weight: normal; }
 .score--ghost .score-mark::before { content: "\25BC"; }
 .breakdown li { margin-bottom: 0.4rem; }
 .banner--warn { background: var(--warn-bg); color: var(--warn-text); }
+
+/* Wide tables scroll inside their own box on narrow screens instead of widening the page. */
+.table-scroll {
+  position: relative; /* keeps screen-reader-only labels inside the scroll box */
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.table-scroll:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.table-scroll > table {
+  margin: 0;
+}

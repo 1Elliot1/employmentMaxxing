@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from employmentmaxxing.db.models import Application, Job, UserJobState
+from employmentmaxxing.saved_searches import create_saved
 from employmentmaxxing.tracker.service import (
     TrackerConfig,
     change_status,
@@ -105,3 +106,9 @@ def add_demo_applications(session: Session, now: datetime, config: TrackerConfig
     for app, status in zip(spare, missing, strict=False):  # make sure every status shows up
         change_status(session, app, status, max(app.updated_at, now - timedelta(days=1)), config)
     return len(saved) + len(created)
+
+
+def add_demo_saved_search(session: Session, now: datetime) -> None:
+    """One saved search, last opened two days ago, so the demo shows new counts and triage."""
+    saved = create_saved(session, "Writing jobs, past 2 weeks", "q=writer OR copywriter OR editor", now)
+    saved.created_at = saved.last_viewed_at = now - timedelta(days=2)
