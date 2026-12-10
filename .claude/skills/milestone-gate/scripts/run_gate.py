@@ -416,6 +416,12 @@ def main() -> int:
     ap.add_argument("--milestone", "-m", type=int, required=True, choices=range(9))
     ap.add_argument("--quick", action="store_true", help="Q1-Q4 only; never counts as a gate pass")
     ap.add_argument("--skip-e2e", action="store_true")
+    ap.add_argument(
+        "--ci",
+        action="store_true",
+        help="CI runners: Q1-Q10 as docs/ACCEPTANCE.md section 1 defines for CI; Q11 (perf) is measured "
+        "on the reference machine, because shared CI runners vary too much in speed",
+    )
     ap.add_argument("--report-only", action="store_true")
     args = ap.parse_args()
 
@@ -453,7 +459,18 @@ def main() -> int:
         gate.checks.append(check_audit(root))
         gate.checks.append(check_migrations(root))
         gate.checks.append(check_marker("Q10", "E2E (Playwright)", "e2e", root, 2, m, args.skip_e2e))
-        gate.checks.append(check_marker("Q11", "performance budgets", "perf", root, 8, m))
+        if args.ci:
+            gate.checks.append(
+                CheckResult(
+                    "Q11",
+                    "performance budgets",
+                    SKIP,
+                    "CI runs Q1-Q10 (ACCEPTANCE section 1); Q11 is measured on the reference machine",
+                    required=False,
+                )
+            )
+        else:
+            gate.checks.append(check_marker("Q11", "performance budgets", "perf", root, 8, m))
         gate.checks.append(check_acceptance_ids(root, m))
         gate.checks.append(check_todos(root, m))
     else:

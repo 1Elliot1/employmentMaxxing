@@ -84,7 +84,7 @@ def test_AT_A11Y_02_keyboard_only_journey(page_strict: Page, jobs_only_server: s
     page.keyboard.press("Enter")
     expect(page.get_by_role("heading", level=1)).to_have_text(title)
     _tab_to(page, "el.id === 'f-next'")
-    page.keyboard.press("Control+a")
+    page.keyboard.press("ControlOrMeta+a")  # select all: Cmd+A on macOS, Ctrl+A elsewhere
     page.keyboard.type("Email the hiring manager")
     _tab_to(page, "el.id === 'f-due'")
     page.keyboard.type("12312026")  # Chromium's date field takes the digits in locale order

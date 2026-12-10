@@ -10,6 +10,11 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-075: CI runs Q1-Q10; performance is measured on the reference machine (2026-12-10, after M8)
+Context: ACCEPTANCE section 1 says CI runs Q1-Q10 on three OSes, but `run_gate.py` also ran Q11 there. On the shared Linux runner AT-PERF-01 measured an API p95 of 1,225 ms (relevance-sorted searches; 16-75 ms for the rest) while Windows and macOS runners and the local machine met the 300 ms budget. The owner chose not to spend effort on Linux, as no current user runs it.
+Decision: `run_gate.py --ci` reports Q11 as skipped (not required) and CI passes `--ci`. The local gate without `--ci` still requires Q11, and PROGRESS gate reports come from it.
+Consequence: Linux, Windows and macOS CI check Q1-Q10. Linux search speed is unmeasured; revisit if a Linux user appears.
+
 ## D-074: Hold back form submits until HTMX has wired up swapped content (2026-12-10, after M8)
 Context: HTMX inserts swapped HTML at once but only attaches its handlers after the settle delay (20 ms). A form submitted in that gap was posted by the browser itself, without the HX-Request/CSRF headers, and the CSRF check correctly answered 403. Seen as rare E2E failures (AT-A11Y-02, AT-TRIAGE-01) under load.
 Decision: `app.js` listens for `submit` in the capture phase; a form inside an element still marked `htmx-added` has its submit cancelled and re-sent through the same button on that element's `htmx:load`. Triage shortcuts wait the same way, so j/k links also stay partial. The CSRF rules are unchanged.
