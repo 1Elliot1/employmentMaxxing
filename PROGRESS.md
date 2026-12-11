@@ -18,7 +18,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   - **Item 6, the "Today" page: merged** (PR #4, D-082). CI passed on Linux, Windows and macOS.
   - **Item 2, more company job-board systems, one PR per system:** **BambooHR merged** (PR #5,
     D-083; gate report below). CI passed on Linux and Windows; macOS waited for a runner. Recruitee was skipped for now: its API needs a
-    per-company token from February 2027 (D-083). **Next:** Teamtailor, then Jobvite.
+    per-company token from February 2027 (D-083). **Teamtailor merged** (PR #9, D-086) and
+    **Jobvite merged** (PR #10, D-087; gate reports below). CI passed on Linux, Windows and macOS for
+    Teamtailor. The quick wins are done except Recruitee; the enterprise systems (iCIMS, Taleo,
+    SuccessFactors) are next for this item, best chosen from the owners' bulk-add "Not supported yet" rows.
   - **Owner request, plainer wording and terminal install docs: merged** (PR #6, D-084). The pages no
     longer talk about the app in the third person; the README explains installing from a terminal.
     CI passed on Linux, Windows and macOS.
@@ -60,6 +63,16 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2 item 2: Jobvite (2026-12-11)
+- run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1086 tests (0 skipped), coverage 96.9%, E2E and axe pass, perf within budget, 94 AT IDs. The first run's Q10 errored before running (62 errors in 19 s): this worktree had no `.playwright-browsers` folder, the same as BambooHR's; rerun with `PLAYWRIGHT_BROWSERS_PATH` pointed at the main checkout's folder.
+- Changes (D-087): `connectors/ats/jobvite.py` reads each company's public careers page (`jobs.jobvite.com/{slug}/jobs`: every job, its place, department and "Hybrid Remote"/"Remote") and, for titles matching the profiles, the job page's schema.org `JobPosting` (exact `datePosted`, every place, pay, description); a redirect or 404 means no careers site. The JSON-LD helpers `locations_of`/`salary_of` are shared. Jobvite links (`/careers/{slug}` prefix too) recognised in `match/ats_urls.py` and removed from the unsupported list; Companies help text names Teamtailor and Jobvite. Fixtures `tests/fixtures/jobvite/` (two real boards and three job pages, anonymised); tests `tests/integration/connectors/test_jobvite.py` (19: AT-SRC-01/02/03/04/07, AT-DET-02, details only for profile matches, a failed detail not failing the board, not-found handling) and Jobvite cases in `tests/unit/match/test_ats_urls.py`.
+- Live check 2026-12-11 (throwaway data folder): `detect` found a 52-job board from a job link; `add-company` watched two real boards (27 and 52 jobs) and refused a made-up slug ("Jobvite has no job board at that address"); a refresh stored 79 jobs: 15 with exact dates (the profile matches), 11 remote, 1 hybrid, 9 with pay.
+
+### Phase 2 item 2: Teamtailor (2026-12-11)
+- run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1055 tests (0 skipped), coverage 96.9%, E2E and axe pass, perf within budget, 94 AT IDs. (The first run failed Q1/Q2 on one over-long comment line in a test; fixed and rerun.)
+- Changes (D-086): `connectors/ats/teamtailor.py` reads each company's `jobs.rss` (100 a page, page cap marks the board incomplete), exact `pubDate`, remote/hybrid/on-site from `remoteStatus`, offices in English, the company name from the feed title; Teamtailor links recognised in `match/ats_urls.py` (`.na` region kept in the slug) and removed from the unsupported list; companies added by link are named "Acme", not the slug (`ingest/detect.py`, `companies.py`). Fixtures `tests/fixtures/teamtailor/` (two real feeds, anonymised); tests `tests/integration/connectors/test_teamtailor.py` (AT-SRC-01/02/03/04/05/07, AT-DET-02) and Teamtailor cases in `tests/unit/match/test_ats_urls.py`.
+- Live check 2026-12-11: detection and a refresh on two real sites (23 jobs in Europe, 7 in North America): 30 jobs stored, all with exact dates, pay read from the North American ads.
+
 ### Phase 2: patch round 1, P-001 to P-004 (2026-12-11)
 - run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1023 tests (0 skipped), coverage 96.9%, E2E and axe pass, perf within budget, 94 AT IDs.
 - Changes (D-085): the version on the Status page; `doctor.py`'s sources check reads each source's on/off switch (policy defaults with no database) and names those needing a key or the contact email; the reachability row points to the Sources page (P-018 open); the posted-date tooltip drops "via …" for first-seen dates (`web/cards.py`); BambooHR in the Companies help text. New tests: `tests/unit/test_cards.py`, four in `tests/integration/test_cli.py`, one assertion in `tests/integration/web/test_companies_pages.py`.
