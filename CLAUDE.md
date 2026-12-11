@@ -22,6 +22,7 @@ per branch and pull request, gate before each PR".
 | `add-source-connector` | Adding or changing any job source (ATS, API, RSS, scraper). |
 | `record-test-fixture` | Capturing or refreshing a real API response for tests, or when a live source stops matching its fixture. |
 | `htmx-ui-patterns` | Any page, partial, form, template or E2E test. The CSP forbids inline JS/CSS, and this skill shows how to work within that. |
+| `ship-roadmap-item` | After a phase-2 item passes the gate: docs, commit, push, the PR in the browser pane, CI, merge and syncing `main`. |
 | `local-app-security` | Anything touching user-supplied URLs, HTML rendering, request handling, secrets, logging or the server bind address, and the M8 security review. |
 
 ## How to work
