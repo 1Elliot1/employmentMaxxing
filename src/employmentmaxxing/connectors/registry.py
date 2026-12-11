@@ -15,6 +15,7 @@ from employmentmaxxing.connectors.ats.jsonld import JsonLdConnector
 from employmentmaxxing.connectors.ats.lever import LeverConnector
 from employmentmaxxing.connectors.ats.oracle import OracleConnector
 from employmentmaxxing.connectors.ats.smartrecruiters import SmartRecruitersConnector
+from employmentmaxxing.connectors.ats.teamtailor import TeamtailorConnector
 from employmentmaxxing.connectors.ats.workable import WorkableConnector
 from employmentmaxxing.connectors.ats.workday import WorkdayConnector
 from employmentmaxxing.connectors.base import BaseConnector
@@ -32,6 +33,7 @@ REGISTRY: dict[str, type[BaseConnector]] = {
     WorkdayConnector.id: WorkdayConnector,
     OracleConnector.id: OracleConnector,
     BambooHrConnector.id: BambooHrConnector,
+    TeamtailorConnector.id: TeamtailorConnector,
     JsonLdConnector.id: JsonLdConnector,
     UsaJobsConnector.id: UsaJobsConnector,
     AdzunaConnector.id: AdzunaConnector,
@@ -54,6 +56,7 @@ KNOWN_TIERS: dict[str, int] = {
     "workday": 1,
     "oracle": 1,
     "bamboohr": 1,
+    "teamtailor": 1,
     "jsonld": 1,
     "usajobs": 1,
     "adzuna": 2,

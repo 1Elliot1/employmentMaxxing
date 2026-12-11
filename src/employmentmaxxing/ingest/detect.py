@@ -146,5 +146,6 @@ async def confirm(
             company = raw.data.get("company_name") or raw.data.get("_company_hint")
             if isinstance(raw.data.get("company"), dict):
                 company = raw.data["company"].get("name") or company
-            name = str(company) if company else None
+            # A connector without a name to go on repeats the slug: leave that to the caller's tidier name.
+            name = str(company) if company and str(company) != detection.slug else None
     return max(count, ctx.board_total or 0), name

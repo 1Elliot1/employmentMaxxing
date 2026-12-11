@@ -32,13 +32,35 @@ _ORACLE_HOST = re.compile(r"^(?P<pod>[a-z0-9-]+)\.fa(?:\.[a-z0-9-]+)?\.oracleclo
 # and the embed widget loads /js/embed.js from the same host).
 _BAMBOOHR_HOST = re.compile(r"^(?P<slug>[a-z0-9][a-z0-9-]*)\.bamboohr\.com$")
 _BAMBOOHR_RESERVED = {"www", "api", "app", "help", "partners", "marketplace", "status", "blog", "developers"}
+# Teamtailor: each company's career site is {slug}.teamtailor.com, or {slug}.na.teamtailor.com for
+# North American companies (slug "name.na"); job pages are /jobs/{id}-{title}.
+_TEAMTAILOR_HOST = re.compile(r"^(?P<slug>[a-z0-9][a-z0-9-]*(?:\.[a-z]{2})?)\.teamtailor\.com$")
+_TEAMTAILOR_RESERVED = {
+    "www",
+    "api",
+    "app",
+    "help",
+    "support",
+    "partner",
+    "partners",
+    "docs",
+    "developer",
+    "developers",
+    "status",
+    "blog",
+    "academy",
+    "marketplace",
+    "community",
+    "assets",
+    "na",
+    "eu",
+}
 
 # Seen on careers pages, but not supported yet (shown as "detected but unsupported").
 UNSUPPORTED: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("icims", re.compile(r"(^|\.)icims\.com$")),
     ("jobvite", re.compile(r"(^|\.)jobvite\.com$")),
     ("recruitee", re.compile(r"(^|\.)recruitee\.com$")),
-    ("teamtailor", re.compile(r"(^|\.)teamtailor\.com$")),
     ("rippling", re.compile(r"^ats\.rippling\.com$")),
     ("paylocity", re.compile(r"(^|\.)paylocity\.com$")),
     ("ukg", re.compile(r"(^|\.)(ultipro\.com|ukg\.net)$")),
@@ -52,7 +74,6 @@ UNSUPPORTED_NAMES: dict[str, str] = {
     "icims": "iCIMS",
     "jobvite": "Jobvite",
     "recruitee": "Recruitee",
-    "teamtailor": "Teamtailor",
     "rippling": "Rippling",
     "paylocity": "Paylocity",
     "ukg": "UKG",
@@ -150,6 +171,14 @@ def _bamboohr(host: str) -> str | None:
     return match.group("slug")
 
 
+def _teamtailor(host: str) -> str | None:
+    """The company slug of a Teamtailor career-site host ("acme" or "acme.na"), or None."""
+    match = _TEAMTAILOR_HOST.match(host)
+    if match is None or match.group("slug").split(".")[0] in _TEAMTAILOR_RESERVED:
+        return None
+    return match.group("slug")
+
+
 def parse_ats_board_url(url: str | None) -> AtsBoard | None:
     """The board a careers/ATS URL points at, for any supported ATS."""
     split = _split(url)
@@ -210,6 +239,9 @@ def parse_ats_board_url(url: str | None) -> AtsBoard | None:
     bamboo = _bamboohr(host)
     if bamboo is not None:  # any link to a company's subdomain (careers, jobs, the embed script)
         return AtsBoard("bamboohr", bamboo, f"https://{bamboo}.bamboohr.com/careers")
+    teamtailor = _teamtailor(host)
+    if teamtailor is not None:  # any page of a company's career site
+        return AtsBoard("teamtailor", teamtailor, f"https://{teamtailor}.teamtailor.com/jobs")
     oracle = _oracle(host, seg)
     if oracle is not None:
         pod, lang, site, _ = oracle
@@ -274,6 +306,11 @@ def parse_ats_job_url(url: str | None) -> AtsJobRef | None:
             job_id = seg[1] if len(seg) >= 2 and seg[0] == "careers" else ""
         if job_id.isdigit():
             return AtsJobRef("bamboohr", bamboo, f"{bamboo}:{job_id}")
+    teamtailor = _teamtailor(host)
+    if teamtailor is not None and len(seg) >= 2 and seg[0] == "jobs":
+        job_id = seg[1].split("-", 1)[0]
+        if job_id.isdigit():
+            return AtsJobRef("teamtailor", teamtailor, f"{teamtailor}:{job_id}")
     return None
 
 
