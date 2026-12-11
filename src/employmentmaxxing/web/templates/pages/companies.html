@@ -37,6 +37,10 @@
   </ul>
 </nav>
 
+{% if renamed %}
+<p id="rename-notice" class="notice notice--ok" role="status">Renamed to “{{ renamed.name }}”.{% if renamed.jobs is not none %} {{ renamed.jobs }} job{{ "" if renamed.jobs == 1 else "s" }} and {{ renamed.apps }} Tracker entr{{ "y" if renamed.apps == 1 else "ies" }} updated.{% else %} Jobs already found keep their names.{% endif %}</p>
+{% endif %}
+
 {% if rows %}
 <div class="table-scroll" role="region" aria-label="Companies" tabindex="0">
 <table class="companies">
@@ -51,6 +55,7 @@
       <td>{{ row.open_jobs }}{% if c.ats_meta.get("confirmed_job_count") is not none and row.open_jobs == 0 %} <span class="muted">({{ c.ats_meta["confirmed_job_count"] }} on the board)</span>{% endif %}</td>
       <td>{{ row.matching_jobs }}</td>
       <td class="row-actions">
+        {% include "partials/company_rename.html" %}
         {% if tab == "watched" %}
         <form method="post" action="/companies/{{ c.id }}/unwatch" hx-post="/companies/{{ c.id }}/unwatch"><button type="submit" class="secondary">Stop watching<span class="visually-hidden"> {{ c.name }}</span></button></form>
         <form method="post" action="/companies/{{ c.id }}/remove" hx-post="/companies/{{ c.id }}/remove"><button type="submit" class="secondary">Remove<span class="visually-hidden"> {{ c.name }}</span></button></form>

@@ -1,0 +1,15 @@
+{# Rename a company (ROADMAP C1). On success the route redirects back to the Companies page with a
+   notice; a problem re-renders this block with the message and what was typed. #}
+{% set problem = error is defined and error %}
+<details id="rename-{{ c.id }}" class="rename-company"{% if problem %} open{% endif %}>
+  <summary>Rename<span class="visually-hidden"> {{ c.name }}</span></summary>
+  <form method="post" action="/companies/{{ c.id }}/rename" hx-post="/companies/{{ c.id }}/rename" hx-target="#rename-{{ c.id }}" hx-swap="outerHTML">
+    {% if problem %}<p id="rename-error-{{ c.id }}" class="notice notice--problem" role="alert">{{ error }}</p>{% endif %}
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <label for="rename-name-{{ c.id }}">New name for {{ c.name }}</label>
+    <input id="rename-name-{{ c.id }}" name="name" type="text" required maxlength="200" value="{{ value if problem else c.name }}"{% if problem %} aria-invalid="true" aria-describedby="rename-error-{{ c.id }}"{% endif %}>
+    <label class="inline"><input type="checkbox" name="update_jobs" value="on" aria-describedby="rename-help-{{ c.id }}"{% if problem and update_jobs %} checked{% endif %}> Also use it for jobs already found and in your Tracker</label>
+    <p id="rename-help-{{ c.id }}" class="help">Leave this unticked to keep the names those jobs were listed under. A company name you typed in the Tracker yourself is never changed.</p>
+    <button type="submit" class="small">Save name</button>
+  </form>
+</details>

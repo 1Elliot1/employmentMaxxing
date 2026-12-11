@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
+from sqlalchemy.orm import Session
 
 from employmentmaxxing.bulk_add import BulkAddManager, BulkState, parse_links
 from employmentmaxxing.companies import (
@@ -15,9 +16,11 @@ from employmentmaxxing.companies import (
     check_company,
     list_companies,
     remove_company,
+    rename_company,
     update_company,
 )
-from employmentmaxxing.errors import NotFound
+from employmentmaxxing.db.models import Company
+from employmentmaxxing.errors import InvalidInput, NotFound
 from employmentmaxxing.ingest.http import HttpClient
 from employmentmaxxing.profiles import load_profiles
 from employmentmaxxing.runtime import AppContext
@@ -50,6 +53,7 @@ def companies_page(
         matching = matching_jobs_by_company(session, profiles, now=ctx.clock.now(), tz=timezone_for(ctx))
         rows = list_companies(session, tab, matching)
         counts = {name: len(list_companies(session, name)) for name in TABS}
+        renamed = _renamed_notice(session, request)
     return templates.TemplateResponse(
         request,
         "pages/companies.html",
@@ -58,10 +62,25 @@ def companies_page(
             "tab": tab,
             "rows": rows,
             "counts": counts,
+            "renamed": renamed,
             "source_info": source_info,
             **_bulk_context(_bulk(request).snapshot()),
         },
     )
+
+
+def _count(value: str | None) -> int | None:
+    return int(value) if value is not None and value.isdigit() else None
+
+
+def _renamed_notice(session: Session, request: Request) -> dict[str, object] | None:
+    """The "Renamed to …" line after a rename: the company's current name and what was updated."""
+    company_id = _count(request.query_params.get("renamed"))
+    company = session.get(Company, company_id) if company_id is not None else None
+    if company is None:
+        return None
+    jobs, apps = _count(request.query_params.get("jobs")), _count(request.query_params.get("apps"))
+    return {"name": company.name, "jobs": jobs, "apps": apps or 0}
 
 
 STOP_POLLING = 286  # tells HTMX to stop polling once the list is done
@@ -133,6 +152,36 @@ async def company_add(
     return templates.TemplateResponse(
         request, "partials/company_check.html", {"result": result, "url": url, "source_info": source_info}
     )
+
+
+@router.post("/companies/{company_id}/rename", response_class=HTMLResponse)
+def company_rename(
+    company_id: int,
+    request: Request,
+    ctx: ContextDep,
+    templates: TemplatesDep,
+    name: Annotated[str, Form()] = "",
+    update_jobs: Annotated[str, Form()] = "",
+    tab: Annotated[str, Form()] = "watched",
+) -> Response:
+    """Change a company's display name, and optionally its jobs' and tracker entries' too."""
+    tab = tab if tab in TABS else "watched"
+    with ctx.session_factory() as session, session.begin():
+        company = session.get(Company, company_id)
+        if company is None:
+            return HTMLResponse("That company is no longer in your list.", status_code=404)
+        try:
+            result = rename_company(session, company_id, name, update_jobs=bool(update_jobs))
+        except InvalidInput as exc:
+            context = {"c": company, "tab": tab, "error": str(exc), "value": name, "update_jobs": update_jobs}
+            if not wants_partial(request):
+                return templates.TemplateResponse(request, "partials/company_rename.html", context, 400)
+            return templates.TemplateResponse(request, "partials/company_rename.html", context)
+        counts = f"&jobs={result.jobs_updated}&apps={result.applications_updated}" if update_jobs else ""
+    target = f"/companies?tab={tab}&renamed={company_id}{counts}#rename-notice"
+    if wants_partial(request):
+        return Response(status_code=204, headers={"HX-Redirect": target})
+    return RedirectResponse(target, status_code=303)
 
 
 @router.post("/companies/{company_id}/{action}")
