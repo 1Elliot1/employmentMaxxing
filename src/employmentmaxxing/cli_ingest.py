@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -65,9 +66,14 @@ def refresh(
 
 
 @app.command()
-def demo(data_dir: DataDirOption = None) -> None:
-    """Load made-up sample jobs so you can try EmploymentMaxxing offline."""
-    from employmentmaxxing.demo import load_demo
+def demo(
+    data_dir: DataDirOption = None,
+    remove: Annotated[
+        bool, typer.Option("--remove", help="Remove the sample jobs instead (your own data stays).")
+    ] = False,
+) -> None:
+    """Load made-up sample jobs so you can try EmploymentMaxxing offline (or remove them)."""
+    from employmentmaxxing.demo import load_demo, remove_demo
 
     try:
         ctx = open_context(data_dir)
@@ -75,6 +81,13 @@ def demo(data_dir: DataDirOption = None) -> None:
         typer.echo(f"Could not start: {exc}", err=True)
         raise typer.Exit(code=1) from exc
     try:
+        if remove:
+            removed = remove_demo(ctx)
+            typer.echo(
+                f"Removed {removed.jobs} sample jobs, {removed.applications} tracker entries, "
+                f"{removed.saved_searches} saved search(es) and {removed.companies} made-up companies."
+            )
+            return
         summary = load_demo(ctx)
     finally:
         ctx.close()
@@ -139,28 +152,62 @@ def detect(url: Annotated[str, typer.Argument(help="A careers page or job board 
 
 @app.command("add-company")
 def add_company_command(
-    url: Annotated[str, typer.Argument(help="A careers page or job board address.")],
+    urls: Annotated[
+        list[str] | None, typer.Argument(help="One or more careers pages or job board addresses.")
+    ] = None,
+    file: Annotated[
+        Path | None, typer.Option("--file", help="A text file with one address per line (# = comment).")
+    ] = None,
     data_dir: DataDirOption = None,
 ) -> None:
-    """Detect a company's job board, confirm it, and watch it."""
+    """Detect companies' job boards, confirm them, and watch them (one or many at once)."""
+    from employmentmaxxing.bulk_add import add_one, parse_links
     from employmentmaxxing.companies import add_company
 
+    text = "\n".join(urls or [])
+    if file is not None:
+        try:
+            text += "\n" + file.read_text(encoding="utf-8")
+        except OSError as exc:
+            typer.echo(f"Could not read {file}: {exc.strerror or exc}", err=True)
+            raise typer.Exit(code=1) from exc
+    parsed = parse_links(text)
+    for problem in parsed.problems:
+        typer.echo(problem, err=True)
+    if not parsed.urls:
+        typer.echo("Give at least one careers page or job board address (or --file).", err=True)
+        raise typer.Exit(code=1)
     try:
         ctx = open_context(data_dir)
     except EmploymentMaxxingError as exc:
         typer.echo(f"Could not start: {exc}", err=True)
         raise typer.Exit(code=1) from exc
 
-    async def go() -> bool:
+    async def one() -> bool:
         from employmentmaxxing.ingest.http import HttpClient
 
         async with HttpClient(user_agent=ctx.user_agent, clock=ctx.clock) as http:
-            result = await add_company(ctx, url, http)
+            result = await add_company(ctx, parsed.urls[0], http)
         typer.echo(result.message)
         return result.ok
 
+    async def many() -> bool:
+        from employmentmaxxing.ingest.http import HttpClient
+
+        counts: dict[str, int] = {}
+        async with HttpClient(user_agent=ctx.user_agent, clock=ctx.clock) as http:
+            for url in parsed.urls:
+                item = await add_one(ctx, url, http)
+                counts[item.status] = counts.get(item.status, 0) + 1
+                typer.echo(f"  {item.label:18} {url}\n  {'':18} {item.message}")
+        typer.echo(
+            f"\nDone: {counts.get('added', 0)} now watched, {counts.get('already', 0)} already watched, "
+            f"{counts.get('unsupported', 0)} not supported yet, {counts.get('failed', 0)} not added."
+        )
+        return not (counts.get("failed") or counts.get("unsupported"))
+
     try:
-        ok = asyncio.run(go())
+        ok = asyncio.run(one() if len(parsed.urls) == 1 and file is None else many())
     finally:
         ctx.close()
     if not ok:

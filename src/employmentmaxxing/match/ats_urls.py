@@ -26,6 +26,8 @@ _LOCALE = re.compile(r"^[a-z]{2}-[A-Z]{2}$")
 _WORKDAY_HOST = re.compile(r"^(?P<tenant>[a-z0-9-]+)\.(?P<wd>wd\d+)\.myworkdayjobs\.com$")
 _WORKDAY_SITE_HOST = re.compile(r"^(?P<wd>wd\d+)\.myworkdaysite\.com$")
 _SLUG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+# Oracle Recruiting Cloud: {pod}.fa.oraclecloud.com or {pod}.fa.{dc}.oraclecloud.com.
+_ORACLE_HOST = re.compile(r"^(?P<pod>[a-z0-9-]+)\.fa(?:\.[a-z0-9-]+)?\.oraclecloud\.com$")
 
 # Seen on careers pages, but not supported yet (shown as "detected but unsupported").
 UNSUPPORTED: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -37,7 +39,25 @@ UNSUPPORTED: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("rippling", re.compile(r"^ats\.rippling\.com$")),
     ("paylocity", re.compile(r"(^|\.)paylocity\.com$")),
     ("ukg", re.compile(r"(^|\.)(ultipro\.com|ukg\.net)$")),
+    ("taleo", re.compile(r"(^|\.)taleo\.net$")),
+    ("successfactors", re.compile(r"(^|\.)(successfactors\.(com|eu)|sapsf\.(com|eu))$")),
+    ("eightfold", re.compile(r"(^|\.)eightfold\.ai$")),
 )
+
+# How each unsupported platform is named in messages.
+UNSUPPORTED_NAMES: dict[str, str] = {
+    "icims": "iCIMS",
+    "jobvite": "Jobvite",
+    "bamboohr": "BambooHR",
+    "recruitee": "Recruitee",
+    "teamtailor": "Teamtailor",
+    "rippling": "Rippling",
+    "paylocity": "Paylocity",
+    "ukg": "UKG",
+    "taleo": "Oracle Taleo",
+    "successfactors": "SAP SuccessFactors",
+    "eightfold": "Eightfold",
+}
 
 
 @dataclass(frozen=True)
@@ -106,6 +126,20 @@ def _workday(host: str, segments: list[str]) -> tuple[str, str, str, list[str]] 
     return None
 
 
+def _oracle(host: str, segments: list[str]) -> tuple[str, str, str, list[str]] | None:
+    """(pod, lang, site, rest-of-path) for an Oracle Candidate Experience URL."""
+    match = _ORACLE_HOST.match(host)
+    if not match or segments[:2] != ["hcmUI", "CandidateExperience"]:
+        return None
+    rest = segments[2:]
+    lang = "en"
+    if rest and rest[0] != "sites":
+        lang, rest = rest[0], rest[1:]
+    if len(rest) < 2 or rest[0] != "sites" or not _ok(rest[1]):
+        return None
+    return match.group("pod"), lang, rest[1], rest[2:]
+
+
 def parse_ats_board_url(url: str | None) -> AtsBoard | None:
     """The board a careers/ATS URL points at, for any supported ATS."""
     split = _split(url)
@@ -163,6 +197,15 @@ def parse_ats_board_url(url: str | None) -> AtsBoard | None:
         return AtsBoard(
             "workday", f"{tenant}/{site}", f"https://{tenant}.{wd}.myworkdayjobs.com/{site}", meta
         )
+    oracle = _oracle(host, seg)
+    if oracle is not None:
+        pod, lang, site, _ = oracle
+        return AtsBoard(
+            "oracle",
+            f"{pod}/{site}",
+            f"https://{host}/hcmUI/CandidateExperience/{lang}/sites/{site}/jobs",
+            {"host": host, "site": site, "lang": lang},
+        )
     return None
 
 
@@ -203,6 +246,13 @@ def parse_ats_job_url(url: str | None) -> AtsJobRef | None:
         tenant, _, site, rest = workday
         if rest and rest[0] == "job":
             return AtsJobRef("workday", f"{tenant}/{site}", f"{tenant}:/" + "/".join(rest))
+    oracle = _oracle(host, seg)
+    if oracle is not None:
+        pod, _, site, rest = oracle
+        if len(rest) >= 2 and rest[0] == "job" and rest[1].isdigit():
+            return AtsJobRef("oracle", f"{pod}/{site}", f"{pod}:{rest[1]}")
+        if len(rest) >= 3 and rest[:2] == ["requisitions", "preview"] and rest[2].isdigit():
+            return AtsJobRef("oracle", f"{pod}/{site}", f"{pod}:{rest[2]}")
     return None
 
 

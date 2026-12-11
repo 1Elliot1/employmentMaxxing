@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
+from employmentmaxxing.bulk_add import BulkAddManager, BulkState, parse_links
 from employmentmaxxing.companies import (
     TABS,
     add_company,
@@ -52,8 +53,58 @@ def companies_page(
     return templates.TemplateResponse(
         request,
         "pages/companies.html",
-        {"active": "companies", "tab": tab, "rows": rows, "counts": counts, "source_info": source_info},
+        {
+            "active": "companies",
+            "tab": tab,
+            "rows": rows,
+            "counts": counts,
+            "source_info": source_info,
+            **_bulk_context(_bulk(request).snapshot()),
+        },
     )
+
+
+STOP_POLLING = 286  # tells HTMX to stop polling once the list is done
+
+
+def _bulk(request: Request) -> BulkAddManager:
+    manager: BulkAddManager = request.app.state.bulk_manager
+    return manager
+
+
+def _bulk_context(state: BulkState, notice: str | None = None) -> dict[str, object]:
+    return {"bulk": state, "bulk_notice": notice}
+
+
+@router.post("/companies/bulk", response_class=HTMLResponse)
+def company_bulk_start(
+    request: Request, templates: TemplatesDep, links: Annotated[str, Form()] = ""
+) -> Response:
+    """Add several companies at once: start checking the pasted links in the background."""
+    manager = _bulk(request)
+    parsed = parse_links(links)
+    notice = None
+    if manager.is_running():
+        notice = "A list is already being checked. Here is its progress; add more when it's done."
+    elif not parsed.urls and not parsed.problems:
+        notice = "Paste at least one careers page or job board address, one per line."
+    else:
+        manager.start(parsed)
+    if not wants_partial(request):
+        return RedirectResponse("/companies#bulk-add", status_code=303)
+    return templates.TemplateResponse(
+        request, "partials/bulk_status.html", _bulk_context(manager.snapshot(), notice)
+    )
+
+
+@router.get("/companies/bulk/status", response_class=HTMLResponse)
+def company_bulk_status(request: Request, templates: TemplatesDep) -> Response:
+    """Progress of the current list (the page polls this every second while it runs)."""
+    state = _bulk(request).snapshot()
+    response = templates.TemplateResponse(request, "partials/bulk_status.html", _bulk_context(state))
+    if not state.running:
+        response.status_code = STOP_POLLING
+    return response
 
 
 @router.post("/companies/check", response_class=HTMLResponse)

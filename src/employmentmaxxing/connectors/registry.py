@@ -12,12 +12,14 @@ from employmentmaxxing.connectors.ats.ashby import AshbyConnector
 from employmentmaxxing.connectors.ats.greenhouse import GreenhouseConnector
 from employmentmaxxing.connectors.ats.jsonld import JsonLdConnector
 from employmentmaxxing.connectors.ats.lever import LeverConnector
+from employmentmaxxing.connectors.ats.oracle import OracleConnector
 from employmentmaxxing.connectors.ats.smartrecruiters import SmartRecruitersConnector
 from employmentmaxxing.connectors.ats.workable import WorkableConnector
 from employmentmaxxing.connectors.ats.workday import WorkdayConnector
 from employmentmaxxing.connectors.base import BaseConnector
 from employmentmaxxing.connectors.feeds.problogger import ProBloggerConnector
 from employmentmaxxing.connectors.feeds.wwr import WeWorkRemotelyConnector
+from employmentmaxxing.connectors.plugins.jobspy_adapter import SCRAPER_CONNECTORS
 from employmentmaxxing.errors import NotFound
 
 REGISTRY: dict[str, type[BaseConnector]] = {
@@ -27,6 +29,7 @@ REGISTRY: dict[str, type[BaseConnector]] = {
     SmartRecruitersConnector.id: SmartRecruitersConnector,
     WorkableConnector.id: WorkableConnector,
     WorkdayConnector.id: WorkdayConnector,
+    OracleConnector.id: OracleConnector,
     JsonLdConnector.id: JsonLdConnector,
     UsaJobsConnector.id: UsaJobsConnector,
     AdzunaConnector.id: AdzunaConnector,
@@ -36,6 +39,9 @@ REGISTRY: dict[str, type[BaseConnector]] = {
     RemoteOkConnector.id: RemoteOkConnector,
     WeWorkRemotelyConnector.id: WeWorkRemotelyConnector,
     ProBloggerConnector.id: ProBloggerConnector,
+    # The scraper plugin's sites: registered always, off by default, and inert until the optional
+    # package is installed and the user has acknowledged the notice (SPEC section 11).
+    **{cls.id: cls for cls in SCRAPER_CONNECTORS},
 }
 
 LOWEST_TIER = 4
@@ -44,6 +50,7 @@ KNOWN_TIERS: dict[str, int] = {
     "smartrecruiters": 1,
     "workable": 1,
     "workday": 1,
+    "oracle": 1,
     "jsonld": 1,
     "usajobs": 1,
     "adzuna": 2,

@@ -9,12 +9,15 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
+from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
+from sqlalchemy.orm import Session
 
+from employmentmaxxing.connectors.plugins import scraper_policy
 from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.errors import ConfigError
 from employmentmaxxing.ingest.orchestrator import set_source_enabled, source_enabled
@@ -54,12 +57,7 @@ KEY_FIELDS = (
     ("adzuna", "ADZUNA_APP_KEY", "Adzuna app key"),
     ("usajobs", "USAJOBS_API_KEY", "USAJOBS API key"),
 )
-SCRAPER_NOTICE = (
-    "This optional plugin reads public, logged-out job listings from LinkedIn, Indeed and similar sites. "
-    "Those sites' terms prohibit automated access, and they may block your IP address temporarily. "
-    "EmploymentMaxxing never uses your accounts or passwords. Use it sparingly, for personal job "
-    "searching only. You can turn it off at any time."
-)
+DEFAULT_SCRAPER_SITES = ("linkedin", "indeed")
 
 
 def _choices(ctx: AppContext) -> list[dict[str, Any]]:
@@ -82,8 +80,13 @@ def _choices(ctx: AppContext) -> list[dict[str, Any]]:
 
 def _form_context(ctx: AppContext, errors: list[str] | None = None, **values: Any) -> dict[str, Any]:
     with ctx.session_factory() as session:
-        sources = [{"cls": cls, "enabled": source_enabled(session, cls)} for cls in REGISTRY.values()]
+        sources = [
+            {"cls": cls, "enabled": source_enabled(session, cls)}
+            for cls in REGISTRY.values()
+            if cls.kind != "scraper"  # the plugin has its own question, with its notice
+        ]
         first_run = not setup_done(session)
+        plugin_on = scraper_policy.acknowledged_at(session) is not None
     return {
         "active": "setup",
         "choices": _choices(ctx),
@@ -95,7 +98,9 @@ def _form_context(ctx: AppContext, errors: list[str] | None = None, **values: An
         "refresh_interval_hours": ctx.settings.refresh_interval_hours,
         "contact_email": values.get("contact_email", ctx.settings.contact_email or ""),
         "locations": values.get("locations", ""),
-        "scraper_notice": SCRAPER_NOTICE,
+        "scraper_notice": scraper_policy.NOTICE,
+        "scraper_installed": scraper_policy.installed(),
+        "scraper_on": plugin_on,
         "first_run": first_run,
         "errors": errors or [],
     }
@@ -138,8 +143,10 @@ async def setup_save(request: Request, ctx: ContextDep, templates: TemplatesDep)
             apply_to_context(ctx, settings, secrets)
             enabled = {str(v) for v in form.getlist("sources")}
             with ctx.session_factory() as session, session.begin():
-                for source_id in REGISTRY:
-                    set_source_enabled(session, source_id, source_id in enabled)
+                for source_id, cls in REGISTRY.items():
+                    if cls.kind != "scraper":
+                        set_source_enabled(session, source_id, source_id in enabled)
+                _apply_scraper_choice(session, form.get("scraper") == "on", ctx.clock.now())
                 mark_setup_done(session)
             if wants_partial(request):
                 return Response(status_code=204, headers={"HX-Redirect": "/search?welcome=1"})
@@ -181,6 +188,23 @@ def _build_profiles(
             updated = replace(updated, remote=remote)
         result.append(updated)
     return result
+
+
+def _apply_scraper_choice(session: Session, wanted: bool, now: datetime) -> None:
+    """Step 4: ticking the box (shown with the notice) acknowledges it and turns on LinkedIn and
+    Indeed; leaving it unticked turns every scraper site off. Not installed: nothing changes."""
+    if not scraper_policy.installed():
+        return
+    if wanted:
+        if scraper_policy.acknowledged_at(session) is None:
+            scraper_policy.acknowledge(session, now)
+            for site in DEFAULT_SCRAPER_SITES:
+                set_source_enabled(session, site, True)
+        return
+    scraper_policy.withdraw(session)
+    for source_id, cls in REGISTRY.items():
+        if cls.kind == "scraper":
+            set_source_enabled(session, source_id, False)
 
 
 def _plain(message: str) -> str:

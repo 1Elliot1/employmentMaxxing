@@ -10,6 +10,111 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-079: Add several companies at once (2026-12-11, after M8)
+Context: Building a watch list one link at a time is slow, and real employer boards are what give exact dates (D-071).
+Decision: `bulk_add.py` parses pasted text (one link per line, text around a link ignored, # comments, repeats dropped, at most 100) and runs the single-company flow on each link in turn, so politeness limits still apply. A link to a board that is already watched is reported without any request. The web page runs the list on its own thread, like a refresh, and polls `/companies/bulk/status` every second until it answers 286; results stay until the app restarts. `add-company` takes several links or `--file`; one link behaves as before.
+Consequence: Tests in `tests/integration/test_bulk_add.py`. Only one list runs at a time.
+
+## D-078: Neon Noir and Synthwave themes; fingerprinted static links (2026-12-10, after M8)
+Context: The owner's friend finds red on black hard to read. The owner picked two of three cyberpunk palettes from a preview, to sit beside the red terminal look and the light theme.
+Decision: Theme values `neon-noir` and `synthwave` (Settings > Appearance). They reuse every terminal rule in `theme-terminal.css` and only swap colour variables; new variables `--heading`, `--nav` and `--button-hover` let their body text be near-white while headings, buttons and links carry the neon (the red look is unchanged). Each copy of the app keeps its own choice. Static CSS/JS links now end in `?v=<content hash>`, because browsers kept serving the old stylesheet after it changed.
+Consequence: axe runs on 9 pages in all four themes (AT-A11Y-01); every text pair is at least 6.6:1. Updates to CSS or JS now show without a hard refresh.
+
+## D-077: Sample data can be removed, and is clearly marked (2026-12-10, after M8)
+Context: Sample jobs link to example.com, carried no marker, and could only be removed with "Delete all data"; after real refreshes they mixed with real jobs. Loading samples into a database that already had jobs also crashed and gave real jobs random states and statuses.
+Decision: Sample jobs are recognised by their `demo-` ids and `https://example.com/demo/` links. They show a "Sample" badge and no listing, apply or board links. Settings > Sample data, `POST /settings/remove-sample` and `employmentmaxxing demo --remove` delete them with their applications, the sample saved search and made-up companies left without jobs (never watched companies or real data). The loader now touches only the jobs it created.
+Consequence: Tests in `tests/integration/test_sample_data.py` and an E2E check of a sample job in triage; the "o" triage test runs on demo jobs relinked to example.org.
+
+## D-076: Oracle Recruiting Cloud connector, with exact dates (2026-12-10, after M8)
+Context: The owner tried a large employer's Oracle Candidate Experience site; detection said "no job board found". Oracle wasn't supported or listed. The site's own public REST resources return the jobs with a posting start date and timestamp.
+Decision: New `oracle` ATS connector (tier 1) modelled on Workday: keyword series from the profiles, newest first, capped pages, stop at the fetch window, details only for matching titles, 1 request/s. `ExternalPostedStartDate`/`PostedDate` is the start of the posting on the employer's own system, so `exact`, like USAJOBS `PublicationStartDate`; a re-posting shows up through the usual repost detection. Recruiter contact fields are dropped before storing. Also listed Taleo, SuccessFactors and Eightfold as recognised-but-unsupported, with readable names in the message.
+Consequence: Live check 2026-12-10: detection found the board (6,306 jobs); a refresh with the starter profiles fetched 821 postings (686 jobs, all exact dates) in about 2 minutes with no contact data stored. Fixtures are anonymised to Acme.
+
+## D-075: CI runs Q1-Q10; performance is measured on the reference machine (2026-12-10, after M8)
+Context: ACCEPTANCE section 1 says CI runs Q1-Q10 on three OSes, but `run_gate.py` also ran Q11 there. On the shared Linux runner AT-PERF-01 measured an API p95 of 1,225 ms (relevance-sorted searches; 16-75 ms for the rest) while Windows and macOS runners and the local machine met the 300 ms budget. The owner chose not to spend effort on Linux, as no current user runs it.
+Decision: `run_gate.py --ci` reports Q11 as skipped (not required) and CI passes `--ci`. The local gate without `--ci` still requires Q11, and PROGRESS gate reports come from it.
+Consequence: Linux, Windows and macOS CI check Q1-Q10. Linux search speed is unmeasured; revisit if a Linux user appears.
+
+## D-074: Hold back form submits until HTMX has wired up swapped content (2026-12-10, after M8)
+Context: HTMX inserts swapped HTML at once but only attaches its handlers after the settle delay (20 ms). A form submitted in that gap was posted by the browser itself, without the HX-Request/CSRF headers, and the CSRF check correctly answered 403. Seen as rare E2E failures (AT-A11Y-02, AT-TRIAGE-01) under load.
+Decision: `app.js` listens for `submit` in the capture phase; a form inside an element still marked `htmx-added` has its submit cancelled and re-sent through the same button on that element's `htmx:load`. Triage shortcuts wait the same way, so j/k links also stay partial. The CSRF rules are unchanged.
+Consequence: Two E2E regression tests widen the gap to 800 ms; both fail with the 403 page without the guard and pass with it.
+
+## D-073: Terminal look chosen by the owner (2026-12-10, after M8)
+Context: The owner was consulted on colours and fonts at the end of M7/M8 and found the blue palette too soft; they asked for deep black, neon red text and a typewriter/terminal font.
+Decision: New default theme in `css/theme-terminal.css`: near-black background, neon red text (#ff2e3e), near-white links with a red underline that invert on hover, green/cyan/amber/grey for score bands and statuses (each still labelled in words and shapes), a faint glow on headings, and IBM Plex Mono (OFL, vendored woff2 in `static/vendor/fonts/`) for both themes. Theme values "system" and "dark" both mean the terminal look; "light" keeps the old light palette. The old blue dark palette was removed. Monospaced text is wider, so form fields, fieldsets and single-column grids may now shrink and the remaining wide tables scroll in their own box.
+Consequence: All text pairs are at least 5.3:1 and field borders 3.4:1; axe passes on 9 pages in both themes (AT-A11Y-01), and every page fits a 288px-wide screen in both themes.
+
+## D-072: Deferred SHOULD/COULD items and unverified packaging (2026-12-10, milestone M8)
+Context: DoD §5.1 needs every SHOULD done or deferred here with a reason.
+Decision: FR-803 (COULD, browser notifications) is not built: the daily email covers new high-score jobs. FR-1004's "jobs that pass your saved searches" is deferred: source yield counts every job a source found in four weeks (D-057), which is what the live check needed; filtering by saved searches can follow. The Dockerfile is written but not built here (Docker isn't installed on the build machine); the launchers are the supported way to run it.
+Consequence: Listed in README "Known limitations" where users would notice.
+
+## D-071: Live check: exact-date share comes from employer boards (2026-12-10, milestone M8)
+Context: DoD §5.4 wants >= 40% exact dates with no-key sources plus discovery. In the 2026-12-10 run none of the six no-key feeds linked a job directly to an employer board, so discovery had nothing to read and every date was a board's own (approx).
+Decision: Recorded the real numbers (30 and 48 jobs from 5 and 4 sources: passing; 0% exact: not passing) in docs/LIVE_CHECK.md with the reason, and did not tune anything to pass. Exact dates arrive once companies are watched, with a USAJOBS key, or through the scraper plugin's direct links.
+Consequence: The owner decides whether to add companies or keys and re-run the check.
+
+## D-070: Database tuning for NFR-PRF-1 (2026-12-10, milestone M8)
+Context: On 50,000 synthetic jobs (about 200 MB) the search API's p95 was 811 ms against a 300 ms budget: SQLite's default 2 MB page cache made every broad search re-read the file.
+Decision: Every connection sets `mmap_size` 256 MB (shared through the OS cache), `cache_size` 16 MB and in-memory temp storage; nightly maintenance runs `PRAGMA optimize`. Result: API p95 158 ms, Search page p95 197 ms; 200 boards at 300 ms latency refresh in 44 s with at most 2 requests per host.
+Consequence: A large database uses more memory while the app runs, all of it reclaimable by the OS.
+
+## D-069: Log records are redacted when they are created (2026-12-10, milestone M8)
+Context: AT-SEC-05 found that a secret in an exception message reached the raw log record; our file and console formatters redacted it, but any other handler (uvicorn's console, a test capture) saw it.
+Decision: `configure_logging` installs a log-record factory that redacts the message, the formatted traceback and the stack text of every record from every library, before any handler sees it. The formatters still redact too.
+Consequence: Tracebacks are formatted once at record creation when a record carries an exception.
+
+## D-068: Backups, restore and "Delete all data" (2026-12-10, milestone M8)
+Context: FR-1103 lists backup, restore and delete-all without details; AT-SEC-05 forbids secrets in exports.
+Decision: A backup is a zip (SQLite backup API snapshot plus config.toml, role_profiles.yaml, scoring.yaml), never `.env`; the newest 10 are kept. Restore first backs up the current state, then swaps files in and migrates. "Delete all data" needs the words DELETE EVERYTHING typed exactly, removes the database, logs, backups, imports, settings files and `.env`, then starts an empty database and returns to the setup wizard. Setup export (FR-105) is JSON: profiles, watched/ignored boards, saved searches.
+Consequence: After a restore, keys stay as they are now; after "Delete all data", they must be entered again.
+
+## D-067: Settings gathers Profiles, Setup and Status (2026-12-10, milestone M8)
+Context: SPEC §8's navigation ends with Settings and has no Profiles, Setup or Status entries.
+Decision: The navigation is exactly the SPEC §8 list. Settings links to the setup wizard, the role profile editor and the Status page, and the Settings link stays highlighted on those pages.
+Consequence: Eight navigation links instead of ten.
+
+## D-066: Digest settings live in config.toml until the Settings page (2026-12-10, milestone M7)
+Context: FR-802 needs SMTP details and a send time; the Settings page that would edit them is FR-1103 (M8).
+Decision: `digest_enabled`, `digest_time` (local, 24-hour), `digest_min_score`, `digest_to`, `smtp_host`, `smtp_port`, `smtp_security` (`starttls` or `ssl`) and `smtp_username`/`smtp_from` are validated `config.toml` keys; the password is `SMTP_PASSWORD` in `.env`. The README explains Gmail and Outlook app passwords. The Saved searches page says whether the email is on, what is missing, and how the last attempt went. "New" in a digest means first seen since the last digest that was sent (the first one looks back a day); one attempt per local day, whatever happened.
+Consequence: M8's Settings page edits the same keys.
+
+## D-065: Triage works on a snapshot of the queue (2026-12-10, milestone M7)
+Context: FR-605 shows "new, unseen jobs", and FR-606 marks a job seen as soon as it is shown, so a live query would shrink under the user and make j/k jump around.
+Decision: Starting triage stores the ids of up to 200 unseen jobs matching the saved search, in its sort order (`triage_queue:<id>` setting). j/k move through that list; s, d and a act and move on; the URL carries the position. Starting again takes a fresh snapshot. Starting triage also counts as viewing the saved search.
+Consequence: Jobs found during a triage session wait for the next one.
+
+## D-064: Saved searches store the Search page's own parameters (2026-12-10, milestone M7)
+Context: SPEC §7 gives `saved_search.filters` as JSON without a shape; FR-606 ties the New badge to `last_viewed_at`.
+Decision: `filters` holds the Search query parameters that differ from the defaults (page left out), so opening a saved search is opening its Search URL. A new saved search starts "viewed" (count 0). "Open" records the visit and passes the previous visit's time along, so cards of jobs first seen since then get the New badge on that visit; elsewhere "New" still means unseen. The new count runs the saved search with "first seen after the last visit".
+Consequence: Changing the defaults later would change what an old saved search means; filters that differ from today's defaults are kept exactly.
+
+## D-063: Scraper sites are connectors; the daily cap is their budget (2026-12-10, milestone M7)
+Context: SPEC §11 sets per-site limits (results per query, results per day, runs per 6 h, 24 h cooldown) that don't map one-to-one onto the API budgets and per-target intervals of M4.
+Decision: Each site (LinkedIn, Indeed, ZipRecruiter, Glassdoor, Google Jobs) is its own connector, registered always, off by default. The 200-a-day cap is the connector's daily budget counted in results (lowerable, never raisable). The interval is per site (the last real run of any query) and checked before a refresh plans the site, together with "installed" and "notice acknowledged". A block raises `RateLimited` with a 24-hour retry; a site's queries run one at a time, so a block stops the queries still waiting. At most 4 queries a run (4 x 50 = 200). "Disable all" turns every site off and withdraws the acknowledgment.
+Consequence: The Sources page shows the plugin as one section with per-site cards; the generic cards and the setup wizard's source list leave the scraper sites out.
+
+## D-062: JobSpy 1.5 details (2026-12-10, milestone M7)
+Context: SOURCES.md was written against an older JobSpy. Version 1.5.0 (2026-11-20) deprecates `linkedin_fetch_description` for `fetch_description` and reports per-site errors in `DataFrame.attrs["errors"]`.
+Decision: Pin `python-jobspy==1.5.0` in the `scrapers` extra. Send `fetch_description=False` and `description_format="html"` (the HTML goes through the normal sanitizer, so no Markdown step). Treat a per-site error or exception mentioning 429, "too many requests", "blocked", "rate limit" or "captcha" as a block. `date_posted` becomes midnight UTC that day, `approx`. Only an allowlisted set of arguments is ever sent.
+Consequence: A future JobSpy that renames arguments fails only the plugin's sites, with the error on the Sources page.
+
+## D-061: No APScheduler: a small scheduler thread (2026-12-10, milestone M7)
+Context: SPEC §2.3 names APScheduler, but AT-SCHED-01 needs the frozen clock to drive scheduling, and the app already has a single-refresh RefreshManager.
+Decision: `scheduler.py` ticks once a minute on a daemon thread started by `serve` (tests never start it). A tick reads the injected clock: a full refresh is due `refresh_interval_hours` after the last finished full refresh (stored in the database, so it survives restarts; never refreshed means now), and is skipped while any refresh runs. The same tick sends the daily digest when it's due. Nightly maintenance stays with refreshes (D-049).
+Consequence: One less dependency; `tick()` is directly testable.
+
+## D-060: The Search page saves searches from its results header (2026-12-10, milestone M7)
+Context: FR-604's "Save this search" must save the filters currently shown, but the filter form updates results without reloading the page.
+Decision: The "Save this search" form sits in the results header, which is re-rendered with every search, so its hidden copy of the filters is always current. Saving can switch "Email me" on at once.
+Consequence: A name typed into the form is lost if the filters change before saving.
+
+## D-059: Navigation grows to the SPEC §8 list (2026-12-10, milestone M7)
+Context: SPEC §8 lists Search, Triage, Saved searches, Tracker, Companies, Insights, Sources, Settings.
+Decision: Triage and Saved searches join the navigation after Search. Profiles, Setup and Status stay until M8's Settings page absorbs them.
+Consequence: Ten links for now; M8 will trim them.
+
 ## D-058: Native drag and drop instead of SortableJS (2026-12-10, milestone M6)
 Context: SPEC §2.3 and D-009 planned to vendor SortableJS for the kanban. The board only needs to move a card from one list to another (no reordering inside a list), and a vendored library is one more file to download, pin and audit.
 Decision: `static/js/app.js` uses the browser's own drag events (about 60 lines, event delegation, no inline handlers). A drop posts the new status with `htmx.ajax` and the server returns the whole board. Every card also has a "Move to" menu and a Move button, which is the keyboard alternative (NFR-A11Y-1) and works without JavaScript.

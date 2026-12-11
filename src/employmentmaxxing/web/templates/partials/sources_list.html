@@ -4,6 +4,12 @@
   {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
   {% if state.running %}<p role="status" class="muted">A refresh is running. This page updates by itself.</p>{% endif %}
   {% if state.error %}<p class="notice" role="alert">{{ state.error }}</p>{% endif %}
+  {% if not (groups|map(attribute=1)|sum(start=[])|selectattr("enabled")|list) and not (plugin_sites|default([])|selectattr("enabled")|list) %}
+  <div class="empty-state">
+    <h2>No sources are turned on</h2>
+    <p>Nothing will be fetched until at least one source is on. Turn some on below, or <a href="/setup">run the setup wizard</a> to pick them with your search profiles.</p>
+  </div>
+  {% endif %}
   {% for label, cards in groups %}
   <section class="source-group" aria-labelledby="group-{{ loop.index }}">
     <h2 id="group-{{ loop.index }}">{{ label }}</h2>
@@ -12,4 +18,5 @@
     </div>
   </section>
   {% endfor %}
+  {% if plugin is defined %}{% include "partials/scraper_plugin.html" %}{% endif %}
 </div>

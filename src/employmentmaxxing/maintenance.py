@@ -100,6 +100,8 @@ async def run_nightly(
             session.add(Setting(key=NIGHTLY_KEY, value=now.isoformat()))
         else:
             row.value = now.isoformat()
+    with ctx.engine.connect() as connection:  # refresh the query planner's statistics (NFR-PRF-1)
+        connection.exec_driver_sql("PRAGMA optimize")
     report.stale, report.reopened = swept.stale_jobs, swept.reopened_jobs
     report.closed = swept.closed_jobs + checked.closed_jobs
     report.links_checked = len(results)

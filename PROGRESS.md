@@ -2,19 +2,117 @@
 
 Update this file as you work. A milestone is checked only after `milestone-gate` passes, and its gate report is pasted below it.
 
+## Where to pick up (read this first)
+*Updated 2026-12-11, at the end of the build session.*
+
+- **v1 is done and merged into `main`** (PR #1, milestones M0–M8 plus the owner-requested work since:
+  terminal/Neon Noir/Synthwave themes, the Oracle source, sample-data removal and bulk add; DECISIONS
+  D-073 to D-079). The last local gate passed with 976 tests; CI passed on Linux, Windows and macOS (run 6) and
+  on Linux and Windows for the final commit (macOS wasn't run that time because GitHub had no Mac available).
+- **Next: phase 2.** The plan, its order and the reasons are in **`docs/ROADMAP.md`**. Start at the first
+  unticked item (C1, "Rename a company"), one feature branch and one pull request per item, following
+  "How to work in phase 2" at the end of that file.
+- **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
+  `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
+  them.
+- **Working notes from the build session** (Windows dev machine):
+  - Don't push or open PRs without the owner's go-ahead. `gh` isn't installed; PRs are opened in the
+    built-in browser pane, which is signed in to GitHub. To read a CI failure without saving files,
+    the run's report zip can be read in the page (or read the "Show gate report" step in the log).
+  - Python's `write_text` on Windows writes CRLF; files here are LF, so write with `write_bytes(s.encode())`.
+  - Set `PYTHONUTF8=1` for the fixture recorder, or printing its summary fails on the console.
+  - AT-PERF-01 is close to its budget on this laptop: stop any other running copy of the app before
+    the gate, and treat a single miss as noise only if it then passes alone and in the gate (C3 fixes
+    the cause).
+  - Static CSS/JS links carry a content hash computed at server start: restart a running server to
+    see stylesheet edits.
+
+
 | M | Scope (SPEC §12) | Status | Gate date |
 |---|---|---|---|
-| M0 | Skeleton, tooling, CI, DB, serve, doctor, launchers (basic) | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-09 |
-| M1 | Connector framework + Greenhouse/Lever/Ashby + normalization + dedupe v1 | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-09 |
-| M2 | Search UI + API + FTS + filters + job detail + demo mode | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-09 |
-| M3 | SmartRecruiters/Workable/Workday/JSON-LD + detection + discovery | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-09 |
-| M4 | API & feed sources + query generation + budgets + profile editor/wizard | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-10 |
-| M5 | Liveness, reposts, date refresh, disclosure, Real Job Score | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-10 |
-| M6 | Tracker + Insights | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-10 |
-| M7 | Scraper plugin, saved searches, triage, scheduler, digest | ☐ | |
-| M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☐ | |
+| M0 | Skeleton, tooling, CI, DB, serve, doctor, launchers (basic) | ☑ local gate; CI on Linux, Windows, macOS | 2026-12-09 |
+| M1 | Connector framework + Greenhouse/Lever/Ashby + normalization + dedupe v1 | ☑ local gate; CI on Linux, Windows, macOS | 2026-12-09 |
+| M2 | Search UI + API + FTS + filters + job detail + demo mode | ☑ local gate; CI on Linux, Windows, macOS | 2026-12-09 |
+| M3 | SmartRecruiters/Workable/Workday/JSON-LD + detection + discovery | ☑ local gate; CI on Linux, Windows, macOS | 2026-12-09 |
+| M4 | API & feed sources + query generation + budgets + profile editor/wizard | ☑ local gate; CI on Linux, Windows, macOS | 2026-12-10 |
+| M5 | Liveness, reposts, date refresh, disclosure, Real Job Score | ☑ local gate; CI on Linux, Windows, macOS | 2026-12-10 |
+| M6 | Tracker + Insights | ☑ local gate; CI on Linux, Windows, macOS | 2026-12-10 |
+| M7 | Scraper plugin, saved searches, triage, scheduler, digest | ☑ local gate; CI on Linux, Windows, macOS | 2026-12-10 |
+| M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### After M8: add several companies at once (2026-12-11)
+- run_gate.py --milestone 8: **PASS** (exit 0) on the first run. 976 unit/integration tests, coverage 96.9%, E2E pass, perf within budget, 94 AT IDs.
+- Changes: bulk add on the Companies page and `add-company` with several links or `--file` (D-079).
+- CI on PR #1 (run 6, commit 8e6d993) passed on Linux, Windows and macOS: the first macOS run to get a runner, confirming the ControlOrMeta+A fix.
+
+### After M8: Neon Noir and Synthwave themes (2026-12-10)
+- run_gate.py --milestone 8: **PASS** (exit 0) on the first run. 968 unit/integration tests, coverage 96.8%, E2E pass (axe on 9 pages in 4 themes), perf within budget, 94 AT IDs.
+- Changes: two more themes (D-078) and content fingerprints on static links (D-078).
+
+### After M8: Oracle Recruiting Cloud and sample-data removal (2026-12-10)
+- run_gate.py --milestone 8: **PASS** (exit 0). 962 unit/integration tests, coverage 96.8%, E2E pass, perf within budget, 94 AT IDs.
+- Changes: `oracle` connector (D-076), "Remove sample data" and sample marking, sample loader no longer touches real jobs (D-077).
+- The run before this one failed on a registry test that listed sources in order (updated for `oracle`) and on AT-PERF-01 (API p95 328 ms). AT-PERF-01 then failed once and passed once run alone, and passed in this gate. Today's local API p95 readings ranged 158-330 ms against the 300 ms budget, with no change to the search code, so the margin on this laptop is thin.
+
+### After M8: terminal theme and HTMX submit guard (2026-12-10)
+- run_gate.py --milestone 8: **PASS** (exit 0). Q1-Q11 and AT all pass: 935 unit/integration tests, coverage 96.8%, E2E 33 passed (re-run: 33 passed), perf within budget, 94 AT IDs.
+- Changes: owner-chosen terminal look (D-073), narrow-screen fixes, hold back form submits until HTMX is ready (D-074).
+- Three earlier gate runs in this round failed: the E2E race fixed by D-074 (AT-TRIAGE-01 once, AT-A11Y-02 once), ruff format on a new test once, and AT-PERF-01 twice (API p95 up to 360 ms against 300) while a demo copy of the app was running on the same machine. AT-PERF-01 passed when run alone and in both gate runs after that copy was stopped.
+
+### M8: 2026-12-10
+- run_gate.py result: **PASS** (exit 0)
+
+| ID | Check | Status | Detail |
+|---|---|---|---|
+| Q1 | ruff check | PASS |  |
+| Q2 | ruff format --check | PASS |  |
+| Q3 | mypy --strict src/ | PASS |  |
+| Q4 | pytest (unit+integration) | PASS | 935 tests, 0 failures, 0 errors, 0 skipped |
+| Q5 | coverage thresholds | PASS | overall 96.8% |
+| Q6 | network isolation (pytest-socket) | PASS |  |
+| Q7 | fixture secret/PII scan | PASS |  |
+| Q8 | dependency audit (pip-audit) | PASS |  |
+| Q9 | alembic upgrade head + check | PASS |  |
+| Q10 | E2E (Playwright) | PASS |  |
+| Q11 | performance budgets | PASS |  |
+| AT | acceptance IDs have tests | PASS | 94 IDs covered |
+| TODO | untracked TODO/FIXME in src/ | PASS |  |
+
+Manual DoD items (ACCEPTANCE §5) still need evidence: live check (docs/LIVE_CHECK.md), usefulness smoke test, fresh-install test per OS, README content, CHANGELOG v1.0.0.
+
+- Platform: Windows 11, Python 3.12.5, Chromium (Playwright) - local run.
+- ATs covered: AT-PLAT-05 full (start.ps1 and start.bat bring the app up and /api/health answers; on Linux/macOS the same test runs start.sh / start.command); AT-SEC-05 (canary keys and SMTP password planted in .env, a real-looking refresh that sends them, a crash page, every export, a backup, the database files and logs scanned: no canary anywhere; fixtures clean); AT-SEC-06/07 (as before); AT-PRIV-02 (Delete all data refuses anything but the typed words, then removes the database, logs, backups and .env and keeps working on an empty database); AT-A11Y-01 (axe-core: 0 serious or critical on Search, Job detail, Tracker board and table, Companies, Settings, Saved searches, Insights and Sources, in light and dark); AT-A11Y-02 (keyboard only: search, open a job, save, mark applied, open the application, set a next step and due date, save); AT-UX-01 (empty states for no sources on, no results, no applications, no companies, no saved searches); AT-PERF-01 (50,000 synthetic jobs: API p95 158 ms, Search page p95 197 ms); AT-PERF-02 (200 boards at 300 ms latency: 44 s, at most 2 requests per host).
+- Live check (docs/LIVE_CHECK.md): all six no-key sources returned real postings; Copywriting & Content 30 jobs from 5 sources and Security Engineering 48 from 4 (thresholds met); exact dates 0% (threshold not met: no employer boards were reachable through these feeds; see D-071). Adzuna/USAJOBS not checked (no keys).
+- Deviations: [D-067](docs/DECISIONS.md) navigation · [D-068](docs/DECISIONS.md) backups and delete-all · [D-069](docs/DECISIONS.md) log redaction at the source · [D-070](docs/DECISIONS.md) database tuning · [D-071](docs/DECISIONS.md) live exact-date share · [D-072](docs/DECISIONS.md) deferred items and Docker
+- Still open for v1 (DoD §5/§6): CI green on all three systems (needs the first push), the fresh-install test per system, the v1.0.0 tag, the colour and font choice, the exact-date threshold (needs watched companies or keys), and the owner's persona walkthroughs.
+
+### M7: 2026-12-10
+- run_gate.py result: **PASS** (exit 0)
+
+| ID | Check | Status | Detail |
+|---|---|---|---|
+| Q1 | ruff check | PASS |  |
+| Q2 | ruff format --check | PASS |  |
+| Q3 | mypy --strict src/ | PASS |  |
+| Q4 | pytest (unit+integration) | PASS | 923 tests, 0 failures, 0 errors, 0 skipped |
+| Q5 | coverage thresholds | PASS | overall 93.7% |
+| Q6 | network isolation (pytest-socket) | PASS |  |
+| Q7 | fixture secret/PII scan | PASS |  |
+| Q8 | dependency audit (pip-audit) | PASS |  |
+| Q9 | alembic upgrade head + check | PASS |  |
+| Q10 | E2E (Playwright) | PASS |  |
+| Q11 | performance budgets (optional) | SKIP | required from M8 |
+| AT | acceptance IDs have tests | PASS | 85 IDs covered |
+| TODO | untracked TODO/FIXME in src/ (optional) | PASS |  |
+
+- Platform: Windows 11, Python 3.12.5, Chromium (Playwright) - local run.
+- Coverage note: 93.7% because two M8 modules (`data_admin.py`, `web/routes/settings_page.py`) were written while this run was going and were measured before their tests existed; the M7 code itself was at about 97% in the previous full run.
+- ATs covered: AT-SAVED-01 (a saved search counts jobs first seen since it was last opened, two of three new jobs match; opening it resets the count, the banner says "2 new since your last visit" and those cards carry New); AT-TRIAGE-01 (E2E, keyboard only: j/k move, s saves, d dismisses, o opens the listing in a new tab (stubbed, nothing leaves the machine), a marks applied, ? opens help; after a reload the position and every state are stored, checked through the JSON API); AT-SCHED-01 (frozen clock: due at once when never refreshed, skipped while a refresh runs, next run 6 h after the last finished full refresh, the same for a freshly started scheduler; a failing tick doesn't stop the loop; `serve` starts and stops it); AT-DIGEST-01 (new jobs >= 55 from "Email me" searches only, follow-ups due today and overdue, HTML escaped; SMTP mocked: STARTTLS, login with the right password, send, quit; nothing sent on a quiet day; a refused login is reported plainly; the planted password never appears in logs, the database or messages); AT-JSPY-01 (no `python-jobspy`: app starts, card says not installed, sites skipped even when asked by name); AT-JSPY-02 (an enabled site doesn't run until the notice is acknowledged; the acknowledgment is stored with its time; Disable all withdraws it); AT-JSPY-03 (every mocked `scrape_jobs` call uses only allowlisted arguments, never login/cookie/proxy ones; no such setting exists in code, config or templates); AT-JSPY-04 (results_wanted <= 50 and within the 200-a-day budget; a second run within 6 h is skipped; the interval never goes below 1 h); AT-JSPY-05 (a 429 pauses that site for 24 h, its other queries aren't tried, other sites and Greenhouse carry on; a per-site block reported in `attrs["errors"]` works the same); AT-JSPY-06 (2,000 random filter combinations never produce an invalid JobSpy combination).
+- Also checked: `python-jobspy==1.5.0` and its 144 pinned dependencies audited separately with pip-audit (no known vulnerabilities; the gate's audit only covers installed packages). Every page fits a 288 px wide screen (wide tables scroll inside their own box).
+- Deviations: [D-059](docs/DECISIONS.md) navigation · [D-060](docs/DECISIONS.md) save from the results header · [D-061](docs/DECISIONS.md) no APScheduler · [D-062](docs/DECISIONS.md) JobSpy 1.5 details · [D-063](docs/DECISIONS.md) scraper sites as connectors · [D-064](docs/DECISIONS.md) saved search storage and New · [D-065](docs/DECISIONS.md) triage snapshot · [D-066](docs/DECISIONS.md) digest settings in config.toml
+- Blocked on human: CI matrix (the M0-M6 commit is ready; the first push needs your GitHub sign-in). SMTP details only if you want the daily email.
+
 ### M6: 2026-12-10
 - run_gate.py result: **PASS** (exit 0)
 
@@ -198,5 +296,6 @@ Format:
 -->
 
 ## Blocked on human
-- **M0 CI matrix:** push the repo to GitHub so the gate runs on Linux and macOS (`.github/workflows/ci.yml`, now at `GATE_MILESTONE: "5"`). Verified locally on Windows only.
-- **M4 live check (optional):** free Adzuna (`ADZUNA_APP_ID`, `ADZUNA_APP_KEY`) and USAJOBS (`USAJOBS_API_KEY` + contact email) keys, entered in Setup, to confirm those connectors against the real APIs.
+- **v1.0.0 sign-off:** fresh install with the launchers on the owner's Windows machine and the copywriter's Mac, then tag (ROADMAP C4).
+- **Optional live checks:** free Adzuna (`ADZUNA_APP_ID`, `ADZUNA_APP_KEY`) and USAJOBS (`USAJOBS_API_KEY` + contact email) keys, entered in Setup, to confirm those connectors against the real APIs.
+- **Exact-date share (D-071):** needs real employer boards watched; the owners' company lists go into Companies > "Add several companies at once".

@@ -103,6 +103,30 @@ def demo_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     yield from _start_server(data_dir)
 
 
+@pytest.fixture(scope="session")
+def real_links_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
+    """The demo jobs posing as real ones: listing links on example.org instead of the sample
+    prefix, so "Open listing" is offered (sample jobs deliberately have none)."""
+    data_dir = tmp_path_factory.mktemp("e2e-real-links")
+    subprocess.run(
+        [sys.executable, "-m", "employmentmaxxing", "demo", "--data-dir", str(data_dir)],
+        env=_clean_env(),
+        check=True,
+        capture_output=True,
+    )
+    db = sqlite3.connect(data_dir / "employmentmaxxing.db")
+    try:
+        with db:
+            db.execute(
+                "UPDATE posting SET url = replace(url, 'https://example.com/demo/', 'https://jobs.example.org/'),"
+                " direct_url = replace(direct_url, 'https://example.com/demo/', 'https://jobs.example.org/'),"
+                " source_job_id = replace(source_job_id, 'demo-', 'job-')"
+            )
+    finally:
+        db.close()
+    yield from _start_server(data_dir)
+
+
 @pytest.fixture
 def jobs_only_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     """Demo jobs with an empty tracker, for journeys that count tracker cards (E2E-03)."""

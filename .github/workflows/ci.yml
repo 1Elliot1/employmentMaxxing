@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GATE_MILESTONE: "6"
+  GATE_MILESTONE: "8"
   PYTHONUTF8: "1"
 
 jobs:
@@ -47,7 +47,15 @@ jobs:
         run: uv run playwright install --with-deps chromium
 
       - name: Milestone gate
-        run: uv run python .claude/skills/milestone-gate/scripts/run_gate.py --milestone ${{ env.GATE_MILESTONE }}
+        # --ci: Q1-Q10, as docs/ACCEPTANCE.md section 1 defines for CI (perf is measured locally).
+        run: uv run python .claude/skills/milestone-gate/scripts/run_gate.py --milestone ${{ env.GATE_MILESTONE }} --ci
+
+      # The report names each failing test and its error, so a failure can be read in the log
+      # without downloading the artifact.
+      - name: Show gate report (on failure)
+        if: failure()
+        shell: bash
+        run: cat .gate/report-*.md
 
       - name: Upload gate report
         if: always()

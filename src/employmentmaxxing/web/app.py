@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import functools
+import hashlib
 import traceback
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
@@ -18,14 +21,17 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from employmentmaxxing import APP_NAME, __version__
-from employmentmaxxing.clock import local_timezone
+from employmentmaxxing.bulk_add import BulkAddManager
 from employmentmaxxing.config import DEFAULT_HOST, DEFAULT_PORT, is_loopback_host
+from employmentmaxxing.demo import is_sample_url
 from employmentmaxxing.ingest.http import HttpClient
 from employmentmaxxing.ingest.refresh_manager import RefreshManager
 from employmentmaxxing.ingest.ssrf import Resolver, default_resolver
 from employmentmaxxing.logging import get_logger, redactor
 from employmentmaxxing.normalize.text import SanitizedHtml, sanitize_html
+from employmentmaxxing.notify.digest import scheduled_digest
 from employmentmaxxing.runtime import AppContext
+from employmentmaxxing.scheduler import Scheduler
 from employmentmaxxing.scoring.engine import bucket
 from employmentmaxxing.scoring.weights import load_weights
 from employmentmaxxing.tracker.service import TrackerConfig
@@ -38,7 +44,9 @@ from employmentmaxxing.web.routes import (
     companies,
     health,
     profiles,
+    saved,
     search,
+    settings_page,
     setup,
     sources,
     tracker,
@@ -49,6 +57,18 @@ from employmentmaxxing.web.security import SECURITY_HEADERS, SecurityMiddleware,
 WEB_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = WEB_DIR / "templates"
 STATIC_DIR = WEB_DIR / "static"
+
+
+@functools.lru_cache(maxsize=64)
+def asset_version(path: str) -> str:
+    """A short fingerprint of a static file, added to its link (`?v=`) so browsers fetch the new
+    file after an update instead of reusing a cached old one. Read once per app start."""
+    try:
+        data = (STATIC_DIR / path).read_bytes()
+    except OSError:
+        return "0"
+    return hashlib.sha256(data).hexdigest()[:10]
+
 
 log = get_logger(__name__)
 
@@ -67,8 +87,6 @@ class ServerInfo:
 
 
 def _build_templates(ctx: AppContext, server: ServerInfo) -> Jinja2Templates:
-    tz = ctx.settings.tzinfo() or local_timezone(ctx.clock)
-
     def page_context(request: Request) -> dict[str, Any]:
         values: dict[str, Any] = {
             "app_name": APP_NAME,
@@ -97,7 +115,7 @@ def _build_templates(ctx: AppContext, server: ServerInfo) -> Jinja2Templates:
             return Markup("<span>never</span>")
         return Markup('<time datetime="{iso}" title="{abs}">{rel}</time>').format(
             iso=when.isoformat(),
-            abs=timefmt.absolute(when, tz),
+            abs=timefmt.absolute(when, ctx.timezone()),  # read each time: Settings can change it
             rel=timefmt.relative(when, ctx.clock.now()),
         )
 
@@ -110,13 +128,15 @@ def _build_templates(ctx: AppContext, server: ServerInfo) -> Jinja2Templates:
     templates = Jinja2Templates(directory=TEMPLATES_DIR, context_processors=[page_context])
     templates.env.globals["time_tag"] = time_tag
     templates.env.globals["score_bucket"] = bucket
+    templates.env.globals["is_sample_url"] = is_sample_url
+    templates.env.globals["asset_version"] = asset_version
 
     def day(value: date | datetime | None) -> str:
         """'Dec 17, 2026' (datetimes in the user's zone); '' for None."""
         if value is None:
             return ""
         if isinstance(value, datetime):
-            value = value.astimezone(tz).date()
+            value = value.astimezone(ctx.timezone()).date()
         return f"{value:%b} {value.day}, {value.year}"
 
     templates.env.filters["sanitized"] = sanitized
@@ -171,15 +191,41 @@ def create_app(
     *,
     host: str = DEFAULT_HOST,
     port: int = DEFAULT_PORT,
-    scheduler: bool = True,
+    scheduler: bool = False,
     http_factory: Callable[[], HttpClient] | None = None,
     resolver: Resolver = default_resolver,
 ) -> FastAPI:
     """Build the app for a server bound to `host:port` (the Host allowlist depends on both).
 
-    `scheduler=False` keeps background refreshes off (E2E tests)."""
+    `scheduler=True` (what `employmentmaxxing serve` passes) refreshes on a timer and sends the
+    daily digest while the app runs; tests leave it off."""
     server = ServerInfo(host=host, port=port)
-    app = FastAPI(title=APP_NAME, version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        background = None
+        if scheduler:
+            background = Scheduler(
+                ctx,
+                app.state.refresh_manager,
+                digest=scheduled_digest(ctx, f"http://127.0.0.1:{port}"),
+            )
+            background.start()
+            app.state.scheduler = background
+        try:
+            yield
+        finally:
+            if background is not None:
+                background.stop()
+
+    app = FastAPI(
+        title=APP_NAME,
+        version=__version__,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        lifespan=lifespan,
+    )
     templates = _build_templates(ctx, server)
     app.state.ctx = ctx
     app.state.server = server
@@ -188,6 +234,7 @@ def create_app(
     app.state.http_factory = http_factory or (lambda: HttpClient(user_agent=ctx.user_agent, clock=ctx.clock))
     app.state.resolver = resolver
     app.state.refresh_manager = RefreshManager(ctx, app.state.http_factory, resolver)
+    app.state.bulk_manager = BulkAddManager(ctx, app.state.http_factory, resolver)
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.include_router(health.router)
     app.include_router(search.router)
@@ -199,6 +246,8 @@ def create_app(
     app.include_router(tracker_io.router)  # before tracker: /tracker/import must win over /tracker/{id}
     app.include_router(tracker.router)
     app.include_router(api_tracker.router)
+    app.include_router(saved.router)
+    app.include_router(settings_page.router)
     _install_error_handlers(app, templates, server)
     app.add_middleware(
         SecurityMiddleware,

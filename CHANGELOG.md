@@ -4,6 +4,46 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 
 ## [Unreleased]
 
+v1.0.0 will be tagged once CI passes on Linux and macOS and the owner signs off (ACCEPTANCE §6).
+
+### Added (after M8)
+- Add several companies at once: paste a list of careers links (one per line, up to 100) on the Companies page. Each is found, confirmed and watched in the background with live progress; links already watched, on unsupported boards or with no board are reported. `employmentmaxxing add-company` also takes several links or `--file`.
+- Two more looks in Settings > Appearance: **Neon Noir** (navy, cyan, magenta) and **Synthwave** (purple, pink, cyan), with near-white text that's easier to read than red on black. Same font, layout and glow; the red terminal look stays the default.
+- Oracle Recruiting Cloud as a company job source: paste a company's Oracle careers link (`…oraclecloud.com/hcmUI/CandidateExperience/…`) to watch it. Posting dates are exact. Recruiter contact details in Oracle's data are never stored.
+- "Remove sample data" in Settings (and `employmentmaxxing demo --remove`). Sample jobs now show a "Sample" badge and no listing links.
+- Clearer messages for job boards that aren't supported yet, now also naming Oracle Taleo, SAP SuccessFactors and Eightfold.
+
+### Fixed (after M8)
+- After an update, browsers could keep showing the old styles or scripts until a hard refresh. Links to those files now change whenever the files do.
+- Loading sample data into a database that already had jobs crashed, and changed the existing jobs' states and statuses. It now touches only the sample jobs.
+
+### Changed (look and feel, chosen by the owner)
+- New default look: deep black background, neon red text, terminal-style IBM Plex Mono font (bundled, works offline), high-contrast green/cyan/amber/grey for scores and statuses. Settings > Appearance offers "Light, for bright rooms".
+- Narrow screens: form fields and grids shrink instead of widening the page; the Status, job-detail and import-problem tables scroll in their own box.
+
+### Fixed
+- A button pressed in the instant after part of a page updated (for example "Mark applied" straight after "Save", or a triage shortcut straight after the next card appeared) could post its form without HTMX and land on a "403 Missing or invalid CSRF token" page. Such submits now wait until HTMX is ready, then go through as normal (regression tests in `tests/e2e/test_journeys.py` and `tests/e2e/test_m7_journeys.py`).
+
+### Added (M8: hardening and release readiness)
+- Settings page: time zone, reminder timing, refresh interval, appearance, scraper interval, the daily email (including the app password, never shown again), backups with restore, setup export and import, job export, and "Delete all data" with typed confirmation. Navigation is now Search, Triage, Saved searches, Tracker, Companies, Insights, Sources, Settings.
+- Commands: `backup`, `export jobs`, `export setup`, `import setup`.
+- A README for people who don't use terminals: double-click quick start per system, the Real Job Score explained, free API keys, backups, troubleshooting, known limitations, and how to add a connector. A Dockerfile.
+- Clear empty states when no source is turned on.
+
+### Changed (M8)
+- Faster searches on big databases (memory-mapped reads, a bigger cache, nightly query-planner upkeep): on 50,000 jobs the search API answers in under 160 ms for 95% of queries.
+- Wide tables scroll inside their own box on small screens instead of widening the page.
+- Every log line from every library is scrubbed of keys and passwords before anything writes it.
+- Times on pages follow a time-zone change right away.
+
+### Added (M7: saved searches, triage, scheduler, digest, scraper plugin)
+- Saved searches: "Save this search" on the Search page; a Saved searches page with each search's filters in plain words, how many new jobs it has found since you last opened it, an "Email me" switch, and open, triage, rename and delete. Opening one marks the jobs found since your previous visit as New.
+- Triage mode: go through a saved search's unseen jobs one at a time. Keyboard: j next, k previous, s save, d dismiss, o open the listing in a new tab, a mark applied, ? help. Every key is also a visible button.
+- Automatic refreshes while the app is running, every `refresh_interval_hours` after the last full refresh (remembered across restarts; skipped while a refresh is already running).
+- Daily email digest through your own email account (set up in config.toml and .env; see the README): new jobs scoring 55+ from searches with "Email me" on, and follow-ups due. Nothing is sent on quiet days. `employmentmaxxing digest` previews it; `--send` sends it.
+- Optional scraper plugin for LinkedIn, Indeed, ZipRecruiter, Glassdoor and Google Jobs (`uv sync --extra scrapers`): off by default, on only after you acknowledge its notice, with hard limits (50 results per search, 200 per site per day, one run per site every 6 hours, a 24-hour pause after a block, no accounts, cookies or proxies). Its own section on the Sources page with per-site switches, the limits and "Disable all".
+- Navigation now includes Triage and Saved searches.
+
 ### Added (M6: application tracker and insights)
 - Application tracker: Save or "Mark applied" on any job card or job page puts it in the tracker with a copy of the posting (title, company, location, link, pay, description, score and posted date at the time), which stays even after the posting closes or disappears.
 - Statuses Saved, Applied, Screening, Interviewing, Offer, Accepted, Rejected, Ghosted, Withdrawn. Any status can move to any other, and each move is recorded in the application's history.

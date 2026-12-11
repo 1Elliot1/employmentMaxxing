@@ -102,6 +102,11 @@ class RefreshManager:
             self._thread.start()
         return True
 
+    def is_running(self) -> bool:
+        """True while a refresh runs (the scheduler skips its tick then, FR-208)."""
+        with self._lock:
+            return self._state.running
+
     def wait(self, timeout: float | None = None) -> bool:
         """Block until the current refresh ends (tests). True when nothing is running any more."""
         thread = self._thread

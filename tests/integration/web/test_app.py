@@ -68,7 +68,7 @@ def test_status_page_shows_checks_and_counts(client: TestClient, ctx: AppContext
     assert "migrations current" in html
     assert str(ctx.paths.data_dir) in html
     assert re.search(r"<dt>Jobs</dt><dd>0</dd>", html)
-    assert 'aria-current="page"' in html
+    assert 'href="/settings" aria-current="true">Settings' in html  # Status lives under Settings (D-067)
     # relative time with the absolute time on hover (NFR-UX-1)
     assert '<time datetime="2026-12-09T15:00:00+00:00" title="Dec 9, 2026' in html
     assert ">just now</time>" in html
@@ -81,6 +81,21 @@ def test_static_assets_are_served(client: TestClient) -> None:
     assert css.status_code == 200
     assert "text/css" in css.headers["content-type"]
     assert client.get("/static/favicon.svg").status_code == 200
+
+
+def test_static_links_carry_a_content_fingerprint(client: TestClient) -> None:
+    """Stylesheet and script links end in ?v=<hash of the file>, so an updated file is fetched
+    again instead of a stale cached copy being reused."""
+    import hashlib
+
+    from employmentmaxxing.web.app import STATIC_DIR, asset_version
+
+    html = client.get("/status").text
+    for path in ("css/app.css", "css/theme-terminal.css", "js/app.js", "vendor/htmx.min.js"):
+        digest = hashlib.sha256((STATIC_DIR / path).read_bytes()).hexdigest()[:10]
+        assert f"/static/{path}?v={digest}" in html
+    assert asset_version("no/such/file.css") == "0"
+    assert client.get(f"/static/css/app.css?v={asset_version('css/app.css')}").status_code == 200
 
 
 def test_AT_SEC_01_csp_header_exact_on_html_and_json(client: TestClient) -> None:

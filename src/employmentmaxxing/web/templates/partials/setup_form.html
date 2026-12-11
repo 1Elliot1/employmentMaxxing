@@ -55,8 +55,13 @@
   <fieldset class="checks">
     <legend>4. LinkedIn and Indeed (optional scraper plugin)</legend>
     <p class="notice">{{ scraper_notice }}</p>
+    {% if scraper_installed %}
+    <label><input type="checkbox" name="scraper" value="on"{% if scraper_on %} checked{% endif %} aria-describedby="scraper-help"> Turn on the scraper plugin</label>
+    <p id="scraper-help" class="help">Ticking this means you've read the notice above. It turns on LinkedIn and Indeed; choose other sites on the Sources page. Leaving it off is the recommended choice: everything else works without it.</p>
+    {% else %}
     <label><input type="checkbox" name="scraper" value="on" disabled aria-describedby="scraper-help"> Turn on the scraper plugin</label>
     <p id="scraper-help" class="help">The plugin isn't installed, so it stays off. That's the recommended choice: everything else works without it.</p>
+    {% endif %}
   </fieldset>
 
   <fieldset>

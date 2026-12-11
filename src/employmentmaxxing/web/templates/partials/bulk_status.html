@@ -1,0 +1,31 @@
+{# Progress of "Add several companies at once". Polls every second while links are being checked; the
+   server answers 286 when the list is done, which stops the polling. #}
+<div id="bulk-status" class="bulk-status"{% if bulk.running %} hx-get="/companies/bulk/status" hx-trigger="every 1s" hx-swap="outerHTML"{% endif %}>
+  {% if bulk_notice %}<p class="notice notice--problem" role="alert">{{ bulk_notice }}</p>{% endif %}
+  {% if bulk.items or bulk.problems %}
+  {% set added = bulk.count("added") %}{% set already = bulk.count("already") %}{% set unsupported = bulk.count("unsupported") %}{% set failed = bulk.count("failed") %}
+  {% if bulk.running %}
+  <p class="bulk-summary" role="status">Checking {{ bulk.done + 1 if bulk.done < bulk.items|length else bulk.done }} of {{ bulk.items|length }}&hellip; {{ added }} added so far.</p>
+  {% elif bulk.items %}
+  <p class="bulk-summary notice notice--ok" role="status" tabindex="-1" data-focus-on-swap>Done: {{ added }} now watched{% if already %}, {{ already }} already watched{% endif %}{% if unsupported %}, {{ unsupported }} not supported yet{% endif %}{% if failed %}, {{ failed }} not added{% endif %}.{% if added %} <a href="/companies?tab=watched">See your watched companies</a>.{% endif %}</p>
+  {% endif %}
+  {% if bulk.error %}<p class="notice notice--problem" role="alert">{{ bulk.error }}</p>{% endif %}
+  {% for problem in bulk.problems %}<p class="help">{{ problem }}</p>{% endfor %}
+  {% if bulk.items %}
+  <div class="table-scroll" role="region" aria-label="Links being added" tabindex="0">
+  <table class="bulk-table">
+    <thead><tr><th scope="col">Link</th><th scope="col">Result</th><th scope="col">Details</th></tr></thead>
+    <tbody>
+      {% for item in bulk.items %}
+      <tr class="bulk-row bulk-row--{{ item.status }}">
+        <th scope="row"><code>{{ item.url }}</code></th>
+        <td><span class="badge badge--{{ {'added': 'ok', 'already': 'info', 'unsupported': 'warn', 'failed': 'fail'}.get(item.status, 'skip') }}">{{ item.label }}</span></td>
+        <td>{% if item.status == 'added' %}{{ item.company }} on {{ item.source }}{% if item.jobs is not none %}, {{ item.jobs }} open job{{ '' if item.jobs == 1 else 's' }}{% endif %}{% else %}{{ item.message }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  {% endif %}
+</div>

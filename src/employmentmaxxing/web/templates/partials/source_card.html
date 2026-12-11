@@ -29,7 +29,7 @@
     <dt>Next run</dt>
     <dd>{% if not card.enabled %}Off{% elif card.missing %}After setup{% elif card.cooldown_until %}Paused until {{ time_tag(card.cooldown_until) }} (the site asked us to slow down){% else %}When you refresh{% endif %}</dd>
     {% if card.budget_day is not none or card.budget_month is not none %}
-    <dt>Calls left</dt>
+    <dt>{{ "Results left" if card.kind == "scraper" else "Calls left" }}</dt>
     <dd>
       {% if card.budget_day is not none %}<span data-budget-day>{{ card.budget_day_left }} of {{ card.budget_day }} today</span>{% endif %}{% if card.budget_day is not none and card.budget_month is not none %} · {% endif %}{% if card.budget_month is not none %}<span data-budget-month>{{ card.budget_month_left }} of {{ card.budget_month }} this month</span>{% endif %}
     </dd>

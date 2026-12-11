@@ -21,6 +21,36 @@
     }
   }
 
+  // HTMX wires up swapped-in content a moment after inserting it (the new nodes carry the
+  // htmx-added class until then). A form submitted in that gap, by a quick click or key press,
+  // would be posted by the browser itself and refused by the CSRF check with a bare 403 page.
+  // Hold such a submit back and resend it, through the same button, once HTMX is ready.
+  document.addEventListener(
+    "submit",
+    function (event) {
+      var form = event.target;
+      var pending = form && form.closest ? form.closest(".htmx-added") : null;
+      if (!pending) {
+        return;
+      }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      var submitter = event.submitter || null;
+      pending.addEventListener(
+        "htmx:load",
+        function () {
+          if (submitter && form.contains(submitter)) {
+            submitter.click();
+          } else if (form.requestSubmit) {
+            form.requestSubmit();
+          }
+        },
+        { once: true }
+      );
+    },
+    true
+  );
+
   // Move keyboard/screen-reader focus to the new results after a search updates them.
   document.addEventListener("htmx:afterSwap", function (event) {
     var target = event.detail.target;
@@ -135,7 +165,9 @@
     var next =
       document.querySelector("#tracker-body [data-focus-after-swap]") ||
       document.querySelector(".notice--problem[data-focus-on-swap]") ||
-      document.querySelector("#application-detail [data-focus-on-swap], #import-step [data-focus-on-swap]");
+      document.querySelector(
+        "#application-detail [data-focus-on-swap], #import-step [data-focus-on-swap], #triage-card [data-focus-on-swap]"
+      );
     if (next) {
       next.focus();
     }
@@ -171,6 +203,47 @@
       drawerOpener.focus();
     }
   });
+
+  // ---- Triage shortcuts (FR-605) ---------------------------------------------------------
+  // j/k/s/d/o/a/? press the control carrying the matching data-triage-key, so every shortcut
+  // does exactly what clicking that control does. Ignored while typing or choosing from a list.
+  document.addEventListener("keydown", function (event) {
+    if (!document.querySelector("[data-triage]") || event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    var target = event.target;
+    var tag = target && target.tagName ? target.tagName.toLowerCase() : "";
+    if (tag === "input" || tag === "textarea" || tag === "select" || (target && target.isContentEditable)) {
+      return;
+    }
+    var key = event.key === "?" ? "?" : String(event.key || "").toLowerCase();
+    var card = document.getElementById("triage-card");
+    var controls = document.querySelectorAll("#triage-card [data-triage-key]");
+    for (var i = 0; i < controls.length; i += 1) {
+      if (controls[i].getAttribute("data-triage-key") === key) {
+        event.preventDefault();
+        pressWhenReady(card, controls[i]);
+        return;
+      }
+    }
+  });
+
+  // HTMX wires up freshly swapped content a moment after inserting it (it carries the htmx-added
+  // class until then). A shortcut pressed in that gap would make the browser submit the form
+  // itself, so wait for the card's htmx:load before pressing the control.
+  function pressWhenReady(card, control) {
+    if (card && card.classList.contains("htmx-added")) {
+      card.addEventListener(
+        "htmx:load",
+        function () {
+          control.click();
+        },
+        { once: true }
+      );
+      return;
+    }
+    control.click();
+  }
 
   document.addEventListener("htmx:beforeRequest", clearError);
 

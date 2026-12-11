@@ -81,7 +81,7 @@ class JsonFormatter(logging.Formatter):
             if key not in _STANDARD_ATTRS and not key.startswith("_"):
                 payload[key] = value
         if record.exc_info:
-            payload["exc"] = self.formatException(record.exc_info)
+            payload["exc"] = record.exc_text or self.formatException(record.exc_info)
         return self.redactor.redact(json.dumps(payload, default=str, ensure_ascii=False))
 
 
@@ -98,6 +98,34 @@ class ConsoleFormatter(logging.Formatter):
 
 
 _redactor = Redactor()
+_factory_installed = False
+
+
+def _install_record_factory() -> None:
+    """Redact every log record as it is created, whichever library logs it and whichever handler
+    (ours, uvicorn's console, a test's capture) ends up writing it (AT-SEC-05)."""
+    global _factory_installed
+    if _factory_installed:
+        return
+    previous = logging.getLogRecordFactory()
+
+    def factory(*args: Any, **kwargs: Any) -> logging.LogRecord:
+        record = previous(*args, **kwargs)
+        try:
+            message = record.getMessage()
+        except (TypeError, ValueError):  # a caller's bad format string: leave it to the handler
+            return record
+        clean = _redactor.redact(message)
+        if clean != message:
+            record.msg, record.args = clean, ()
+        if record.exc_info and not record.exc_text:
+            record.exc_text = _redactor.redact(logging.Formatter().formatException(record.exc_info))
+        if record.stack_info:
+            record.stack_info = _redactor.redact(record.stack_info)
+        return record
+
+    logging.setLogRecordFactory(factory)
+    _factory_installed = True
 
 
 def redactor() -> Redactor:
@@ -114,6 +142,7 @@ def configure_logging(
 ) -> None:
     """Install EmploymentMaxxing's handlers on the root logger. Safe to call more than once."""
     _redactor.add(secrets)
+    _install_record_factory()
     root = logging.getLogger()
     for handler in list(root.handlers):
         if getattr(handler, _HANDLER_MARK, False):

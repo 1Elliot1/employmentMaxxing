@@ -18,6 +18,8 @@ from sqlalchemy.orm import Session
 
 from employmentmaxxing.companies import register_discovered
 from employmentmaxxing.connectors.base import BaseConnector, FetchContext, FetchTarget
+from employmentmaxxing.connectors.plugins.jobspy_adapter import JobSpySiteConnector
+from employmentmaxxing.connectors.plugins.scraper_policy import block_reason as scraper_block_reason
 from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.db.models import Company, Setting, SourceRun
 from employmentmaxxing.domain import NormalizedPosting
@@ -43,6 +45,7 @@ from employmentmaxxing.match.ats_urls import AtsBoard
 from employmentmaxxing.normalize.titles import normalize_title
 from employmentmaxxing.profiles import RoleProfile, load_profiles
 from employmentmaxxing.runtime import AppContext
+from employmentmaxxing.scheduler import record_full_refresh
 
 log = get_logger(__name__)
 
@@ -163,6 +166,8 @@ class Orchestrator:
         self._detail_terms: tuple[str, ...] = ()
         self._search_terms: tuple[str, ...] = ()
         self._rotation: dict[str, tuple[int, int]] = {}
+        # Scraper sites run one query at a time, so a block stops the queries still waiting (SPEC 11).
+        self._serial: dict[str, asyncio.Lock] = {}
 
     async def aclose(self) -> None:
         """Close the HTTP client if this orchestrator created it."""
@@ -204,6 +209,11 @@ class Orchestrator:
                 if until is not None and until > now:
                     self._skip(report, source_id, "*", f"rate limited until {until.isoformat()}")
                     continue
+                if issubclass(cls, JobSpySiteConnector):  # the opt-in plugin's own rules (SPEC section 11)
+                    blocked = scraper_block_reason(session, source_id, self.ctx.settings, now)
+                    if blocked:
+                        self._skip(report, source_id, "*", blocked)
+                        continue
                 per_day, per_month = effective_budget(cls, self.ctx.settings)
                 budgets[source_id] = load_budget(
                     session, source_id, per_day=per_day, per_month=per_month, now=now
@@ -227,6 +237,8 @@ class Orchestrator:
         if maintenance:
             await self._maintain(report)
         report.finished_at = self.ctx.clock.now()
+        if sources is None and company is None and profile is None:
+            await self._record_full_refresh(report.finished_at)
         log.info("refresh finished", extra={"runs": len(report.runs), "by_status": report.by_status()})
         return report
 
@@ -265,6 +277,15 @@ class Orchestrator:
         return targets
 
     async def _run_target(self, connector: BaseConnector, target: FetchTarget, budget: Budget) -> RunResult:
+        if connector.kind != "scraper":
+            return await self._run_target_now(connector, target, budget)
+        lock = self._serial.setdefault(connector.id, asyncio.Lock())
+        async with lock:
+            return await self._run_target_now(connector, target, budget)
+
+    async def _run_target_now(
+        self, connector: BaseConnector, target: FetchTarget, budget: Budget
+    ) -> RunResult:
         async with self._targets:
             started = self.ctx.clock.now()
             if connector.id in self._stopped:
@@ -440,6 +461,16 @@ class Orchestrator:
                 due = nightly_due(session, self.ctx.clock.now())
         if due:
             report.nightly = await run_nightly(self.ctx, self.http, self.resolver or default_resolver)
+
+    async def _record_full_refresh(self, finished_at: datetime) -> None:
+        """The scheduler counts the next refresh from here (FR-208)."""
+
+        def write() -> None:
+            with self.ctx.session_factory() as session, session.begin():
+                record_full_refresh(session, finished_at)
+
+        async with self._db_lock:
+            await asyncio.to_thread(write)
 
     async def _persist(self, report: RefreshReport, budgets: Mapping[str, Budget]) -> None:
         now = self.ctx.clock.now()

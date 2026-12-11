@@ -134,3 +134,23 @@ def test_E2E_05_sources_health_and_run_now(page_strict: Page, failing_source_ser
     expect(card).to_have_class(re.compile(r"source-card--ok"), timeout=20_000)
     expect(card.locator(".badge--ok")).to_have_text("Working")
     expect(card).to_contain_text("4 new")
+
+
+def test_form_submitted_right_after_a_swap_waits_for_htmx(page_strict: Page, jobs_only_server: str) -> None:
+    """HTMX wires up swapped-in content a moment after inserting it. A form submitted in that gap
+    (here: Mark applied straight after Save) must be held back and sent through HTMX, not posted
+    by the browser itself, which the CSRF check refuses with a 403 page. The gap is widened to
+    800 ms so the test is certain to land in it."""
+    page = page_strict
+    page.goto(jobs_only_server + "/search?posted_within=any")
+    page.locator("article.card h2 a").first.click()
+    expect(page.get_by_role("heading", level=1)).to_be_visible()
+    page.evaluate("htmx.config.defaultSettleDelay = 800")
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.get_by_role("button", name="Saved")).to_be_visible()
+    applied = page.get_by_role("button", name="Mark applied")
+    expect(applied).to_be_visible()
+    assert applied.evaluate("el => !!el.closest('.htmx-added')")
+    applied.click()
+    expect(page.locator(".tracked")).to_contain_text("In your tracker: Applied")
+    assert "/track" not in page.url

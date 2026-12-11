@@ -60,7 +60,8 @@ def test_wizard_first_run_page(client: TestClient) -> None:
         assert name in page
     assert "A blank profile I&#39;ll fill in" in page
     for cls in REGISTRY.values():
-        assert f'name="sources" value="{cls.id}"' in page
+        listed = f'name="sources" value="{cls.id}"' in page
+        assert listed is (cls.kind != "scraper")  # the plugin's sites have their own question (step 4)
     assert 'type="password"' in page and "data-toggle-secret" in page and "Not set." in page
     assert (
         "https://developer.adzuna.com/signup" in page and "https://developer.usajobs.gov/apirequest/" in page

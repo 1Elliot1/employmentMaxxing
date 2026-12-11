@@ -63,7 +63,11 @@ def test_sources_page_lists_every_connector(app_client: TestClient) -> None:
     page = app_client.get("/sources").text
     assert "<h1>Sources</h1>" in page and 'aria-current="page">Sources' in page
     for cls in REGISTRY.values():
+        if cls.kind == "scraper":  # shown in the plugin section, as cards only once it's turned on
+            assert f'id="source-{cls.id}"' not in page
+            continue
         assert f'id="source-{cls.id}"' in page and cls.policy.display_name in page
+    assert 'id="scraper-plugin"' in page and "Not installed" in page
     remotive = card(page, "remotive")
     assert "https://remotive.com" in remotive and "Not run yet" in remotive and "Run now" in remotive
     assert "4 of 4 today" in remotive
