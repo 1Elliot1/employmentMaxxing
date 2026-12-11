@@ -13,9 +13,12 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   feature branch and one pull request per item, following "How to work in phase 2" at the end of that file.
   - **C1, "Rename a company": merged** (PR #2, D-080). CI passed on Linux and Windows; macOS waited
     for a runner and didn't start before the merge.
-  - **C2, "Update GitHub Actions versions": done** on branch `phase2/gh-actions` (D-081), checked by its
-    PR's CI run. Note its PR number on the ROADMAP tick in the next branch.
-  - **Next:** item 6, the "Today" page, on branch `phase2/today-page`.
+  - **C2, "Update GitHub Actions versions": merged** (PR #3, D-081), with the `ship-roadmap-item`
+    project skill (the docs, commit, PR, CI and merge checklist) and the ROADMAP's "Ideas for later" list.
+  - **Item 6, the "Today" page: built and gated** on branch `phase2/today-page` (D-082; gate report
+    below). The owner gave the go-ahead to push, open the PR and merge it once CI passes; the next
+    branch puts the PR number on the ROADMAP tick (see `ship-roadmap-item`).
+  - **Next after item 6:** item 2, more company job-board systems (one PR per system).
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
@@ -46,6 +49,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2 item 6: the Today page (2026-12-11)
+- run_gate.py --milestone 8: **PASS** (exit 0) on the second run: Q1 to Q11 pass, 993 tests (0 skipped), coverage 96.9%, E2E pass, 94 AT IDs. The first run failed only Q11: AT-PERF-01 API p95 was 357 ms against the 300 ms budget while a demo server, `uv sync` and a demo load were running in other folders on this laptop. With those stopped, the perf tests passed alone (2 passed) and then in the full gate.
+- Changes: `/today` (D-082) with the daily goal and streak, saved searches with new jobs to triage, follow-ups due and interviews coming up; the `daily_goal` setting; Today first in the navigation and `/` opening it after setup. New tests: `tests/integration/test_today.py` (local-day counting and the streak, the 366-day cap, triage picks with Strong/Good counts, unseen matches without saved searches, what counts as an interview, the page in each state, the setting's limits), E2E keyboard-only journey from Today into triage and back (`tests/e2e/test_today_journey.py`), and axe on `/today` in all four themes.
+- Checked by eye in the browser pane (terminal theme, 800 px wide): the four sections stack in one column, the seven-day strip fits on one line, and the Strong/Good counts and Triage button wrap cleanly.
+
 ### Phase 2 C2: GitHub Actions on Node.js 24 (2026-12-11)
 - CI-only change (`.github/workflows/ci.yml`, D-081); no application code changed since the C1 gate below, so the local gate wasn't rerun. The new action versions are checked by the PR's CI run (`run_gate.py --ci`).
 - Same PR: the `ship-roadmap-item` project skill (the docs, commit, PR, CI and merge steps above as one checklist) and an "Ideas for later" list in the ROADMAP, starting with the owner's idea of finding up-and-coming companies in their fields.

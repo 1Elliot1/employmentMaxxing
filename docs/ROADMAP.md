@@ -26,15 +26,15 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 ### C2. Update GitHub Actions versions (S)
 - [x] Bump `actions/checkout`, `actions/upload-artifact` and `astral-sh/setup-uv` to releases that
   run on Node.js 24 (CI warns that Node.js 20 is deprecated). Check each action's release notes for
-  the current major version; don't guess. (Branch `phase2/gh-actions`, D-081.)
+  the current major version; don't guess. (PR #3, D-081.)
 - **Why:** removes the warnings before GitHub stops running Node 20 actions.
 - **Tip:** docs-only or CI-only commits can include `[skip ci]` in the message to save Actions
   minutes (macOS minutes count 10x on a private repo).
 
 ### 6. "Today" page (M)
-- [ ] A home page for the daily grind: new Strong/Good matches to triage (link into triage), follow-ups
+- [x] A home page for the daily grind: new Strong/Good matches to triage (link into triage), follow-ups
   due today or overdue, upcoming interviews (from tracker next actions), and a daily goal
-  ("3 of 5 applications") set in Settings, with a short streak.
+  ("3 of 5 applications") set in Settings, with a short streak. (Branch `phase2/today-page`, D-082.)
 - **Why:** job hunting is tiring mostly because you have to decide what to do every day. One page that says
   what's next keeps momentum over weeks.
 - **Notes:** reuse the follow-up banner, saved-search "new" counts and tracker queries; no new data
