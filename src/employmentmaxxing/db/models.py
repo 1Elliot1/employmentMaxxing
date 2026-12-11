@@ -238,6 +238,27 @@ class ApplicationEvent(Base):
     note: Mapped[str | None] = mapped_column(Text)
 
 
+class Contact(Base):
+    """Someone at a company: a person you know, a recruiter or a hiring manager (ROADMAP item 9).
+
+    Kept on this computer only, like everything else; never exported to the job sources.
+    """
+
+    __tablename__ = "contact"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("company.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    role: Mapped[str] = mapped_column(String(200), default="")
+    relationship: Mapped[str] = mapped_column(String(16), default="know")
+    reach: Mapped[str] = mapped_column(String(300), default="")
+    referral: Mapped[str] = mapped_column(String(16), default="not_asked")
+    asked_on: Mapped[date | None]
+    notes: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+
+
 class SourceRun(Base):
     """One connector run against one target (FR-202)."""
 

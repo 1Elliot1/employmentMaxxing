@@ -19,6 +19,7 @@ from employmentmaxxing.companies import (
     rename_company,
     update_company,
 )
+from employmentmaxxing.contacts import summaries
 from employmentmaxxing.db.models import Company
 from employmentmaxxing.errors import InvalidInput, NotFound
 from employmentmaxxing.ingest.http import HttpClient
@@ -54,6 +55,7 @@ def companies_page(
         rows = list_companies(session, tab, matching)
         counts = {name: len(list_companies(session, name)) for name in TABS}
         renamed = _renamed_notice(session, request)
+        people = summaries(session, [row.company.id for row in rows])
     return templates.TemplateResponse(
         request,
         "pages/companies.html",
@@ -63,6 +65,7 @@ def companies_page(
             "rows": rows,
             "counts": counts,
             "renamed": renamed,
+            "people": people,
             "source_info": source_info,
             **_bulk_context(_bulk(request).snapshot()),
         },

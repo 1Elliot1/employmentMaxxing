@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{% if only %}People at {{ only.name }}{% else %}People you know{% endif %} · {{ app_name }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="/companies">Companies</a>{% if only %} › <a href="/people">People you know</a>{% endif %}</p>
+<h1>{% if only %}People at {{ only.name }}{% else %}People you know{% endif %}</h1>
+<p class="lede">People at companies you're interested in: friends and former colleagues, recruiters you've talked to and hiring managers, and whether you've asked for a referral. Kept on this computer only.</p>
+{% if notice %}<p id="people-notice" class="notice notice--ok" role="status">{{ notice }}</p>{% endif %}
+
+{% for g in groups %}
+<section class="people-group" aria-labelledby="people-{{ g.company.id }}">
+  <h2 id="people-{{ g.company.id }}">{% if only %}Everyone you know there{% else %}<a href="/people?company={{ g.company.id }}">{{ g.company.name }}</a>{% endif %}</h2>
+  <ul class="contacts">
+    {% for p in g.contacts %}
+    {% set href = reach_href(p.reach) %}
+    <li id="contact-{{ p.id }}" class="contact">
+      <p class="contact__name"><strong>{{ p.name }}</strong>{% if p.role %} · {{ p.role }}{% endif %} <span class="muted">({{ relationships.get(p.relationship, p.relationship) }})</span></p>
+      <p class="contact__referral"><span class="badge {{ 'badge--ok' if p.referral in ('agreed', 'referred') else 'badge--info' if p.referral == 'asked' else 'badge--skip' }}">{{ referrals.get(p.referral, p.referral) }}</span>{% if p.asked_on %} <span class="muted">asked {{ p.asked_on|day }}</span>{% endif %}</p>
+      {% if p.reach %}<p class="contact__reach">{% if href %}<a href="{{ href }}"{% if not href.startswith('mailto:') %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ p.reach }}{% if not href.startswith('mailto:') %}<span class="visually-hidden"> (opens in a new tab)</span>{% endif %}</a>{% else %}{{ p.reach }}{% endif %}</p>{% endif %}
+      {% if p.notes %}<div class="description contact__notes">{{ render_notes(p.notes)|sanitized }}</div>{% endif %}
+      <div class="row-actions">
+        {% with form=p, scope=only.id if only else None %}{% include "partials/contact_edit.html" %}{% endwith %}
+        <form method="post" action="/people/{{ p.id }}/delete" hx-post="/people/{{ p.id }}/delete" hx-confirm="Remove {{ p.name }} from your list? This can't be undone.">
+          {% if only %}<input type="hidden" name="scope" value="{{ only.id }}">{% endif %}
+          <button type="submit" class="secondary small">Remove<span class="visually-hidden"> {{ p.name }}</span></button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
+<div class="empty-state">
+  <h2>{% if only %}No one at {{ only.name }} yet{% else %}No one here yet{% endif %}</h2>
+  <p>Add the people you know below. A friend inside a company is often the fastest way past the pile of applications.</p>
+</div>
+{% endfor %}
+
+{% include "partials/contact_add.html" %}
+{% endblock %}

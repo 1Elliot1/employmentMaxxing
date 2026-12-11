@@ -129,7 +129,7 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 - **Why:** the early-applicant advantage, without keeping the app open.
 
 ### 9. Contacts and referrals per company (M)
-- [ ] People you know at a company, recruiters you've talked to, and whether you've asked for a
+- [x] (PR #12, D-089) People you know at a company, recruiters you've talked to, and whether you've asked for a
   referral; shown on the company row and the application drawer. Local only.
 - **Why:** a referral is widely considered the biggest single boost to getting an interview.
   Tracking contacts at watched companies makes asking a habit.

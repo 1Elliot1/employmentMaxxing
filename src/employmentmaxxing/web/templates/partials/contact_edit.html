@@ -1,0 +1,12 @@
+{# Edit one person (ROADMAP item 9). Needs `p` (the Contact), `form` (what to show: the saved values or
+   what was typed) and `scope` (the company id when on its own page). #}
+{% set problem = error is defined and error %}
+<details id="edit-contact-{{ p.id }}" class="edit-contact"{% if problem %} open{% endif %}>
+  <summary>Edit<span class="visually-hidden"> {{ p.name }}</span></summary>
+  <form method="post" action="/people/{{ p.id }}" hx-post="/people/{{ p.id }}" hx-target="#edit-contact-{{ p.id }}" hx-swap="outerHTML">
+    {% if problem %}<p class="notice notice--problem" role="alert" tabindex="-1" data-focus-on-swap>{{ error }}</p>{% endif %}
+    {% if scope %}<input type="hidden" name="scope" value="{{ scope }}">{% endif %}
+    {% with f=form, pid="c" ~ p.id %}{% include "partials/contact_fields.html" %}{% endwith %}
+    <button type="submit" class="small">Save<span class="visually-hidden"> {{ p.name }}</span></button>
+  </form>
+</details>

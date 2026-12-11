@@ -13,6 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from employmentmaxxing.connectors.registry import REGISTRY
+from employmentmaxxing.contacts import REFERRALS, summaries
 from employmentmaxxing.db.models import Job, Posting, SavedSearch, Setting
 from employmentmaxxing.demo import load_demo
 from employmentmaxxing.errors import NotFound
@@ -212,6 +213,8 @@ def job_page(job_id: int, request: Request, ctx: ContextDep, templates: Template
             "posted": posted_badge(detail.job, now, tz),
             "salary": salary_text(detail.job),
             "pay_hint": pay_hint(session, detail.job, load_profiles(ctx.paths).profiles, now),
+            "people": summaries(session, [detail.job.company_id or 0]).get(detail.job.company_id or 0),
+            "referrals": REFERRALS,
             "sources": source_links(detail.postings),
             "source_info": source_info,
             "dismiss_reasons": DISMISS_REASONS,
