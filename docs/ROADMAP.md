@@ -129,7 +129,7 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 - **Why:** the early-applicant advantage, without keeping the app open.
 
 ### 9. Contacts and referrals per company (M)
-- [ ] People you know at a company, recruiters you've talked to, and whether you've asked for a
+- [x] (PR #12, D-089) People you know at a company, recruiters you've talked to, and whether you've asked for a
   referral; shown on the company row and the application drawer. Local only.
 - **Why:** a referral is widely considered the biggest single boost to getting an interview.
   Tracking contacts at watched companies makes asking a habit.
@@ -140,19 +140,34 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 
 Noted so they aren't lost; not agreed or sized yet. Talk them through with the owner before starting.
 
-### Find up-and-coming companies in the owners' fields (idea, 2026-12-11)
-- [ ] On request (a "Find new companies" button; perhaps on a schedule later), look through public
-  lists and news (funding announcements, "companies hiring now" roundups, tech and marketing trade
-  press) for companies growing in the owners' fields: security, engineering, ML/AI and data science
-  for one owner; copywriting, advertising and marketing for the other. Show them as suggestions with
-  where each one came from; the user picks which to watch, and adding one runs normal detection.
-- **Why:** the watch list only grows from companies the owners already know or that other sources
-  link to, and fast-growing companies are often the ones hiring most.
-- **Open questions:** which sources are free and allowed to be read automatically (terms, rate
-  limits); suggest only, or add automatically under a cap like `max_watched_companies`; how to match
-  a company to the role profiles. Builds on item 1 (add a company by its website), since news names a
-  company and its website, not its job-board system, and slugs are never guessed.
-
+### Find up-and-coming companies in the owners' fields (idea, 2026-12-11; brainstormed 2026-12-11)
+- [ ] A rundown of companies that are hiring hard right now, or are newly successful and still hiring,
+  in the owners' fields (security, engineering, ML/AI and data for one owner; copywriting, advertising
+  and marketing for the other): for each, *why* it's listed and its open jobs that match the profiles.
+  Not "they're growing" in general: the point is a short list worth watching or applying to this week.
+- **Signals, cheapest and most trustworthy first:**
+  1. *Hiring momentum from data the app already collects* (recommended first; no new source, no
+     terms to check): new jobs per company in the last 3 weeks against its usual rate, how many match
+     the profiles, and how a watched board's size changes between refreshes. Covers watched and
+     discovered companies and every company that keyword sources (Adzuna, Remotive, USAJOBS…) turn up.
+     Shares its history queries with item 5 (hiring patterns), so build them together or right after.
+  2. *Companies the sources keep mentioning that you don't watch:* many recent matching jobs from
+     one company across job boards, with its own board found by discovery; a "Watch" button away.
+  3. *Funding news:* public funding filings (the SEC's EDGAR Form D list is free, official and
+     dated) and funding-news RSS feeds. A company that just raised money usually hires over the next
+     months. Needs name-to-website matching and item 1 (add a company by its website), since a filing
+     names a company, not its job board; slugs are never guessed.
+  4. *Hacker News "Who is hiring?"* (item 3): a company posting there month after month is hiring
+     steadily; a first-time poster with several roles is often a young company that just raised.
+  5. *A warning, not a reason:* public layoff notices (state WARN lists) mark companies that are
+     cutting, so a "rising" label isn't shown for them.
+- **How it could look:** a "Hiring now" tab on the Companies page (and a short "Companies hiring
+  fast" card on Today) rather than a news page: each company with its reason in numbers ("14 new
+  jobs in 3 weeks, usually 3; 5 match your profiles"), where each signal came from, its matching open
+  jobs, and Watch / Ignore. A weekly digest section could repeat the top few.
+- **Open questions:** thresholds that avoid noise from big companies that always post a lot (compare
+  a company with its own history, not with others); whether funding sources' terms allow automatic
+  reading; suggest only, or add automatically under a cap like `max_watched_companies`.
 ---
 
 ## Not planned

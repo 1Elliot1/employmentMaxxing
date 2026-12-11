@@ -43,6 +43,7 @@ from employmentmaxxing.web.routes import (
     api_tracker,
     companies,
     health,
+    people,
     profiles,
     saved,
     search,
@@ -241,6 +242,7 @@ def create_app(
     app.include_router(today.router)
     app.include_router(api.router)
     app.include_router(companies.router)
+    app.include_router(people.router)
     app.include_router(sources.router)
     app.include_router(setup.router)
     app.include_router(profiles.router)

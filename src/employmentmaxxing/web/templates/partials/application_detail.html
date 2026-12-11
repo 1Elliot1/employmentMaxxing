@@ -48,6 +48,22 @@
   </section>
   {% endif %}
 
+  {% if company or snap.company %}
+  <section aria-labelledby="people-heading">
+    <h3 id="people-heading">People at {{ company.name if company else snap.company }}</h3>
+    {% if contacts %}
+    <ul class="contacts">
+      {% for p in contacts %}<li><strong>{{ p.name }}</strong>{% if p.role %} · {{ p.role }}{% endif %}: {{ referrals.get(p.referral, p.referral) }}{% if p.asked_on %} <span class="muted">(asked {{ p.asked_on|day }})</span>{% endif %}</li>{% endfor %}
+    </ul>
+    <p><a href="/people?company={{ company.id }}">Edit people at {{ company.name }}</a></p>
+    {% elif company %}
+    <p class="muted">No one yet. <a href="/people?company={{ company.id }}#add-contact">Add someone you know at {{ company.name }}</a>; a referral often gets an application read.</p>
+    {% else %}
+    <p class="muted">No one yet. <a href="/people?new_company={{ snap.company|urlencode }}#add-contact">Add someone you know at {{ snap.company }}</a>; a referral often gets an application read.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
   <section aria-labelledby="history-heading">
     <h3 id="history-heading">History</h3>
     <ol class="history">

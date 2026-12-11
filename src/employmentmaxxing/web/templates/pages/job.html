@@ -19,6 +19,8 @@
     </ul>
     <p class="posted-explainer">{{ posted.tooltip }}.</p>
     {% if pay_hint %}<p class="pay-hint">{{ pay_hint.text() }} <a href="/insights#pay-heading">All pay ranges</a></p>{% endif %}
+    {% if people %}<p class="people-hint">You know {{ people.count }} {{ 'person' if people.count == 1 else 'people' }} at {{ job.company_name }}{% if people.referral != 'not_asked' %} ({{ referrals[people.referral]|lower }}){% endif %}. <a href="/people?company={{ job.company_id }}">See who</a></p>
+    {% elif job.company_id %}<p class="people-hint">Know someone at {{ job.company_name }}? <a href="/people?company={{ job.company_id }}#add-contact">Add them</a> to keep track of a referral.</p>{% endif %}
     {% if refresh_note %}
     <p class="notice">The posted date was refreshed. {{ refresh_note }}.</p>
     {% endif %}

@@ -1,0 +1,37 @@
+{# Fields for adding or editing a person (ROADMAP item 9). Needs `f` (a ContactForm or a Contact) and
+   `pid`, a prefix that keeps the ids unique when several forms are on the page. #}
+<div class="form-grid">
+  <div>
+    <label for="{{ pid }}-name">Name</label>
+    <input id="{{ pid }}-name" name="name" type="text" required maxlength="200" autocomplete="off" value="{{ f.name }}">
+  </div>
+  <div>
+    <label for="{{ pid }}-role">Their job</label>
+    <input id="{{ pid }}-role" name="role" type="text" maxlength="200" value="{{ f.role }}">
+  </div>
+  <div>
+    <label for="{{ pid }}-relationship">Who they are to you</label>
+    <select id="{{ pid }}-relationship" name="relationship">
+      {% for key, label in relationships.items() %}<option value="{{ key }}"{% if key == f.relationship %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="{{ pid }}-reach">How to reach them</label>
+    <input id="{{ pid }}-reach" name="reach" type="text" maxlength="300" value="{{ f.reach }}" aria-describedby="{{ pid }}-reach-help">
+    <p id="{{ pid }}-reach-help" class="help">An email address or a profile link, if you like.</p>
+  </div>
+  <div>
+    <label for="{{ pid }}-referral">Referral</label>
+    <select id="{{ pid }}-referral" name="referral">
+      {% for key, label in referrals.items() %}<option value="{{ key }}"{% if key == f.referral %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="{{ pid }}-asked">Date you asked</label>
+    <input id="{{ pid }}-asked" name="asked_on" type="date" value="{{ f.asked_on or '' }}" aria-describedby="{{ pid }}-asked-help">
+    <p id="{{ pid }}-asked-help" class="help">Left empty, today is filled in when the referral moves past "Not asked".</p>
+  </div>
+</div>
+<label for="{{ pid }}-notes">Notes</label>
+<textarea id="{{ pid }}-notes" name="notes" rows="3" maxlength="5000" aria-describedby="{{ pid }}-notes-help">{{ f.notes }}</textarea>
+<p id="{{ pid }}-notes-help" class="help">Markdown works: **bold**, *italic*, lists, and links.</p>

@@ -1,0 +1,18 @@
+{# "Add someone" (ROADMAP item 9). On its company's page the company is fixed; otherwise it's typed,
+   and a company that isn't in your list yet is added (not watched). A problem re-renders this block. #}
+<section id="add-contact" class="add-contact" aria-labelledby="add-contact-heading">
+  <h2 id="add-contact-heading">Add someone{% if only %} at {{ only.name }}{% endif %}</h2>
+  <form method="post" action="/people" hx-post="/people" hx-target="#add-contact" hx-swap="outerHTML">
+    {% if error %}<p id="add-contact-error" class="notice notice--problem" role="alert" tabindex="-1" data-focus-on-swap>{{ error }}</p>{% endif %}
+    {% if only %}
+    <input type="hidden" name="scope" value="{{ only.id }}">
+    {% else %}
+    <label for="new-company">Company</label>
+    <input id="new-company" name="company" type="text" required maxlength="200" list="company-names" value="{{ company_value }}" aria-describedby="new-company-help">
+    <datalist id="company-names">{% for name in company_names %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+    <p id="new-company-help" class="help">Pick one from your Companies list or type a new name.</p>
+    {% endif %}
+    {% with f=form, pid="new" %}{% include "partials/contact_fields.html" %}{% endwith %}
+    <button type="submit">Add person</button>
+  </form>
+</section>

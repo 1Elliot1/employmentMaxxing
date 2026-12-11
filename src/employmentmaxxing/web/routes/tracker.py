@@ -11,6 +11,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
+from employmentmaxxing.contacts import REFERRALS, company_for_application, contacts_at
 from employmentmaxxing.db.models import Application, Job
 from employmentmaxxing.errors import InvalidInput, NotFound
 from employmentmaxxing.runtime import AppContext
@@ -169,6 +170,7 @@ def application_action(
 
 def _detail_context(session: Session, ctx: AppContext, app: Application) -> dict[str, Any]:
     job = session.get(Job, app.job_id) if app.job_id is not None else None
+    company = company_for_application(session, app)
     return {
         "active": "tracker",
         "app": app,
@@ -181,6 +183,9 @@ def _detail_context(session: Session, ctx: AppContext, app: Application) -> dict
         "methods": METHODS,
         "tz": ctx.timezone(),
         "source_name": source_name,
+        "company": company,
+        "contacts": contacts_at(session, company.id) if company is not None else [],
+        "referrals": REFERRALS,
     }
 
 
