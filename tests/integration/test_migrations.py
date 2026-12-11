@@ -105,7 +105,7 @@ def test_unknown_newer_revision_is_refused(db_url: str, engine: Engine) -> None:
     status = migration_status(engine)
     assert status.unknown_revision
     assert not status.at_head
-    with pytest.raises(MigrationError, match="newer than this copy"):
+    with pytest.raises(MigrationError, match="newer than this version"):
         upgrade_to_head(db_url)
 
 
