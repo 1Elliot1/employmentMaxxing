@@ -28,7 +28,6 @@
     {% elif detail.apply_url %}<a class="button-link button-link--primary" href="{{ detail.apply_url }}" target="_blank" rel="noopener noreferrer">Apply on company site<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
     {% with job_id=job.id, state=detail.state, reason=detail.dismissed_reason, open_url=None, where="page" %}{% include "partials/job_actions.html" %}{% endwith %}
   </div>
-  <p class="muted">EmploymentMaxxing never applies or fills in forms for you.</p>
 
   <div class="detail-grid">
     <section aria-labelledby="desc-heading" class="description">

@@ -76,7 +76,7 @@ def detect_url(url: str) -> Detection | None:
             f"unsupported:{unsupported}",
             confidence="url",
             message=f"That job board runs on {UNSUPPORTED_NAMES.get(unsupported, unsupported)}, which "
-            "EmploymentMaxxing doesn't support yet.",
+            "isn't supported yet.",
         )
     return None
 
@@ -114,8 +114,7 @@ async def detect(url: str, http: HttpClient, *, resolver: Resolver = default_res
             return Detection(
                 f"unsupported:{name}",
                 confidence="page",
-                message=f"This page uses {UNSUPPORTED_NAMES.get(name, name)}, which EmploymentMaxxing "
-                "doesn't support yet.",
+                message=f"This page uses {UNSUPPORTED_NAMES.get(name, name)}, which isn't supported yet.",
             )
     return Detection("unknown", message=UNKNOWN_HINT)
 

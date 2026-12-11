@@ -64,7 +64,7 @@ def test_status_page_shows_checks_and_counts(client: TestClient, ctx: AppContext
     assert response.status_code == 200
     html = response.text
     assert "<h1>Status</h1>" in html
-    assert "Everything EmploymentMaxxing needs is in place." in html
+    assert "Everything is in place." in html
     assert "migrations current" in html
     assert str(ctx.paths.data_dir) in html
     assert re.search(r"<dt>Jobs</dt><dd>0</dd>", html)

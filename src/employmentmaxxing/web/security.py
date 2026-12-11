@@ -99,7 +99,7 @@ class SecurityMiddleware:
 
     def _reject_reason(self, method: str, headers: Headers, cookie_token: str) -> tuple[int, str] | None:
         if headers.get("host", "").lower() not in self.allowed_hosts:
-            return 400, "Invalid Host header. Open EmploymentMaxxing at http://127.0.0.1 with its port."
+            return 400, "Invalid Host header. Open the app at http://127.0.0.1 with its port."
         if method.upper() not in UNSAFE_METHODS:
             return None
         if _origin_of(headers) not in self.allowed_origins:

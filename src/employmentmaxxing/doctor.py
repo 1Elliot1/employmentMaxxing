@@ -81,7 +81,7 @@ def check_python(version_info: tuple[int, ...] | None = None) -> Check:
     shown = ".".join(str(part) for part in info[:3])
     if info[:2] >= MIN_PYTHON:
         return Check("python", "Python", Status.OK, f"Python {shown}")
-    return Check("python", "Python", Status.FAIL, f"Python {shown}; EmploymentMaxxing needs 3.12 or newer")
+    return Check("python", "Python", Status.FAIL, f"Python {shown}; 3.12 or newer is needed")
 
 
 def check_data_dir(paths: Paths) -> Check:
@@ -129,7 +129,7 @@ def check_database(db_url: str) -> Check:
             "database",
             label,
             Status.FAIL,
-            f"schema version {state.current} is newer than this copy of EmploymentMaxxing ({state.head}); "
+            f"schema version {state.current} is newer than this version of the app ({state.head}); "
             "update the app",
         )
     if state.at_head:

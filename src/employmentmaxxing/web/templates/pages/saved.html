@@ -2,13 +2,13 @@
 {% block title %}Saved searches · {{ app_name }}{% endblock %}
 {% block content %}
 <h1>Saved searches</h1>
-<p class="lede">Searches you come back to. Each one counts the jobs found since you last opened it. Save a search from the Search page with <strong>Save this search</strong>.</p>
+<p class="lede">Searches you come back to, each with a count of jobs found since you last opened it. Save one from Search with <strong>Save this search</strong>.</p>
 {% include "partials/saved_list.html" %}
 
 <section class="digest-box" aria-labelledby="digest-heading">
   <h2 id="digest-heading">Daily email</h2>
   {% if digest_enabled and not mail_missing %}
-  <p>Once a day after {{ digest_time }}, while {{ app_name }} is running, it emails you new jobs scoring {{ digest_min_score }} or more from searches with <strong>Email me</strong> on, plus follow-ups that are due. If there's nothing new, nothing is sent.</p>
+  <p>Once a day after {{ digest_time }}, while the app is running, you get an email with new jobs scoring {{ digest_min_score }} or more from searches with <strong>Email me</strong> on, plus follow-ups that are due. If there's nothing new, nothing is sent.</p>
   {% elif digest_enabled %}
   <p class="notice">The daily email is on, but it isn't set up yet: missing {{ mail_missing|join(", ") }}. See "Daily email" in the README.</p>
   {% else %}

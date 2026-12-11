@@ -83,7 +83,7 @@
   </div>
   <label for="f-url">Link to the listing</label>
   <input id="f-url" name="url" type="url" maxlength="2000" value="{{ f.url or '' }}" aria-describedby="f-url-help">
-  <p id="f-url-help" class="help">If {{ app_name }} already knows this job, they're linked when you add it.</p>
+  <p id="f-url-help" class="help">If the job is already here, they're linked when you add it.</p>
   {% if with_description %}
   <label for="f-description">Job description (optional)</label>
   <textarea id="f-description" name="description" rows="6">{{ f.description or '' }}</textarea>

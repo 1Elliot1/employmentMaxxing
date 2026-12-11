@@ -210,7 +210,7 @@ def test_unsupported_ats(url: str, name: str | None) -> None:
         detection = detect_url(url)
         assert detection is not None and detection.ats_type == f"unsupported:{name}"
         assert not detection.supported
-        assert "doesn't support yet" in detection.message
+        assert "isn't supported yet" in detection.message
 
 
 def test_normalize_input_adds_scheme() -> None:
