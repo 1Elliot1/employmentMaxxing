@@ -19,7 +19,7 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 ### C1. Rename a company (S)
 - [ ] Companies page: edit a watched company's display name; search, tracker snapshots and the
   digest use it.
-- **Why:** boards that don't report a company name (Oracle, Workday) leave names like `jpmc`.
+- **Why:** boards that don't report a company name (Oracle, Workday) leave the board's short code as the name (e.g. `acme` instead of "Acme Inc").
 - **Notes:** rename only `Company.name`/`company_key`; jobs keep their `company_name` unless the user
   chooses "also update existing jobs". Test with a watched Oracle company.
 
