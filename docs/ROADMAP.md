@@ -18,15 +18,15 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 
 ### C1. Rename a company (S)
 - [x] Companies page: edit a watched company's display name; search, tracker snapshots and the
-  digest use it. (Branch `phase2/rename-company`, D-080.)
+  digest use it. (PR #2, D-080.)
 - **Why:** boards that don't report a company name (Oracle, Workday) leave the board's short code as the name (e.g. `acme` instead of "Acme Inc").
 - **Notes:** rename only `Company.name`/`company_key`; jobs keep their `company_name` unless the user
   chooses "also update existing jobs". Test with a watched Oracle company.
 
 ### C2. Update GitHub Actions versions (S)
-- [ ] Bump `actions/checkout`, `actions/upload-artifact` and `astral-sh/setup-uv` to releases that
+- [x] Bump `actions/checkout`, `actions/upload-artifact` and `astral-sh/setup-uv` to releases that
   run on Node.js 24 (CI warns that Node.js 20 is deprecated). Check each action's release notes for
-  the current major version; don't guess.
+  the current major version; don't guess. (Branch `phase2/gh-actions`, D-081.)
 - **Why:** removes the warnings before GitHub stops running Node 20 actions.
 - **Tip:** docs-only or CI-only commits can include `[skip ci]` in the message to save Actions
   minutes (macOS minutes count 10x on a private repo).
@@ -131,6 +131,25 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 
 ---
 
+## Ideas for later (not scheduled)
+
+Noted so they aren't lost; not agreed or sized yet. Talk them through with the owner before starting.
+
+### Find up-and-coming companies in the owners' fields (idea, 2026-12-11)
+- [ ] On request (a "Find new companies" button; perhaps on a schedule later), look through public
+  lists and news (funding announcements, "companies hiring now" roundups, tech and marketing trade
+  press) for companies growing in the owners' fields: security, engineering, ML/AI and data science
+  for one owner; copywriting, advertising and marketing for the other. Show them as suggestions with
+  where each one came from; the user picks which to watch, and adding one runs normal detection.
+- **Why:** the watch list only grows from companies the owners already know or that other sources
+  link to, and fast-growing companies are often the ones hiring most.
+- **Open questions:** which sources are free and allowed to be read automatically (terms, rate
+  limits); suggest only, or add automatically under a cap like `max_watched_companies`; how to match
+  a company to the role profiles. Builds on item 1 (add a company by its website), since news names a
+  company and its website, not its job-board system, and slugs are never guessed.
+
+---
+
 ## Not planned
 
 Auto-applying (never). AI writing (a v1 non-goal; revisit only if both owners ask, since it would
@@ -147,7 +166,8 @@ over the network (would open the local app to the network).
    `CHANGELOG.md` (Unreleased) and the README where users would notice.
 4. Run the full gate: `uv run python .claude/skills/milestone-gate/scripts/run_gate.py --milestone 8`.
    Add the result to `PROGRESS.md` under "Gate reports".
-5. Commit with the attribution trailer; **push and open the PR only when the owner says so**. The
+5. Commit with the attribution trailer; **push and open the PR only when the owner says so**
+   (the `ship-roadmap-item` skill walks through steps 3 to 7). The
    GitHub CLI isn't installed on the owner's machine: PRs are opened in the browser (the built-in
    browser pane is signed in to GitHub).
 6. CI runs on the PR (Linux, Windows, macOS; `--ci`, so Q1–Q10). GitHub's macOS runners have often been

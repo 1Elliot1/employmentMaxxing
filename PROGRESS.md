@@ -11,10 +11,12 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   on Linux and Windows for the final commit (macOS wasn't run that time because GitHub had no Mac available).
 - **Phase 2 is under way.** The plan, its order and the reasons are in **`docs/ROADMAP.md`**: one
   feature branch and one pull request per item, following "How to work in phase 2" at the end of that file.
-  - **C1, "Rename a company": built and gated** on branch `phase2/rename-company` (D-080; gate report
-    below), **not yet committed or pushed**. Next steps: commit (with the attribution trailer), then the
-    owner's go-ahead to push and open the PR, CI, merge, and the PR number on the ROADMAP tick.
-  - **Next after C1:** C2, "Update GitHub Actions versions", on a new branch from `main` once C1 has merged.
+  - **C1, "Rename a company": merged** (PR #2, D-080). CI passed on Linux and Windows; macOS waited
+    for a runner and didn't start before the merge.
+  - **C2, "Update GitHub Actions versions": done** on branch `phase2/gh-actions` (D-081), checked by its
+    PR's CI run. Note its PR number on the ROADMAP tick in the next branch.
+  - **Next:** item 6, the "Today" page, on branch `phase2/today-page`.
+  - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
   them.
@@ -44,6 +46,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2 C2: GitHub Actions on Node.js 24 (2026-12-11)
+- CI-only change (`.github/workflows/ci.yml`, D-081); no application code changed since the C1 gate below, so the local gate wasn't rerun. The new action versions are checked by the PR's CI run (`run_gate.py --ci`).
+- Same PR: the `ship-roadmap-item` project skill (the docs, commit, PR, CI and merge steps above as one checklist) and an "Ideas for later" list in the ROADMAP, starting with the owner's idea of finding up-and-coming companies in their fields.
+
 ### Phase 2 C1: rename a company (2026-12-11)
 - run_gate.py --milestone 8: **PASS** (exit 0) on the first run. 983 unit/integration tests, coverage 96.9%, E2E pass, perf within budget, 94 AT IDs.
 - Changes: Rename on every Companies row, with "Also use it for jobs already found and in your Tracker" (D-080). New tests: `tests/integration/test_rename_company.py` (watched Oracle board named by its code: jobs, search index, tracker snapshots, digest, the next refresh, name checks, key matching), Companies page tests (HTMX and plain posts, problems, CSRF/Origin), E2E keyboard-only rename, and axe on the open form in all four themes.
