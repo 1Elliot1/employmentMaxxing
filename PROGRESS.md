@@ -2,17 +2,43 @@
 
 Update this file as you work. A milestone is checked only after `milestone-gate` passes, and its gate report is pasted below it.
 
+## Where to pick up (read this first)
+*Updated 2026-12-11, at the end of the build session.*
+
+- **v1 is done and merged into `main`** (PR #1, milestones M0–M8 plus the owner-requested work since:
+  terminal/Neon Noir/Synthwave themes, the Oracle source, sample-data removal and bulk add; DECISIONS
+  D-073 to D-079). The last local gate passed with 976 tests; CI passed on Linux, Windows and macOS (run 6) and
+  on Linux and Windows for the final commit (macOS wasn't run that time because GitHub had no Mac available).
+- **Next: phase 2.** The plan, its order and the reasons are in **`docs/ROADMAP.md`**. Start at the first
+  unticked item (C1, "Rename a company"), one feature branch and one pull request per item, following
+  "How to work in phase 2" at the end of that file.
+- **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
+  `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
+  them.
+- **Working notes from the build session** (Windows dev machine):
+  - Don't push or open PRs without the owner's go-ahead. `gh` isn't installed; PRs are opened in the
+    built-in browser pane, which is signed in to GitHub. To read a CI failure without saving files,
+    the run's report zip can be read in the page (or read the "Show gate report" step in the log).
+  - Python's `write_text` on Windows writes CRLF; files here are LF, so write with `write_bytes(s.encode())`.
+  - Set `PYTHONUTF8=1` for the fixture recorder, or printing its summary fails on the console.
+  - AT-PERF-01 is close to its budget on this laptop: stop any other running copy of the app before
+    the gate, and treat a single miss as noise only if it then passes alone and in the gate (C3 fixes
+    the cause).
+  - Static CSS/JS links carry a content hash computed at server start: restart a running server to
+    see stylesheet edits.
+
+
 | M | Scope (SPEC §12) | Status | Gate date |
 |---|---|---|---|
-| M0 | Skeleton, tooling, CI, DB, serve, doctor, launchers (basic) | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-09 |
-| M1 | Connector framework + Greenhouse/Lever/Ashby + normalization + dedupe v1 | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-09 |
-| M2 | Search UI + API + FTS + filters + job detail + demo mode | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-09 |
-| M3 | SmartRecruiters/Workable/Workday/JSON-LD + detection + discovery | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-09 |
-| M4 | API & feed sources + query generation + budgets + profile editor/wizard | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-10 |
-| M5 | Liveness, reposts, date refresh, disclosure, Real Job Score | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-10 |
-| M6 | Tracker + Insights | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-10 |
-| M7 | Scraper plugin, saved searches, triage, scheduler, digest | ☑ Windows (local gate); Linux/macOS CI pending push | 2026-12-10 |
-| M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ Windows (local gate); Linux/macOS CI and v1 sign-off pending | 2026-12-10 |
+| M0 | Skeleton, tooling, CI, DB, serve, doctor, launchers (basic) | ☑ local gate; CI on Linux, Windows, macOS | 2026-12-09 |
+| M1 | Connector framework + Greenhouse/Lever/Ashby + normalization + dedupe v1 | ☑ local gate; CI on Linux, Windows, macOS | 2026-12-09 |
+| M2 | Search UI + API + FTS + filters + job detail + demo mode | ☑ local gate; CI on Linux, Windows, macOS | 2026-12-09 |
+| M3 | SmartRecruiters/Workable/Workday/JSON-LD + detection + discovery | ☑ local gate; CI on Linux, Windows, macOS | 2026-12-09 |
+| M4 | API & feed sources + query generation + budgets + profile editor/wizard | ☑ local gate; CI on Linux, Windows, macOS | 2026-12-10 |
+| M5 | Liveness, reposts, date refresh, disclosure, Real Job Score | ☑ local gate; CI on Linux, Windows, macOS | 2026-12-10 |
+| M6 | Tracker + Insights | ☑ local gate; CI on Linux, Windows, macOS | 2026-12-10 |
+| M7 | Scraper plugin, saved searches, triage, scheduler, digest | ☑ local gate; CI on Linux, Windows, macOS | 2026-12-10 |
+| M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
 ### After M8: add several companies at once (2026-12-11)
@@ -270,5 +296,6 @@ Format:
 -->
 
 ## Blocked on human
-- **M0 CI matrix:** push the repo to GitHub so the gate runs on Linux and macOS (`.github/workflows/ci.yml`, now at `GATE_MILESTONE: "5"`). Verified locally on Windows only.
-- **M4 live check (optional):** free Adzuna (`ADZUNA_APP_ID`, `ADZUNA_APP_KEY`) and USAJOBS (`USAJOBS_API_KEY` + contact email) keys, entered in Setup, to confirm those connectors against the real APIs.
+- **v1.0.0 sign-off:** fresh install with the launchers on the owner's Windows machine and the copywriter's Mac, then tag (ROADMAP C4).
+- **Optional live checks:** free Adzuna (`ADZUNA_APP_ID`, `ADZUNA_APP_KEY`) and USAJOBS (`USAJOBS_API_KEY` + contact email) keys, entered in Setup, to confirm those connectors against the real APIs.
+- **Exact-date share (D-071):** needs real employer boards watched; the owners' company lists go into Companies > "Add several companies at once".

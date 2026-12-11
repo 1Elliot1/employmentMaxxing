@@ -2,6 +2,12 @@
 
 You are building **EmploymentMaxxing**, a local job-search platform that pulls postings from company career sites and job feeds, ranks them by how likely they are to be real and recent, and tracks applications. Two people will use it: a technical security engineer, and a non-technical copywriter who will only ever double-click a launcher.
 
+## Current phase
+v1 (M0–M8) is complete and merged. **Phase 2 is planned in `docs/ROADMAP.md`: start there**, at the first
+unticked item, and read "Where to pick up" at the top of `PROGRESS.md` for the state of things and
+working notes. The rules below still apply; "build milestone by milestone" now means "one roadmap item
+per branch and pull request, gate before each PR".
+
 ## Read first (in this order)
 1. `SPEC.md`: what to build (requirement IDs `FR-`/`NFR-`, MoSCoW priorities, milestones M0–M8).
 2. `docs/ACCEPTANCE.md`: **what "done" and "tests pass" mean.** This is binding.

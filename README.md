@@ -110,4 +110,5 @@ Commands: `serve`, `init`, `demo`, `refresh`, `detect`, `add-company` (one or mo
 | `config/role_profiles.example.yaml` | Starter search profiles (copywriting, marketing, security, security data/ML) |
 | `.claude/skills/` | Project skills the agent uses while building |
 | `PROGRESS.md`, `docs/DECISIONS.md`, `docs/LIVE_CHECK.md` | Logs the agent keeps up to date |
+| `docs/ROADMAP.md` | What's planned next (phase 2), in order |
 | `src/employmentmaxxing/web/static/vendor/` | Bundled third-party files: HTMX (BSD Zero Clause) and the IBM Plex Mono font (SIL Open Font License 1.1); versions, sources and checksums in `VERSIONS.txt` |
