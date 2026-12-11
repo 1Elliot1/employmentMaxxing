@@ -96,6 +96,10 @@ BOARDS: list[tuple[str, str, str, dict[str, str]]] = [
     ("https://globex.na.teamtailor.com/jobs/732787-sr-content-strategist", "teamtailor", "globex.na", {}),
     ("https://initech-labs.teamtailor.com/", "teamtailor", "initech-labs", {}),
     ("https://umbrella.teamtailor.com/jobs.rss?offset=100", "teamtailor", "umbrella", {}),
+    ("https://jobs.jobvite.com/acme/jobs", "jobvite", "acme", {}),
+    ("https://jobs.jobvite.com/Globex", "jobvite", "globex", {}),
+    ("https://jobs.jobvite.com/initech-labs/job/oQ9OAfw7/apply", "jobvite", "initech-labs", {}),
+    ("https://jobs.jobvite.com/careers/umbrella/job/o9EWAfw3", "jobvite", "umbrella", {}),
 ]
 
 
@@ -125,6 +129,7 @@ def test_AT_DET_01_at_least_three_variants_each() -> None:
             "oracle",
             "bamboohr",
             "teamtailor",
+            "jobvite",
         )
     )
     assert any(meta.get("region") == "eu" for _, ats, _, meta in BOARDS if ats == "lever")
@@ -149,6 +154,10 @@ def test_AT_DET_01_at_least_three_variants_each() -> None:
         "https://support.teamtailor.com/en/articles/1",
         "https://na.teamtailor.com/jobs",
         "https://teamtailor.com/jobs",
+        "https://jobs.jobvite.com/",
+        "https://jobs.jobvite.com/search?q=writer",
+        "https://www.jobvite.com/acme/jobs",
+        "https://jobs.jobvite.com/careers/",
         "ftp://boards.greenhouse.io/acme",
         "not a url",
         "",
@@ -198,6 +207,13 @@ def test_non_board_urls(url: str) -> None:
         ("https://acme.teamtailor.com/jobs", None),
         ("https://acme.teamtailor.com/jobs/new-roles", None),
         ("https://www.teamtailor.com/jobs/123-x", None),
+        ("https://jobs.jobvite.com/acme/job/oQ9OAfw7", AtsJobRef("jobvite", "acme", "acme:oQ9OAfw7")),
+        (
+            "https://jobs.jobvite.com/careers/Globex/job/o9EWAfw3/apply?nl=0",
+            AtsJobRef("jobvite", "globex", "globex:o9EWAfw3"),
+        ),
+        ("https://jobs.jobvite.com/acme/jobs", None),
+        ("https://jobs.jobvite.com/acme/job/", None),
         ("https://globex.wd5.myworkdayjobs.com/GlobexCareers", None),
         ("https://jobs.smartrecruiters.com/Umbrella/about-us", None),
     ],
@@ -212,7 +228,7 @@ def test_job_refs_for_new_ats(url: str, ref: AtsJobRef | None) -> None:
     ("url", "name"),
     [
         ("https://careers-umbrella.icims.com/jobs", "icims"),
-        ("https://jobs.jobvite.com/acme", "jobvite"),
+        ("https://jobs.jobvite.com/acme", None),  # supported since phase 2
         ("https://acme.bamboohr.com/careers", None),  # supported since phase 2
         ("https://acme.recruitee.com", "recruitee"),
         ("https://acme.teamtailor.com/jobs", None),  # supported since phase 2

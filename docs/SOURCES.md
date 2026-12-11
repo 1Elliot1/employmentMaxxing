@@ -101,6 +101,18 @@ General rules for every connector:
 - **Politeness:** 1 request/second per host, concurrency 1 per company. `robots.txt` allows `/jobs.rss` (it disallows `/app/`, `/messages/`, `/jobs/internal/` and similar; checked 2026-12-11). Its `Content-Signal` line is about AI training and search, not a personal job search.
 - **URL parsing:** any `{slug}.teamtailor.com` or `{slug}.na.teamtailor.com` link is that company's site (`www`, `app`, `api`, `support`, `partner(s)`, `docs`, `status`, `blog` and similar are Teamtailor's own); `/jobs/{id}-…` is a job.
 
+### Jobvite: careers site pages (public, phase 2)
+- **Careers site:** `https://jobs.jobvite.com/{slug}/jobs` (older links: `/careers/{slug}/…`). Jobvite's XML job feed is opt-in for job-board partners and its JSON API needs a company's key, so neither is used; the careers site is public HTML.
+- **List:** `GET https://jobs.jobvite.com/{slug}/jobs` → one HTML page with every open job, grouped under `<h3>` department headings in `table.jv-job-list` rows: `td.jv-job-list-name > a[href=/{slug}/job/{id}]` (the title) and `td.jv-job-list-location` ("Newark, New Jersey", "Remote, United States", "Hybrid Remote, El Segundo, California" or "2 Locations"). The header's `.jv-logo` says "{Company} Careers". Some sites add "Featured jobs" links (repeats, ignored). Real boards of up to 52 jobs had no paging (checked 2026-12-11); a `.jv-pagination` element marks the board incomplete.
+- **Job page:** `GET https://jobs.jobvite.com/{slug}/job/{id}` has a schema.org `JobPosting`: `datePosted` (YYYY-MM-DD), `jobLocation[]` (every place), `jobLocationType: TELECOMMUTE` for remote jobs, `employmentType`, `baseSalary` (often present with empty values), `hiringOrganization.name`, `identifier` (the job id) and the HTML `description`. Confirmed 2026-12-11 (fixtures `tests/fixtures/jobvite/`).
+- **Dates:** `datePosted` is the job's own posting date (a dozen real jobs on two boards ranged from July to the day of the check, so it isn't refreshed) → `exact`. Jobs whose page isn't read have no date.
+- **Job pages:** like BambooHR and Workday, only for titles matching the profiles, at most `max_details` per refresh; the list itself is one request, so liveness sees the whole board.
+- **Work style:** "Remote, …" or `TELECOMMUTE` → remote; "Hybrid Remote, …" → hybrid (only the list line says so).
+- **Pay:** `baseSalary` with numbers → `structured`; empty values are ignored.
+- **Errors:** an unknown company redirects (302) to `search.jobvite.com/?invalid=1` → not found. `jobs.jobvite.com` has no `robots.txt` (404, checked 2026-12-11).
+- **Politeness:** 1 request/second, one at a time on `jobs.jobvite.com`.
+- **URL parsing:** `jobs.jobvite.com/{slug}/…` and `/careers/{slug}/…` are that company's site (slug lowercased); `/{slug}/job/{id}` is a job; job ref `jobvite:{slug}:{id}`.
+
 ### Generic careers pages: schema.org `JobPosting` JSON-LD (SHOULD)
 - **Fetch:** the careers page and each job URL linked from it (same registrable domain only, ≤ 50 job pages per company per run, 1 request/second). Parse `<script type="application/ld+json">` blocks, including `@graph` arrays, and keep `@type` == `JobPosting`.
 - **Fields:** `title`, `datePosted` (→ `exact`), `validThrough` (→ `valid_through`; in the past → closed), `hiringOrganization.name`, `jobLocation[].address.{addressLocality, addressRegion, addressCountry}`, `jobLocationType` (`TELECOMMUTE` → remote), `employmentType`, `baseSalary.value.{minValue,maxValue,unitText}`, `description` (HTML), `url`/`identifier`.
@@ -108,11 +120,11 @@ General rules for every connector:
 
 ### ATS detection order (`ingest/detect.py`)
 1. URL pattern match (the patterns above).
-2. Fetch the page (SSRF-guarded) and look for ATS hosts in `href`/`src`/`iframe` attributes and inline config (`boards.greenhouse.io`, `jobs.lever.co`, `jobs.ashbyhq.com`, `myworkdayjobs.com`, `smartrecruiters.com`, `apply.workable.com`, `*.bamboohr.com`, `*.teamtailor.com`).
+2. Fetch the page (SSRF-guarded) and look for ATS hosts in `href`/`src`/`iframe` attributes and inline config (`boards.greenhouse.io`, `jobs.lever.co`, `jobs.ashbyhq.com`, `myworkdayjobs.com`, `smartrecruiters.com`, `apply.workable.com`, `*.bamboohr.com`, `*.teamtailor.com`, `jobs.jobvite.com`).
 3. JSON-LD `JobPosting` present → `jsonld`.
 4. Not detected → return `unknown`, with a suggestion to paste the "View all jobs" link.
 5. Confirm with one live API call and report the job count.
-- **Not yet supported** (show as "detected but unsupported" so the user knows): iCIMS (`*.icims.com`), Jobvite (`jobs.jobvite.com`), Recruitee (`*.recruitee.com`), Rippling (`ats.rippling.com`), Paylocity, UKG, Oracle Taleo (`*.taleo.net`), SAP SuccessFactors (`*.successfactors.com`/`.eu`, `*.sapsf.com`/`.eu`), Eightfold (`*.eightfold.ai`).
+- **Not yet supported** (show as "detected but unsupported" so the user knows): iCIMS (`*.icims.com`), Recruitee (`*.recruitee.com`), Rippling (`ats.rippling.com`), Paylocity, UKG, Oracle Taleo (`*.taleo.net`), SAP SuccessFactors (`*.successfactors.com`/`.eu`, `*.sapsf.com`/`.eu`), Eightfold (`*.eightfold.ai`).
 
 ---
 

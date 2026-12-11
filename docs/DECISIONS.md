@@ -10,6 +10,11 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-087: Jobvite connector from the public careers pages (2026-12-11, phase 2 item 2)
+Context: Jobvite's XML job feed is opt-in for job-board partners and its JSON API needs a key from each company. Every company's careers site (`jobs.jobvite.com/{slug}/jobs`) is a public HTML page listing every job, and each job page has a schema.org `JobPosting` (docs/SOURCES.md → "Jobvite").
+Decision: New `jobvite` ATS connector (tier 1), shaped like BambooHR: the list page in one request (title, location line, department), the job page's `JobPosting` only for titles matching the profiles (exact `datePosted`, every place, structured pay, description). "Hybrid Remote"/"Remote" on the list line set the work style. A redirect or 404 for the list means no careers site. The JSON-LD connector's location and pay helpers are now shared (`locations_of`, `salary_of`).
+Consequence: Live check 2026-12-11 on two real sites (27 and 52 jobs): detection named both from their pages; a refresh with the starter profiles stored 79 jobs, read 15 job pages (exact dates; 9 with pay), and marked 11 remote and 1 hybrid; a made-up company was refused as "no job board at that address". Item 2's quick wins are done except Recruitee (D-083).
+
 ## D-086: Teamtailor connector from each company's RSS feed (2026-12-11, phase 2 item 2)
 Context: Teamtailor has no public jobs API without a company's key, but every career site serves `/jobs.rss` with the full ad, the publish date, offices and a remote flag (docs/SOURCES.md → "Teamtailor"). North American companies live on `{name}.na.teamtailor.com`, and job ids are numbered per region.
 Decision: New `teamtailor` ATS connector (tier 1) reading the feed 100 items a page up to the page cap. Slug = the subdomain, with `.na` kept (`acme.na`); `source_job_id` = `{slug}:{id}`; `pubDate` → `exact` (it matches the job page's `datePosted`); `remoteStatus` → remote/hybrid/on-site. The feed is parsed with the standard library after refusing any entity declarations. Custom-domain career sites stay with `jsonld`. Spotted while testing: detection passed a board's repeated slug off as the company name, so links on Greenhouse, Lever, Ashby and BambooHR named companies "acme"; it now leaves that to the tidier "Acme".

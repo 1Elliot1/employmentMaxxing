@@ -1,0 +1,26 @@
+{
+  "_meta": {
+    "source": "jobvite",
+    "case": "job_detail_multi",
+    "url": "https://jobs.jobvite.com/globex/job/oQ9OAfw7",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-11T21:42:08+00:00",
+    "trimmed": null,
+    "replacements": [
+      "globex",
+      "Globex",
+      "Globex Health"
+    ],
+    "scrubbed": true,
+    "synthetic": false,
+    "anonymized": "company names and slugs replaced with fictional ones; pages rebuilt in the original markup shape keeping the recorded job lists, structured data fields and meta lines; descriptions and company copy rewritten as short synthetic text; scripts, styles, logos and share widgets removed"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "text/html;charset=UTF-8"
+  },
+  "body_format": "html",
+  "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n<title>Globex Careers - Editor</title>\n</head>\n<body class=\"jv-desktop jv-page-job \">\n<div class=\"jv-page-container\"><div class=\"jv-page\"><div class=\"jv-page-content\">\n<header class=\"jv-page-header\" role=\"banner\"><div class=\"jv-wrapper\">\n<h1 class=\"jv-logo\"><a href=\"/globex/jobs\"> Globex Careers </a></h1>\n</div></header>\n<article class=\"jv-page-body\" role=\"main\"><div class=\"jv-wrapper\">\n<script type=\"application/ld+json\">\n{\n  \"@context\": \"http://schema.org\",\n  \"@type\": \"JobPosting\",\n  \"datePosted\": \"2026-09-16\",\n  \"description\": \"<p>Globex is hiring a Editor to join a small, friendly team.</p><ul><li>Plan and deliver work with colleagues across the company</li><li>Three or more years of relevant experience</li></ul>\",\n  \"hiringOrganization\": {\n    \"@type\": \"Organization\",\n    \"name\": \"Globex\"\n  },\n  \"employmentType\": \"Full-Time\",\n  \"industry\": \"Editorial\",\n  \"identifier\": \"oQ9OAfw7\",\n  \"jobLocation\": [\n    {\n      \"@type\": \"Place\",\n      \"address\": {\n        \"@type\": \"PostalAddress\",\n        \"addressLocality\": \"Newark\",\n        \"addressRegion\": \"New Jersey\",\n        \"addressCountry\": \"United States\"\n      }\n    },\n    {\n      \"@type\": \"Place\",\n      \"address\": {\n        \"@type\": \"PostalAddress\",\n        \"addressLocality\": \"Atlanta\",\n        \"addressRegion\": \"Georgia\",\n        \"addressCountry\": \"United States\"\n      }\n    }\n  ],\n  \"title\": \"Editor\",\n  \"baseSalary\": {\n    \"@type\": \"MonetaryAmount\",\n    \"currency\": \"\",\n    \"value\": {\n      \"@type\": \"QuantitativeValue\",\n      \"minValue\": \"\",\n      \"maxValue\": \"\",\n      \"unitText\": \"\"\n    }\n  }\n}\n</script>\n<h2 class=\"jv-header\">Editor</h2>\n<p class=\"jv-job-detail-meta\">\n                Editorial<span class='jv-inline-separator'></span>\n        \n                Newark,\n                New Jersey\n                <span class=\"jv-inline-separator\"></span>\n                Atlanta,\n                Georgia\n        \n\n            \n        </p>\n<hr />\n<div class=\"jv-job-detail-top-actions\"><a class=\"jv-button jv-button-primary jv-button-apply\" href=\"/globex/job/oQ9OAfw7/apply\">Apply</a></div>\n<div class=\"jv-job-detail-description\"><h3>Description</h3><p>Globex is hiring a Editor to join a small, friendly team.</p><ul><li>Plan and deliver work with colleagues across the company</li><li>Three or more years of relevant experience</li></ul></div>\n<div class=\"jv-current-openings\"><a href=\"/globex/jobs\">&larr; Back to Current Openings</a></div>\n</div></article>\n</div></div></div>\n</body>\n</html>\n"
+}
