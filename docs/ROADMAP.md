@@ -101,7 +101,7 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
   pattern is based on, and stay quiet below a minimum (like Insights' "fewer than 5" rule).
 
 ### 11. Salary ranges by role and city (M)
-- [ ] From postings with salary data, show typical ranges for a title family and metro (with the count
+- [x] (PR #11, D-088) From postings with salary data, show typical ranges for a title family and metro (with the count
   behind each), on Insights and as a hint on job pages ("this one pays below the usual range").
 - **Why:** you know what to ask for, and can skip underpaying roles early. Many US states now require
   pay ranges in postings, so the data keeps growing.
