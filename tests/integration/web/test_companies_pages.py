@@ -40,6 +40,7 @@ def client(ctx: AppContext, router: Router) -> Iterator[TestClient]:
 def test_companies_page_tabs_and_empty_states(client: TestClient) -> None:
     html = client.get("/companies").text
     assert "<h1>Companies</h1>" in html and "No watched companies yet" in html
+    assert "Oracle and BambooHR boards" in html  # PROBLEMS P-004: help text lists every board system
     assert 'aria-current="page">Watched (0)' in html
     assert "Nothing discovered yet" in client.get("/companies?tab=discovered").text
     assert "No ignored companies" in client.get("/companies?tab=ignored").text

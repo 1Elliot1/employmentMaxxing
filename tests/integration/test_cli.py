@@ -9,13 +9,16 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 from typer.testing import CliRunner
 
 from employmentmaxxing import __version__, cli
 from employmentmaxxing.config import ENV_DB_URL
+from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.db.migrate import head_revision
 from employmentmaxxing.db.session import create_db_engine
-from employmentmaxxing.doctor import Status, check_python
+from employmentmaxxing.doctor import Status, check_python, source_switches, sources_check
+from employmentmaxxing.ingest.orchestrator import set_source_enabled
 
 runner = CliRunner()
 
@@ -131,11 +134,52 @@ def test_doctor_fails_when_database_is_from_a_newer_version(data_dir: Path) -> N
     assert "newer" in database["detail"]
 
 
+def test_doctor_counts_sources_and_names_those_needing_setup(data_dir: Path) -> None:
+    """PROBLEMS P-002: the sources check reports the real sources, not an M0 placeholder."""
+    _, report = _doctor_json("--offline")
+    sources = next(c for c in report["checks"] if c["id"] == "sources")
+    total, on = len(REGISTRY), sum(cls.policy.default_enabled for cls in REGISTRY.values())
+    assert sources["status"] == "ok"
+    assert sources["detail"] == (
+        f"{on - 2} of {total} ready; USAJOBS and Adzuna need setup (see Sources); {total - on} off"
+    )
+    assert not (data_dir / "employmentmaxxing.db").exists()  # still never creates the database
+
+
+def test_doctor_reads_source_switches_from_the_database(data_dir: Path) -> None:
+    assert runner.invoke(cli.app, ["init"]).exit_code == 0
+    db_url = f"sqlite:///{(data_dir / 'employmentmaxxing.db').as_posix()}"
+    engine = create_db_engine(db_url)
+    with Session(engine) as session:
+        set_source_enabled(session, "remotive", False)
+        set_source_enabled(session, "usajobs", False)
+        session.commit()
+    engine.dispose()
+    switches = source_switches(db_url)
+    assert switches["remotive"] is False and switches["greenhouse"] is True
+    check = sources_check(switches, {"ADZUNA_APP_ID": "x", "ADZUNA_APP_KEY": "y"}, "me@example.com")
+    total, on = len(REGISTRY), sum(cls.policy.default_enabled for cls in REGISTRY.values())
+    assert check.detail == f"{on - 2} of {total} ready; {total - on + 2} off"
+
+
+def test_doctor_warns_when_no_source_can_run() -> None:
+    check = sources_check(dict.fromkeys(REGISTRY, False), {}, None)
+    assert check.status.value == "warn"
+    assert "turn one on in Sources" in check.detail
+
+
+def test_status_page_shows_the_version(client: TestClient) -> None:
+    """PROBLEMS P-001: the version moved here when the footer went (D-084)."""
+    page = client.get("/status").text
+    assert f"<dt>Version</dt><dd>{__version__}</dd>" in page
+    assert "no job sources installed yet" not in page
+
+
 def test_doctor_offline_flag_skips_reachability() -> None:
     _, report = _doctor_json("--offline")
     reachable = next(c for c in report["checks"] if c["id"] == "reachable")
     assert reachable["status"] == "skip"
-    assert "offline" in reachable["detail"]
+    assert "Sources page" in reachable["detail"]  # points to each source's last run instead
 
 
 def test_python_check_rejects_old_versions() -> None:

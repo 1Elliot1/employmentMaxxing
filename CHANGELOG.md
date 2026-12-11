@@ -15,6 +15,11 @@ v1.0.0 will be tagged once CI passes on Linux and macOS and the owner signs off 
 - Shorter, plainer wording: the footer is gone, and pages no longer describe what "EmploymentMaxxing" does in the third person (for example, the Sources page now starts "Company boards are checked for the companies you watch").
 - The README's Quick start also explains installing and starting from a terminal (uv, `git clone`, `uv run employmentmaxxing serve --open`) and how to update.
 
+### Fixed (phase 2)
+- The Status page shows the version again (it was only in the footer), and its "Job sources" line counts your real sources and names the ones that need a key or your email, instead of "no job sources installed yet". `employmentmaxxing doctor` reports the same.
+- A job's posted date no longer reads "(first seen here), via First seen here."
+- The Companies page's help text lists BambooHR.
+
 ### Changed (phase 2, for developers)
 - CI uses `actions/checkout` v7, `actions/upload-artifact` v7 and `astral-sh/setup-uv` 10.4.2, which run on Node.js 24 (Node.js 20 actions are deprecated).
 

@@ -14,6 +14,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from employmentmaxxing import __version__
 from employmentmaxxing.config import (
@@ -26,9 +27,13 @@ from employmentmaxxing.config import (
     resolve_data_dir,
     sqlite_file_from_url,
 )
+from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.db.migrate import migration_status
 from employmentmaxxing.db.session import create_db_engine, fts5_available
 from employmentmaxxing.errors import ConfigError
+from employmentmaxxing.ingest.orchestrator import source_enabled
+from employmentmaxxing.ingest.policy import missing_requirements
+from employmentmaxxing.sources_meta import source_name
 
 MIN_PYTHON = (3, 12)
 
@@ -156,27 +161,73 @@ def check_fts5() -> Check:
     )
 
 
-def check_sources(paths: Paths) -> list[Check]:
-    """Report which source keys and the contact email are configured (never their values)."""
-    checks = [Check("sources", "Job sources", Status.OK, "no job sources installed yet")]
+def source_switches(db_url: str) -> dict[str, bool]:
+    """Each source's on/off switch from the database; policy defaults when there's no database yet."""
+    defaults = {cid: cls.policy.default_enabled for cid, cls in REGISTRY.items()}
+    db_file = sqlite_file_from_url(db_url)
+    if db_file is not None and not db_file.exists():
+        return defaults  # doctor never creates the database
+    engine = create_db_engine(db_url)
+    try:
+        with Session(engine) as session:
+            return {cid: source_enabled(session, cls) for cid, cls in REGISTRY.items()}
+    except SQLAlchemyError:
+        return defaults  # not migrated yet: the database check reports that
+    finally:
+        engine.dispose()
+
+
+def _names(ids: list[str]) -> str:
+    """ "Adzuna", "USAJOBS and Adzuna", "A, B and C"."""
+    names = [source_name(cid) for cid in ids]
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def sources_check(switches: dict[str, bool], secrets: dict[str, str], email: str | None) -> Check:
+    """How many sources are on and ready, and which still need a key or the contact email."""
+    on = [cid for cid, enabled in switches.items() if enabled]
+    needs_setup = [cid for cid in on if missing_requirements(REGISTRY[cid], secrets, email)]
+    ready = len(on) - len(needs_setup)
+    parts = [f"{ready} of {len(switches)} ready"]
+    if needs_setup:
+        parts.append(f"{_names(needs_setup)} need setup (see Sources)")
+    off = len(switches) - len(on)
+    if off:
+        parts.append(f"{off} off")
+    status = Status.OK if ready else Status.WARN
+    detail = "; ".join(parts) if ready else "no source can run: turn one on in Sources"
+    return Check("sources", "Job sources", status, detail)
+
+
+def check_sources(paths: Paths, db_url: str) -> list[Check]:
+    """Report the job sources, which keys are set (never their values) and the contact email."""
     secrets = load_secrets(paths)
-    present = [key for key in SECRET_KEYS if key in secrets]
-    detail = f"set: {', '.join(present)}" if present else "none set (Adzuna and USAJOBS keys are optional)"
-    checks.append(Check("keys", "API keys", Status.OK, detail))
     try:
         email = contact_email(load_settings(paths))
     except ConfigError as exc:
-        checks.append(Check("contact", "Contact email", Status.FAIL, str(exc)))
+        email, email_check = None, Check("contact", "Contact email", Status.FAIL, str(exc))
     else:
-        checks.append(Check("contact", "Contact email", Status.OK, "set" if email else "not set (optional)"))
-    return checks
+        email_check = Check("contact", "Contact email", Status.OK, "set" if email else "not set (optional)")
+    present = [key for key in SECRET_KEYS if key in secrets]
+    detail = f"set: {', '.join(present)}" if present else "none set (Adzuna and USAJOBS keys are optional)"
+    return [
+        sources_check(source_switches(db_url), secrets, email),
+        Check("keys", "API keys", Status.OK, detail),
+        email_check,
+    ]
 
 
 def check_reachability(offline: bool) -> Check:
-    """Each enabled source answers. Skipped offline, and until connectors exist."""
-    if offline:
-        return Check("reachable", "Sources reachable", Status.SKIP, "skipped (--offline)")
-    return Check("reachable", "Sources reachable", Status.SKIP, "no sources enabled yet")
+    """Skipped for now: a live check isn't built yet (PROBLEMS P-018), offline or not.
+
+    The Sources page already shows each source's last run, which answers "is it working?".
+    """
+    return Check(
+        "reachable",
+        "Sources reachable",
+        Status.SKIP,
+        "not tested; the Sources page shows each source's last run",
+    )
 
 
 def run_doctor(data_dir: Path | None = None, *, offline: bool = False) -> Report:
@@ -189,7 +240,7 @@ def run_doctor(data_dir: Path | None = None, *, offline: bool = False) -> Report
         check_settings(paths),
         check_database(db_url),
         check_fts5(),
-        *check_sources(paths),
+        *check_sources(paths, db_url),
         check_reachability(offline),
     ]
     return Report(version=__version__, data_dir=str(paths.data_dir), checks=checks)
