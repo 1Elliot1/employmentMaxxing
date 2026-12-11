@@ -90,6 +90,17 @@ General rules for every connector:
 - **Politeness:** undocumented: 1 request/second per host, concurrency 1 per company. A company subdomain's `robots.txt` allows everything (`Disallow:` empty; checked 2026-12-11).
 - **URL parsing:** any `{slug}.bamboohr.com` link is that company's board (careers pages also embed it with `/js/embed.js`); `/careers/{id}` and `/jobs/view.php?id={id}` are jobs. Slug = the subdomain (`www`, `api`, `app`, `help` and similar are BambooHR's own); job ref `bamboohr:{slug}:{id}`.
 
+### Teamtailor: career site RSS feed (public, phase 2)
+- **Career site:** `https://{slug}.teamtailor.com/jobs`, or `https://{slug}.na.teamtailor.com/jobs` for companies on Teamtailor's North American region (slug `{name}.na`). Companies with their own domain (e.g. `careers.acme.com`) still have the `teamtailor.com` address, and their job pages carry JSON-LD, so a custom-domain link works through `jsonld` when detection finds no Teamtailor link on it.
+- **Feed:** `GET https://{slug}.teamtailor.com/jobs.rss?offset={n}&per_page=100`: RSS 2.0, newest first, 100 items a page by default. The channel `title` is the company name. Each `item` has `title`, `description` (entity-escaped HTML, the full ad), `pubDate` (RFC 822), `link` (`/jobs/{id}-{title-slug}`, on the company's own domain when it has one), `guid` (a UUID), `remoteStatus` (`none`, `hybrid` or `fully`), and in the `tt:` namespace (`https://teamtailor.com/locations`) `tt:department`, `tt:role`, `tt:division` and `tt:locations/tt:location/{tt:name, tt:address, tt:zip, tt:city, tt:country}` (one per office; `tt:name` is the English place name, `tt:city` the address's own spelling). Confirmed 2026-12-11 (fixtures `tests/fixtures/teamtailor/`).
+- **Dates:** `pubDate` equals `datePosted` on the job page and isn't bumped for old jobs → `exact`.
+- **IDs:** the number in the link. It's numbered per region (North American ids are far lower), so `source_job_id` is `{slug}:{id}`; job ref `teamtailor:{slug}:{id}`.
+- **Work style:** `remoteStatus` `fully` → remote, `hybrid` → hybrid, `none` → on-site. A remote place keeps its own wording ("Remote within United States").
+- **Pay:** no field; parsed from the description text (origin `parsed`).
+- **Errors:** an unknown company is a 404 HTML page. The parser refuses feeds that declare XML entities.
+- **Politeness:** 1 request/second per host, concurrency 1 per company. `robots.txt` allows `/jobs.rss` (it disallows `/app/`, `/messages/`, `/jobs/internal/` and similar; checked 2026-12-11). Its `Content-Signal` line is about AI training and search, not a personal job search.
+- **URL parsing:** any `{slug}.teamtailor.com` or `{slug}.na.teamtailor.com` link is that company's site (`www`, `app`, `api`, `support`, `partner(s)`, `docs`, `status`, `blog` and similar are Teamtailor's own); `/jobs/{id}-…` is a job.
+
 ### Generic careers pages: schema.org `JobPosting` JSON-LD (SHOULD)
 - **Fetch:** the careers page and each job URL linked from it (same registrable domain only, ≤ 50 job pages per company per run, 1 request/second). Parse `<script type="application/ld+json">` blocks, including `@graph` arrays, and keep `@type` == `JobPosting`.
 - **Fields:** `title`, `datePosted` (→ `exact`), `validThrough` (→ `valid_through`; in the past → closed), `hiringOrganization.name`, `jobLocation[].address.{addressLocality, addressRegion, addressCountry}`, `jobLocationType` (`TELECOMMUTE` → remote), `employmentType`, `baseSalary.value.{minValue,maxValue,unitText}`, `description` (HTML), `url`/`identifier`.
@@ -97,11 +108,11 @@ General rules for every connector:
 
 ### ATS detection order (`ingest/detect.py`)
 1. URL pattern match (the patterns above).
-2. Fetch the page (SSRF-guarded) and look for ATS hosts in `href`/`src`/`iframe` attributes and inline config (`boards.greenhouse.io`, `jobs.lever.co`, `jobs.ashbyhq.com`, `myworkdayjobs.com`, `smartrecruiters.com`, `apply.workable.com`, `*.bamboohr.com`).
+2. Fetch the page (SSRF-guarded) and look for ATS hosts in `href`/`src`/`iframe` attributes and inline config (`boards.greenhouse.io`, `jobs.lever.co`, `jobs.ashbyhq.com`, `myworkdayjobs.com`, `smartrecruiters.com`, `apply.workable.com`, `*.bamboohr.com`, `*.teamtailor.com`).
 3. JSON-LD `JobPosting` present → `jsonld`.
 4. Not detected → return `unknown`, with a suggestion to paste the "View all jobs" link.
 5. Confirm with one live API call and report the job count.
-- **Not yet supported** (show as "detected but unsupported" so the user knows): iCIMS (`*.icims.com`), Jobvite (`jobs.jobvite.com`), Recruitee (`*.recruitee.com`), Teamtailor (`*.teamtailor.com`), Rippling (`ats.rippling.com`), Paylocity, UKG, Oracle Taleo (`*.taleo.net`), SAP SuccessFactors (`*.successfactors.com`/`.eu`, `*.sapsf.com`/`.eu`), Eightfold (`*.eightfold.ai`).
+- **Not yet supported** (show as "detected but unsupported" so the user knows): iCIMS (`*.icims.com`), Jobvite (`jobs.jobvite.com`), Recruitee (`*.recruitee.com`), Rippling (`ats.rippling.com`), Paylocity, UKG, Oracle Taleo (`*.taleo.net`), SAP SuccessFactors (`*.successfactors.com`/`.eu`, `*.sapsf.com`/`.eu`), Eightfold (`*.eightfold.ai`).
 
 ---
 

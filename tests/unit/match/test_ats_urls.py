@@ -92,6 +92,10 @@ BOARDS: list[tuple[str, str, str, dict[str, str]]] = [
     ("https://globex.bamboohr.com/careers/42?source=aWQ9MTU%3D", "bamboohr", "globex", {}),
     ("https://initech.bamboohr.com/jobs/embed2.php?departmentId=0", "bamboohr", "initech", {}),
     ("https://umbrella-labs.bamboohr.com/js/embed.js", "bamboohr", "umbrella-labs", {}),
+    ("https://acme.teamtailor.com/jobs", "teamtailor", "acme", {}),
+    ("https://globex.na.teamtailor.com/jobs/732787-sr-content-strategist", "teamtailor", "globex.na", {}),
+    ("https://initech-labs.teamtailor.com/", "teamtailor", "initech-labs", {}),
+    ("https://umbrella.teamtailor.com/jobs.rss?offset=100", "teamtailor", "umbrella", {}),
 ]
 
 
@@ -120,6 +124,7 @@ def test_AT_DET_01_at_least_three_variants_each() -> None:
             "workday",
             "oracle",
             "bamboohr",
+            "teamtailor",
         )
     )
     assert any(meta.get("region") == "eu" for _, ats, _, meta in BOARDS if ats == "lever")
@@ -139,6 +144,11 @@ def test_AT_DET_01_at_least_three_variants_each() -> None:
         "https://www.bamboohr.com/careers",
         "https://help.bamboohr.com/s/article/123",
         "https://bamboohr.com/jobs",
+        "https://www.teamtailor.com/en/careers",
+        "https://app.teamtailor.com/companies/1",
+        "https://support.teamtailor.com/en/articles/1",
+        "https://na.teamtailor.com/jobs",
+        "https://teamtailor.com/jobs",
         "ftp://boards.greenhouse.io/acme",
         "not a url",
         "",
@@ -177,6 +187,17 @@ def test_non_board_urls(url: str) -> None:
         ("https://acme.bamboohr.com/careers", None),
         ("https://acme.bamboohr.com/careers/list", None),
         ("https://www.bamboohr.com/careers/160", None),
+        (
+            "https://acme.teamtailor.com/jobs/8873417-b2b-senior-media-specialist",
+            AtsJobRef("teamtailor", "acme", "acme:8873417"),
+        ),
+        (
+            "https://globex.na.teamtailor.com/jobs/732787-sr-content-strategist?promotion=1",
+            AtsJobRef("teamtailor", "globex.na", "globex.na:732787"),
+        ),
+        ("https://acme.teamtailor.com/jobs", None),
+        ("https://acme.teamtailor.com/jobs/new-roles", None),
+        ("https://www.teamtailor.com/jobs/123-x", None),
         ("https://globex.wd5.myworkdayjobs.com/GlobexCareers", None),
         ("https://jobs.smartrecruiters.com/Umbrella/about-us", None),
     ],
@@ -194,7 +215,7 @@ def test_job_refs_for_new_ats(url: str, ref: AtsJobRef | None) -> None:
         ("https://jobs.jobvite.com/acme", "jobvite"),
         ("https://acme.bamboohr.com/careers", None),  # supported since phase 2
         ("https://acme.recruitee.com", "recruitee"),
-        ("https://acme.teamtailor.com/jobs", "teamtailor"),
+        ("https://acme.teamtailor.com/jobs", None),  # supported since phase 2
         ("https://ats.rippling.com/acme/jobs", "rippling"),
         ("https://recruiting.paylocity.com/Recruiting/Jobs/All/1", "paylocity"),
         ("https://recruiting.ultipro.com/ACM1000/JobBoard/x", "ukg"),

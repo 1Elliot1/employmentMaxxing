@@ -36,7 +36,8 @@ class AddResult:
 
 
 def _display_name(slug: str) -> str:
-    base = slug.split("/")[0]
+    # "tenant/site" (Workday, Oracle) -> "tenant"; "acme.na" (a Teamtailor region) -> "acme".
+    base = slug.split("/")[0].split(".")[0]
     return base.replace("-", " ").replace("_", " ").title() if base.islower() else base
 
 

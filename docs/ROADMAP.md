@@ -44,7 +44,8 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 ### 2. More company job-board systems (L, one PR per system)
 - [ ] Recruitee, BambooHR, Teamtailor, Jobvite: public JSON or feeds; the quicker wins.
   - [x] BambooHR (PR #5, D-083).
-  - [ ] Teamtailor next (each company's public `jobs.rss`), then Jobvite.
+  - [x] Teamtailor (each company's public `jobs.rss`; PR #9, D-086).
+  - [ ] Jobvite next.
   - [ ] Recruitee last: from 10 February 2027 its Careers Site API needs a token from each company
     and its XML feed is for job-board partners (D-083). Revisit once that change is live.
 - [ ] iCIMS, Oracle Taleo, SAP SuccessFactors: the big enterprise systems (hospitals, universities,
