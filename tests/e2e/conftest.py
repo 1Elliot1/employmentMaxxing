@@ -20,8 +20,25 @@ import pytest
 from playwright.sync_api import ConsoleMessage, Page
 
 ROOT = Path(__file__).resolve().parents[2]
-LOCAL_BROWSERS = ROOT / ".playwright-browsers"
-if LOCAL_BROWSERS.is_dir():
+
+
+def _local_browsers() -> Path | None:
+    """The project's `.playwright-browsers` folder; in a git worktree, the main checkout's (a new
+    worktree has none of its own, and every E2E test would error before running)."""
+    candidates = [ROOT / ".playwright-browsers"]
+    pointer = ROOT / ".git"
+    if pointer.is_file():  # a worktree: "gitdir: <main checkout>/.git/worktrees/<name>"
+        text = pointer.read_text(encoding="utf-8").strip()
+        if text.startswith("gitdir:"):
+            gitdir = Path(text.split(":", 1)[1].strip())
+            gitdir = gitdir if gitdir.is_absolute() else (ROOT / gitdir).resolve()
+            if len(gitdir.parents) > 2:
+                candidates.append(gitdir.parents[2] / ".playwright-browsers")
+    return next((folder for folder in candidates if folder.is_dir()), None)
+
+
+LOCAL_BROWSERS = _local_browsers()
+if LOCAL_BROWSERS is not None:
     os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(LOCAL_BROWSERS))
 
 STARTUP_SECONDS = 60.0
