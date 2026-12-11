@@ -9,6 +9,9 @@ v1.0.0 will be tagged once CI passes on Linux and macOS and the owner signs off 
 ### Added (phase 2)
 - Rename a company on the Companies page. Boards that don't give a company name (such as Oracle and Workday) used to leave a short code like "acme" as the name. Tick "Also use it for jobs already found and in your Tracker" to rename the jobs you already have, so Search, the job pages, the Tracker and the daily email show the new name; a company name you typed in the Tracker yourself is kept.
 
+### Changed (phase 2, for developers)
+- CI uses `actions/checkout` v7, `actions/upload-artifact` v7 and `astral-sh/setup-uv` 10.4.2, which run on Node.js 24 (Node.js 20 actions are deprecated).
+
 ### Added (after M8)
 - Add several companies at once: paste a list of careers links (one per line, up to 100) on the Companies page. Each is found, confirmed and watched in the background with live progress; links already watched, on unsupported boards or with no board are reported. `employmentmaxxing add-company` also takes several links or `--file`.
 - Two more looks in Settings > Appearance: **Neon Noir** (navy, cyan, magenta) and **Synthwave** (purple, pink, cyan), with near-white text that's easier to read than red on black. Same font, layout and glow; the red terminal look stays the default.

@@ -10,6 +10,11 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-081: GitHub Actions on Node.js 24 (2026-12-11, phase 2 C2)
+Context: CI warned that Node.js 20 actions are deprecated. ROADMAP C2 asks for releases that run on Node.js 24, checked against each action's release notes.
+Decision: `actions/checkout@v7` (v7.0.1, node24; its one breaking change blocks fork checkouts for `pull_request_target` and `workflow_run`, which this workflow doesn't use) and `actions/upload-artifact@v7` (v7.0.2, node24 since v6; the inputs used here are unchanged). `astral-sh/setup-uv` has published no major or minor tags since v8, so it is pinned to the release `v10.4.2` (node24); v9's `prune-cache` default and v10's `enable-cache: auto` changes don't apply, since the workflow sets `enable-cache: true` and runs on push and pull_request.
+Consequence: setup-uv updates are manual (bump the pinned release when needed). Checked by the PR's CI run, which is the only place the workflow runs.
+
 ## D-080: Renaming a company (2026-12-11, phase 2 C1)
 Context: Oracle and Workday boards often give no company name, so the board's short code becomes the name. ROADMAP C1 asks for a rename on the Companies page whose new name reaches search, tracker snapshots and the digest, with existing jobs changed only on request. D-002 had noted that a rename must update `job.company_name`.
 Decision: `rename_company` sets `Company.name` and `company_key` (so jobs from other sources listed under the new name join the company). "Also use it for jobs already found and in your Tracker" sets `company_name` on every job linked to the company (the FTS triggers re-index it), and the snapshot company of their applications when it still shows the job's or the company's old name; names typed in the tracker and applications without a job stay. Names are trimmed, spacing collapsed, 1-200 characters (the tracker's limit). The form is on every tab; success redirects to the page with a "Renamed to …" notice.
