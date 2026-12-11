@@ -16,9 +16,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   - **C2, "Update GitHub Actions versions": merged** (PR #3, D-081), with the `ship-roadmap-item`
     project skill (the docs, commit, PR, CI and merge checklist) and the ROADMAP's "Ideas for later" list.
   - **Item 6, the "Today" page: merged** (PR #4, D-082). CI passed on Linux, Windows and macOS.
-  - **Item 2, more company job-board systems, one PR per system:** **BambooHR built and gated** on
-    branch `phase2/bamboohr` (D-083; gate report below). Recruitee was skipped for now: its API needs a
+  - **Item 2, more company job-board systems, one PR per system:** **BambooHR merged** (PR #5,
+    D-083; gate report below). CI passed on Linux and Windows; macOS waited for a runner. Recruitee was skipped for now: its API needs a
     per-company token from February 2027 (D-083). **Next:** Teamtailor, then Jobvite.
+  - **Owner request, plainer wording and terminal install docs: merged** (PR #6, D-084). The pages no
+    longer talk about the app in the third person; the README explains installing from a terminal.
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
@@ -52,6 +54,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2: plainer page wording (2026-12-11)
+- run_gate.py --milestone 8: Q1 to Q3 and Q5 to Q11 **PASS** (coverage 96.9%, E2E and axe pass with the footer gone, perf in budget, 94 AT IDs); Q4 failed on one test that still expected the old migration message ("newer than this copy"). With that test updated, the full unit/integration suite passed: 1017 tests.
+- Changes: wording only (D-084) in `base.html` (footer removed), the Today, Tracker, Companies, Sources, Saved searches, Setup, Add application and Import pages, the job page, help text, the detection messages, the "first seen" date label, the Status line, the app's "isn't responding" message and two Status-page checks; the README's "From a terminal" section. Tests updated for the new strings.
+
 ### Phase 2 item 2: BambooHR (2026-12-11)
 - run_gate.py --milestone 8: Q1 to Q9 and Q11 **PASS**, 1017 tests (0 skipped), coverage 96.9%, perf within budget, 94 AT IDs. Q10 (E2E) errored before running: this branch was built in a separate git worktree without the main checkout's `.playwright-browsers` folder, so Chromium wasn't found. Rerun with `PLAYWRIGHT_BROWSERS_PATH` pointed at that folder on the same code: 62 passed.
 - Changes: `connectors/ats/bamboohr.py` (D-083): the whole board from `/careers/list`, details for matching titles with exact `datePosted`, pay parsed from `compensation`, the application form never stored; BambooHR links recognised as a supported board (any company subdomain) and job (`/careers/{id}`, `/jobs/view.php?id=`) in `match/ats_urls.py`; `bamboohr` added to the registry, the tier table and the company-board sources that liveness counts. New tests: `tests/integration/connectors/test_bamboohr.py` (AT-SRC-01, 02, 03, 04, 05, 07: mapping, list-only jobs, the remote flag and second location, the whole board in one request, details only for profile matches with a failed detail not failing the board, a job gone from the board closing after two misses, politeness, bad answers, adding by a job link with no detail requests, AT-DET-02 detection from a careers page's BambooHR embed), BambooHR cases in `tests/unit/match/test_ats_urls.py`. Fixtures `tests/fixtures/bamboohr/` recorded from a real board and anonymised.

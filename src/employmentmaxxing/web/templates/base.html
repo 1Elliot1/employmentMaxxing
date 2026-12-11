@@ -16,7 +16,7 @@
   <a class="skip-link" href="#main">Skip to content</a>
   {% if exposed %}
   <div class="banner banner--danger" role="alert">
-    <strong>Warning:</strong> EmploymentMaxxing is reachable from other computers on your network.
+    <strong>Warning:</strong> this app is reachable from other computers on your network.
     Anyone who can reach it can see and change your data. Restart it without <code>--host</code> to make it private again.
   </div>
   {% endif %}
@@ -47,8 +47,5 @@
   <main id="main" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
-  <footer class="site-footer">
-    <p>{{ app_name }} {{ version }} runs only on this computer. It never applies for jobs on your behalf.</p>
-  </footer>
 </body>
 </html>

@@ -11,6 +11,10 @@ v1.0.0 will be tagged once CI passes on Linux and macOS and the owner signs off 
 - A **Today** page, now the home page: your daily goal (applications sent today, the last seven days and how many days in a row you've met it), saved searches with new jobs to triage (with how many are Strong or Good), follow-ups due, and interviews in the next two weeks. Set the goal in Settings ("Daily goal"; 0 turns it off).
 - Rename a company on the Companies page. Boards that don't give a company name (such as Oracle and Workday) used to leave a short code like "acme" as the name. Tick "Also use it for jobs already found and in your Tracker" to rename the jobs you already have, so Search, the job pages, the Tracker and the daily email show the new name; a company name you typed in the Tracker yourself is kept.
 
+### Changed (phase 2)
+- Shorter, plainer wording: the footer is gone, and pages no longer describe what "EmploymentMaxxing" does in the third person (for example, the Sources page now starts "Company boards are checked for the companies you watch").
+- The README's Quick start also explains installing and starting from a terminal (uv, `git clone`, `uv run employmentmaxxing serve --open`) and how to update.
+
 ### Changed (phase 2, for developers)
 - CI uses `actions/checkout` v7, `actions/upload-artifact` v7 and `astral-sh/setup-uv` 10.4.2, which run on Node.js 24 (Node.js 20 actions are deprecated).
 

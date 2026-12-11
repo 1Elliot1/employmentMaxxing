@@ -91,7 +91,6 @@ def _build_templates(ctx: AppContext, server: ServerInfo) -> Jinja2Templates:
     def page_context(request: Request) -> dict[str, Any]:
         values: dict[str, Any] = {
             "app_name": APP_NAME,
-            "version": __version__,
             "exposed": server.exposed,
             "theme": ctx.settings.theme,
             "csrf_token": getattr(request.state, "csrf_token", ""),

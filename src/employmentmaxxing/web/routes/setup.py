@@ -171,9 +171,7 @@ def _build_profiles(
     if BLANK_ID in chosen and BLANK_ID not in have:
         extra.append(RoleProfile(id=BLANK_ID, name="My profile"))
     if not chosen:
-        errors.append(
-            "Pick at least one role profile (or the blank one) so EmploymentMaxxing knows what to look for."
-        )
+        errors.append("Pick at least one role profile (or the blank one) so there's something to look for.")
     places = tuple(dict.fromkeys(p.strip() for p in re.split(r"[;\n]", locations_text) if p.strip()))
     if remote != "keep" and remote not in REMOTE_MODES:
         errors.append("Pick a remote preference from the list.")

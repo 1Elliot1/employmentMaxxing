@@ -7,7 +7,7 @@
 
   {% if not plugin.installed %}
   <p><span class="badge badge--skip">Not installed</span> The plugin isn't installed, so it's off. Everything else works without it.</p>
-  <p class="help">To install it, close {{ app_name }} and run <code>uv sync --extra scrapers</code> in its folder, then start it again.</p>
+  <p class="help">To install it, close the app, run <code>uv sync --extra scrapers</code> in its folder, then start it again.</p>
   {% elif not plugin.on %}
   <p><span class="badge badge--skip">Off</span> Installed, but you haven't turned it on.</p>
   <form class="plugin-form" method="post" action="/sources/plugin/on" hx-post="/sources/plugin/on" hx-target="#sources-list" hx-swap="outerHTML">

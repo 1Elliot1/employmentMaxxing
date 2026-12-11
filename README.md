@@ -15,6 +15,25 @@ A free, private job-search app that runs on your own computer. It pulls openings
 4. **Your browser opens** at `http://127.0.0.1:8765`. The setup wizard asks what kind of jobs you want, where, and which job sources to use. To look around first, press **Load sample data** on the Search page: it's made up and stays on your computer.
 5. **Keep the launcher window open** while you use EmploymentMaxxing (it refreshes jobs in the background while it runs). To stop it, close that window. Next time, double-click the launcher again.
 
+### From a terminal
+If you're comfortable with commands, this does the same as the launchers:
+
+1. Install **uv** (it brings its own Python 3.12):
+   - Windows (PowerShell): `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
+   - Mac or Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+
+   Then open a new terminal so `uv` is on your PATH ([other ways to install](https://docs.astral.sh/uv/getting-started/installation/)).
+2. Get the code and start it:
+   ```bash
+   git clone https://github.com/1Elliot1/employmentMaxxing.git
+   cd employmentMaxxing
+   uv run employmentmaxxing serve --open
+   ```
+   The first run installs everything into `.venv` (a few minutes), creates your data folder and opens `http://127.0.0.1:8765`. Stop it with Ctrl+C.
+3. **Update** later with `git pull`, then start it the same way (`uv run` installs anything new). Your jobs and settings live in the data folder, not in the code folder, so updating never touches them.
+
+Useful extras: `uv run employmentmaxxing serve --port 8766` (another port), `uv run employmentmaxxing doctor` (health check, and it shows where your data folder is), `uv run employmentmaxxing --help` (every command).
+
 ## Using it
 
 - **Today:** the home page. Your daily goal (applications sent today, the last seven days and your streak), saved searches with new jobs to triage, follow-ups due, and interviews in the next two weeks. Set the goal in Settings; 0 turns it off.

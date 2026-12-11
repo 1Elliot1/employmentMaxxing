@@ -27,7 +27,7 @@ from employmentmaxxing.db.models import Setting, SourceRun
 NOTICE = (
     "This optional plugin reads public, logged-out job listings from LinkedIn, Indeed and similar sites. "
     "Those sites' terms prohibit automated access, and they may block your IP address temporarily. "
-    "EmploymentMaxxing never uses your accounts or passwords. Use it sparingly, for personal job "
+    "It never uses your accounts or passwords. Use it sparingly, for personal job "
     "searching only. You can turn it off at any time."
 )
 MAX_RESULTS_PER_QUERY = 50

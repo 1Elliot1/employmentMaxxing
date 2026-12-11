@@ -253,6 +253,6 @@
   });
 
   document.addEventListener("htmx:sendError", function () {
-    showError("EmploymentMaxxing isn't responding. Is its window still open?");
+    showError("The app isn't responding. Is its window still open?");
   });
 })();

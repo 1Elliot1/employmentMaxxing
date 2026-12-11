@@ -2,7 +2,7 @@
 <div id="import-step" class="import-step">
   <h2 id="report-heading" tabindex="-1" data-focus-on-swap>Import finished</h2>
   <ul class="import-summary">
-    <li><strong>{{ report.imported }}</strong> application{{ '' if report.imported == 1 else 's' }} imported{% if report.linked %} ({{ report.linked }} linked to jobs {{ app_name }} already had){% endif %}.</li>
+    <li><strong>{{ report.imported }}</strong> application{{ '' if report.imported == 1 else 's' }} imported{% if report.linked %} ({{ report.linked }} linked to jobs already here){% endif %}.</li>
     {% if report.duplicates %}<li>{{ report.duplicates }} already in your tracker, skipped.</li>{% endif %}
     {% if report.blank %}<li>{{ report.blank }} empty row{{ '' if report.blank == 1 else 's' }} skipped.</li>{% endif %}
   </ul>

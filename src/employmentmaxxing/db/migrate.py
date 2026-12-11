@@ -47,8 +47,8 @@ def upgrade_to_head(db_url: str) -> list[str]:
         engine.dispose()
     if before.unknown_revision:
         raise MigrationError(
-            f"the database is at schema version {before.current}, which is newer than this copy of "
-            f"EmploymentMaxxing ({before.head}); update the app"
+            f"the database is at schema version {before.current}, which is newer than this version "
+            f"of the app ({before.head}); update the app"
         )
     if not before.pending:
         return []

@@ -17,7 +17,7 @@ CONFIDENCE_MARK = {"exact": "✓", "approx": "~", "lower_bound": "\u2265"}
 CONFIDENCE_WORDS = {
     "exact": "exact date from the employer's system",
     "approx": "date reported by a job board, approximate",
-    "lower_bound": "at least this old (first seen by EmploymentMaxxing)",
+    "lower_bound": "at least this old (first seen here)",
 }
 REMOTE_LABELS = {"remote": "Remote", "hybrid": "Hybrid", "onsite": "On-site", "unknown": ""}
 EARLY_WINDOW = timedelta(days=3)
@@ -106,7 +106,7 @@ def posted_source(job: Job) -> str:
     for claim in job.posted_claims:
         if datetime.fromisoformat(claim["earliest_at"]) == job.best_posted_at:
             return source_info(claim["source"]).name
-    return "EmploymentMaxxing (first seen)"
+    return "First seen here"
 
 
 def posted_badge(job: Job, now: datetime, tz: tzinfo) -> PostedBadge:
