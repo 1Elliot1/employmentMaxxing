@@ -62,6 +62,7 @@ INT_FIELDS = (
     "followup_days",
     "ghost_after_days",
     "stale_after_days",
+    "daily_goal",
     "digest_min_score",
     "smtp_port",
     "scraper_min_interval_hours",

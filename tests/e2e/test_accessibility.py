@@ -10,6 +10,7 @@ from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import Browser, Page, expect
 
 PAGES = [
+    "/today",
     "/search?posted_within=any",
     "/jobs/1",
     "/tracker",
@@ -27,7 +28,7 @@ PAGES = [
 def test_AT_A11Y_01_axe_finds_no_serious_problems(
     browser: Browser, demo_server: str, path: str, theme: str
 ) -> None:
-    """AT-A11Y-01: axe-core on Search, Job detail, Tracker (board and table), Companies, Settings
+    """AT-A11Y-01: axe-core on Today, Search, Job detail, Tracker (board and table), Companies, Settings
     (and the other main pages), in every theme (terminal red, Neon Noir, Synthwave, light): 0
     serious or critical violations.
 

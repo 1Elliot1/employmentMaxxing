@@ -493,3 +493,87 @@ kbd {
 .plugin-card .plugin-limits {
   margin-top: 1rem;
 }
+
+/* Today page (ROADMAP item 6) */
+.today {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+}
+
+.today-box {
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+.today-box h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+
+.today-list {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.today-list li {
+  margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.today-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+}
+
+.today-pick form {
+  margin: 0;
+}
+
+.today-goal strong {
+  font-size: 1.25rem;
+}
+
+.goal-week {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 3.2rem;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.goal-day--met {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+  border-color: var(--ok-text);
+}
+
+.goal-day--today {
+  border-width: 2px;
+}
+
+.goal-day__name {
+  font-size: 0.75rem;
+}
+
+.goal-day__count {
+  font-weight: 700;
+}

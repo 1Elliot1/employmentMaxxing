@@ -96,7 +96,7 @@ def test_wizard_saves_everything(client: TestClient, ctx: AppContext) -> None:
     again = client.get("/setup").text
     assert KEY not in again and "A key is saved. Leave this empty to keep it." in again
     assert "Welcome!" not in again and "(yours)" in again
-    assert client.get("/", follow_redirects=False).headers["location"] == "/search"
+    assert client.get("/", follow_redirects=False).headers["location"] == "/today"
     sources = client.get("/sources").text
     assert "Needs Adzuna" not in sources
 

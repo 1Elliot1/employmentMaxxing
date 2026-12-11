@@ -49,6 +49,7 @@ from employmentmaxxing.web.routes import (
     settings_page,
     setup,
     sources,
+    today,
     tracker,
     tracker_io,
 )
@@ -238,6 +239,7 @@ def create_app(
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.include_router(health.router)
     app.include_router(search.router)
+    app.include_router(today.router)
     app.include_router(api.router)
     app.include_router(companies.router)
     app.include_router(sources.router)

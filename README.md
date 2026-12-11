@@ -17,11 +17,12 @@ A free, private job-search app that runs on your own computer. It pulls openings
 
 ## Using it
 
+- **Today:** the home page. Your daily goal (applications sent today, the last seven days and your streak), saved searches with new jobs to triage, follow-ups due, and interviews in the next two weeks. Set the goal in Settings; 0 turns it off.
 - **Search:** filter by when a job was really posted, remote or location, pay, and the Real Job Score. Save the searches you come back to; **Triage** then goes through their new jobs one at a time (keys: j next, k back, s save, d dismiss, o open, a applied).
 - **Tracker:** every job you save or mark applied, on a board you can drag cards across (or use each card's "Move to" menu). It reminds you to follow up and suggests marking applications as ghosted after three quiet weeks. Import your old spreadsheet from **Import CSV**.
 - **Insights:** which sources, ways of applying and kinds of postings actually get replies.
 - **Companies:** paste a company's careers page to watch its own job board, or open "Add several companies at once" and paste a whole list, one per line. Jobs found there are marked "confirmed on the company's site". If a company shows up under a short code instead of its name (some boards, like Oracle and Workday, don't give one), use **Rename** on its row; tick "Also use it for jobs already found and in your Tracker" to change the jobs you already have too.
-- **Settings:** time zone, reminder timing, appearance (the black-and-red terminal look, Neon Noir, Synthwave, or light for bright rooms), the daily email, backups, export, and "Delete all data".
+- **Settings:** time zone, reminder timing, the daily goal, appearance (the black-and-red terminal look, Neon Noir, Synthwave, or light for bright rooms), the daily email, backups, export, and "Delete all data".
 
 ### The Real Job Score (0 to 100)
 
