@@ -28,6 +28,7 @@
 <section aria-labelledby="data-heading">
   <h2 id="data-heading">Your data</h2>
   <dl class="facts">
+    <dt>Version</dt><dd>{{ report.version }}</dd>
     <dt>Data folder</dt><dd><code>{{ data_dir }}</code></dd>
     {% for label, count in counts.items() %}
     <dt>{{ label }}</dt><dd>{{ count }}</dd>

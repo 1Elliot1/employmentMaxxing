@@ -101,19 +101,21 @@ def salary_text(job: Job) -> str | None:
     return f"{amount} {period.get(job.salary_period or '', '')}".strip()
 
 
-def posted_source(job: Job) -> str:
-    """Which source the best date came from, for the tooltip."""
+def posted_source(job: Job) -> str | None:
+    """Which source the best date came from, for the tooltip (None when it's the first-seen date)."""
     for claim in job.posted_claims:
         if datetime.fromisoformat(claim["earliest_at"]) == job.best_posted_at:
             return source_info(claim["source"]).name
-    return "First seen here"
+    return None
 
 
 def posted_badge(job: Job, now: datetime, tz: tzinfo) -> PostedBadge:
     """The posted badge for a job."""
     confidence = job.posted_confidence
     absolute = timefmt.absolute(job.best_posted_at, tz)
-    tooltip = f"Posted {absolute}: {CONFIDENCE_WORDS.get(confidence, confidence)}, via {posted_source(job)}"
+    source = posted_source(job)
+    via = f", via {source}" if source else ""
+    tooltip = f"Posted {absolute}: {CONFIDENCE_WORDS.get(confidence, confidence)}{via}"
     return PostedBadge(
         iso=job.best_posted_at.isoformat(),
         relative=timefmt.relative(job.best_posted_at, now),

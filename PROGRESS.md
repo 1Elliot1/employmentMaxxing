@@ -23,8 +23,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     longer talk about the app in the third person; the README explains installing from a terminal.
     CI passed on Linux, Windows and macOS.
   - **Known bugs and rough edges** from a click-through of the whole app are listed in
-    **`docs/PROBLEMS.md`** (P-001 to P-017), to fix in patch rounds when the owner asks. P-001 to P-004
-    are small and three of them came from PRs #5 and #6.
+    **`docs/PROBLEMS.md`** (P-001 to P-018), to fix in patch rounds when the owner asks (PR #7).
+  - **First patch round: P-001 to P-004 merged** (PR #8, D-085): the version on Status, real source
+    checks on Status and in `doctor`, the "via First seen here" date line, BambooHR in the Companies
+    help text. P-018 (a live reachability check in `doctor`) and the UX items P-005 to P-017 are open.
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
@@ -58,6 +60,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2: patch round 1, P-001 to P-004 (2026-12-11)
+- run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1023 tests (0 skipped), coverage 96.9%, E2E and axe pass, perf within budget, 94 AT IDs.
+- Changes (D-085): the version on the Status page; `doctor.py`'s sources check reads each source's on/off switch (policy defaults with no database) and names those needing a key or the contact email; the reachability row points to the Sources page (P-018 open); the posted-date tooltip drops "via …" for first-seen dates (`web/cards.py`); BambooHR in the Companies help text. New tests: `tests/unit/test_cards.py`, four in `tests/integration/test_cli.py`, one assertion in `tests/integration/web/test_companies_pages.py`.
+
 ### Phase 2: plainer page wording (2026-12-11)
 - run_gate.py --milestone 8: Q1 to Q3 and Q5 to Q11 **PASS** (coverage 96.9%, E2E and axe pass with the footer gone, perf in budget, 94 AT IDs); Q4 failed on one test that still expected the old migration message ("newer than this copy"). With that test updated, the full unit/integration suite passed: 1017 tests.
 - Changes: wording only (D-084) in `base.html` (footer removed), the Today, Tracker, Companies, Sources, Saved searches, Setup, Add application and Import pages, the job page, help text, the detection messages, the "first seen" date label, the Status line, the app's "isn't responding" message and two Status-page checks; the README's "From a terminal" section. Tests updated for the new strings.

@@ -14,21 +14,10 @@ at desktop and phone width.
 
 ### Bugs
 
-- **P-001 · bug · S · Status page shows no version.** Removing the footer (PR #6) removed the only
-  place the web pages showed the version, but D-084 and the Settings link ("Status: version, data
-  folder and a health check") both say Status shows it. Fix: show `report.version` on
-  `pages/status.html`.
-- **P-002 · bug · S–M · Status and `doctor` report stale source checks.** "Job sources: no job
-  sources installed yet" and "Sources reachable: no sources enabled yet" are M0 placeholders in
-  `doctor.py` (`check_sources`, `check_reachability`) that were never updated; 17 sources are
-  installed. The web page also shows the CLI flag text "skipped (--offline)". Fix: report how many
-  sources are on and which need setup; drop or implement the reachability row; plain wording on the page.
-- **P-003 · bug · S · Repeated words in the posted-date line.** The job page (and the date tooltip
-  on cards) reads "at least this old (first seen here), via First seen here." when no source gave a
-  date. Fix in `web/cards.py`: leave out "via …" when the date is the first-seen date.
-- **P-004 · bug · S · Companies help text leaves out BambooHR.** "Works with Greenhouse, Lever,
-  Ashby, SmartRecruiters, Workable, Workday and Oracle boards" (`pages/companies.html`) was missed in
-  PR #5.
+- **P-018 · bug · M · `doctor` doesn't test that sources are reachable.** SPEC §6.12 asks `doctor` to
+  check that each enabled source answers (skipped offline). It reports "not tested" and points to the
+  Sources page, which shows each source's last run. A real check must not spend API budgets (Adzuna
+  allows 15 calls a day), so it should only open a connection to each source's host. See D-085.
 
 ### UX
 
@@ -83,4 +72,20 @@ company name and title.
 
 ## Fixed
 
-(none yet)
+Fixed in PR #8 (D-085):
+
+- **P-001 · bug · S · Status page shows no version.** Removing the footer (PR #6) removed the only
+  place the web pages showed the version, but D-084 and the Settings link ("Status: version, data
+  folder and a health check") both say Status shows it. Fix: show `report.version` on
+  `pages/status.html`.
+- **P-002 · bug · S–M · Status and `doctor` report stale source checks.** "Job sources: no job
+  sources installed yet" and "Sources reachable: no sources enabled yet" are M0 placeholders in
+  `doctor.py` (`check_sources`, `check_reachability`) that were never updated; 17 sources are
+  installed. The web page also shows the CLI flag text "skipped (--offline)". Fix: report how many
+  sources are on and which need setup; drop or implement the reachability row; plain wording on the page.
+- **P-003 · bug · S · Repeated words in the posted-date line.** The job page (and the date tooltip
+  on cards) reads "at least this old (first seen here), via First seen here." when no source gave a
+  date. Fix in `web/cards.py`: leave out "via …" when the date is the first-seen date.
+- **P-004 · bug · S · Companies help text leaves out BambooHR.** "Works with Greenhouse, Lever,
+  Ashby, SmartRecruiters, Workable, Workday and Oracle boards" (`pages/companies.html`) was missed in
+  PR #5.
