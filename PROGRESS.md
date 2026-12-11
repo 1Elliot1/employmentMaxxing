@@ -15,6 +15,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ Windows (local gate); Linux/macOS CI and v1 sign-off pending | 2026-12-10 |
 
 ## Gate reports
+### After M8: add several companies at once (2026-12-11)
+- run_gate.py --milestone 8: **PASS** (exit 0) on the first run. 976 unit/integration tests, coverage 96.9%, E2E pass, perf within budget, 94 AT IDs.
+- Changes: bulk add on the Companies page and `add-company` with several links or `--file` (D-079).
+- CI on PR #1 (run 6, commit 8e6d993) passed on Linux, Windows and macOS: the first macOS run to get a runner, confirming the ControlOrMeta+A fix.
+
 ### After M8: Neon Noir and Synthwave themes (2026-12-10)
 - run_gate.py --milestone 8: **PASS** (exit 0) on the first run. 968 unit/integration tests, coverage 96.8%, E2E pass (axe on 9 pages in 4 themes), perf within budget, 94 AT IDs.
 - Changes: two more themes (D-078) and content fingerprints on static links (D-078).

@@ -700,6 +700,26 @@ table {
   min-width: 0;
 }
 
+/* Add several companies at once. */
+.bulk-add {
+  margin-top: 1rem;
+}
+
+.bulk-add textarea {
+  width: 100%;
+  font-family: var(--mono);
+}
+
+.bulk-table tbody th {
+  white-space: normal;
+  font-weight: normal;
+  min-width: 12rem;
+}
+
+.bulk-table code {
+  overflow-wrap: anywhere;
+}
+
 /* Wide tables scroll inside their own box on narrow screens instead of widening the page. */
 .table-scroll {
   position: relative; /* keeps screen-reader-only labels inside the scroll box */

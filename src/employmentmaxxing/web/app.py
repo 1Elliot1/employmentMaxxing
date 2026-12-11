@@ -21,6 +21,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from employmentmaxxing import APP_NAME, __version__
+from employmentmaxxing.bulk_add import BulkAddManager
 from employmentmaxxing.config import DEFAULT_HOST, DEFAULT_PORT, is_loopback_host
 from employmentmaxxing.demo import is_sample_url
 from employmentmaxxing.ingest.http import HttpClient
@@ -233,6 +234,7 @@ def create_app(
     app.state.http_factory = http_factory or (lambda: HttpClient(user_agent=ctx.user_agent, clock=ctx.clock))
     app.state.resolver = resolver
     app.state.refresh_manager = RefreshManager(ctx, app.state.http_factory, resolver)
+    app.state.bulk_manager = BulkAddManager(ctx, app.state.http_factory, resolver)
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.include_router(health.router)
     app.include_router(search.router)

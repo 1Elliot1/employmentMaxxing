@@ -7,6 +7,7 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 v1.0.0 will be tagged once CI passes on Linux and macOS and the owner signs off (ACCEPTANCE §6).
 
 ### Added (after M8)
+- Add several companies at once: paste a list of careers links (one per line, up to 100) on the Companies page. Each is found, confirmed and watched in the background with live progress; links already watched, on unsupported boards or with no board are reported. `employmentmaxxing add-company` also takes several links or `--file`.
 - Two more looks in Settings > Appearance: **Neon Noir** (navy, cyan, magenta) and **Synthwave** (purple, pink, cyan), with near-white text that's easier to read than red on black. Same font, layout and glow; the red terminal look stays the default.
 - Oracle Recruiting Cloud as a company job source: paste a company's Oracle careers link (`…oraclecloud.com/hcmUI/CandidateExperience/…`) to watch it. Posting dates are exact. Recruiter contact details in Oracle's data are never stored.
 - "Remove sample data" in Settings (and `employmentmaxxing demo --remove`). Sample jobs now show a "Sample" badge and no listing links.

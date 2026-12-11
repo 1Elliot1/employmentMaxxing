@@ -20,7 +20,7 @@ A free, private job-search app that runs on your own computer. It pulls openings
 - **Search:** filter by when a job was really posted, remote or location, pay, and the Real Job Score. Save the searches you come back to; **Triage** then goes through their new jobs one at a time (keys: j next, k back, s save, d dismiss, o open, a applied).
 - **Tracker:** every job you save or mark applied, on a board you can drag cards across (or use each card's "Move to" menu). It reminds you to follow up and suggests marking applications as ghosted after three quiet weeks. Import your old spreadsheet from **Import CSV**.
 - **Insights:** which sources, ways of applying and kinds of postings actually get replies.
-- **Companies:** paste a company's careers page to watch its own job board. Jobs found there are marked "confirmed on the company's site".
+- **Companies:** paste a company's careers page to watch its own job board, or open "Add several companies at once" and paste a whole list, one per line. Jobs found there are marked "confirmed on the company's site".
 - **Settings:** time zone, reminder timing, appearance (the black-and-red terminal look, Neon Noir, Synthwave, or light for bright rooms), the daily email, backups, export, and "Delete all data".
 
 ### The Real Job Score (0 to 100)
@@ -97,7 +97,7 @@ uv run pytest -m e2e                       # browser tests (run `uv run playwrig
 uv run pytest -m perf                      # performance budgets on 50,000 synthetic jobs
 uv run python .claude/skills/milestone-gate/scripts/run_gate.py --milestone 8
 ```
-Commands: `serve`, `init`, `demo`, `refresh`, `detect`, `add-company`, `rescore`, `digest`, `backup`, `export {jobs,applications,setup}`, `import {applications,setup}`, `doctor`. A `Dockerfile` is included for running it in a container (see the comments in it).
+Commands: `serve`, `init`, `demo`, `refresh`, `detect`, `add-company` (one or more links, or `--file list.txt`), `rescore`, `digest`, `backup`, `export {jobs,applications,setup}`, `import {applications,setup}`, `doctor`. A `Dockerfile` is included for running it in a container (see the comments in it).
 
 ## What's here
 | File | Purpose |

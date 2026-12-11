@@ -10,6 +10,11 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-079: Add several companies at once (2026-12-11, after M8)
+Context: Building a watch list one link at a time is slow, and real employer boards are what give exact dates (D-071).
+Decision: `bulk_add.py` parses pasted text (one link per line, text around a link ignored, # comments, repeats dropped, at most 100) and runs the single-company flow on each link in turn, so politeness limits still apply. A link to a board that is already watched is reported without any request. The web page runs the list on its own thread, like a refresh, and polls `/companies/bulk/status` every second until it answers 286; results stay until the app restarts. `add-company` takes several links or `--file`; one link behaves as before.
+Consequence: Tests in `tests/integration/test_bulk_add.py`. Only one list runs at a time.
+
 ## D-078: Neon Noir and Synthwave themes; fingerprinted static links (2026-12-10, after M8)
 Context: The owner's friend finds red on black hard to read. The owner picked two of three cyberpunk palettes from a preview, to sit beside the red terminal look and the light theme.
 Decision: Theme values `neon-noir` and `synthwave` (Settings > Appearance). They reuse every terminal rule in `theme-terminal.css` and only swap colour variables; new variables `--heading`, `--nav` and `--button-hover` let their body text be near-white while headings, buttons and links carry the neon (the red look is unchanged). Each copy of the app keeps its own choice. Static CSS/JS links now end in `?v=<content hash>`, because browsers kept serving the old stylesheet after it changed.
