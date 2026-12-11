@@ -1,4 +1,4 @@
-"""Companies: add by URL (FR-301), the watchlist (FR-302) and discovery (FR-303)."""
+"""Companies: add by URL (FR-301), the watchlist (FR-302), discovery (FR-303) and renaming."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ from sqlalchemy.orm import Session
 
 from employmentmaxxing.config import Settings
 from employmentmaxxing.connectors.registry import REGISTRY
-from employmentmaxxing.db.models import Company, Job
-from employmentmaxxing.errors import BlockedURL, NotFound, RateLimited, SourceError
+from employmentmaxxing.db.models import Application, Company, Job
+from employmentmaxxing.errors import BlockedURL, InvalidInput, NotFound, RateLimited, SourceError
 from employmentmaxxing.ingest.detect import Detection, confirm, detect
 from employmentmaxxing.ingest.http import HttpClient
 from employmentmaxxing.ingest.ssrf import Resolver, default_resolver
@@ -216,6 +216,62 @@ def update_company(session: Session, company_id: int, action: str) -> Company:
     for name, value in changes[action].items():
         setattr(company, name, value)
     return company
+
+
+NAME_LIMIT = 200  # the tracker's limit for a company name, so a renamed snapshot still fits
+
+
+@dataclass
+class RenameResult:
+    """What a rename changed."""
+
+    company: Company
+    old_name: str
+    jobs_updated: int = 0
+    applications_updated: int = 0
+
+
+def clean_company_name(value: str | None) -> str:
+    """The name as typed, with runs of spaces, tabs and line breaks made one space. Raises InvalidInput."""
+    name = " ".join((value or "").split())
+    if not name:
+        raise InvalidInput("Type a name for the company.", "name")
+    if len(name) > NAME_LIMIT:
+        raise InvalidInput(f"That name is too long (at most {NAME_LIMIT} characters).", "name")
+    return name
+
+
+def rename_company(session: Session, company_id: int, name: str | None, *, update_jobs: bool) -> RenameResult:
+    """Change a company's display name and matching key (caller commits).
+
+    Jobs keep the name their source gave them unless `update_jobs`. Then every job linked to the
+    company takes the new name (the FTS triggers re-index it), and so does each tracker snapshot
+    of those jobs that still shows the job's or the company's old name; a name typed in the
+    tracker stays.
+    """
+    company = session.get(Company, company_id)
+    if company is None:
+        raise NotFound(f"no company {company_id}")
+    new_name = clean_company_name(name)
+    result = RenameResult(company, company.name)
+    company.name = new_name
+    company.company_key = company_key(new_name)
+    if not update_jobs:
+        return result
+    old_names: dict[int, set[str | None]] = {}
+    for job in session.scalars(select(Job).where(Job.company_id == company.id)):
+        old_names[job.id] = {job.company_name.strip() or None, result.old_name.strip() or None}
+        if job.company_name != new_name:
+            job.company_name = new_name
+            result.jobs_updated += 1
+    if old_names:
+        apps = session.scalars(select(Application).where(Application.job_id.in_(old_names)))
+        for app in apps:
+            shown = app.snapshot.get("company")
+            if app.job_id is not None and shown in old_names[app.job_id] and shown != new_name:
+                app.snapshot = {**app.snapshot, "company": new_name}  # a new dict, so the JSON is saved
+                result.applications_updated += 1
+    return result
 
 
 def remove_company(session: Session, company_id: int) -> None:

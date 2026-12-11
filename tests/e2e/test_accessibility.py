@@ -49,6 +49,27 @@ def test_AT_A11Y_01_axe_finds_no_serious_problems(
         context.close()
 
 
+@pytest.mark.parametrize("theme", ["terminal", "neon-noir", "synthwave", "light"])
+def test_AT_A11Y_01_rename_company_form(browser: Browser, demo_server: str, theme: str) -> None:
+    """AT-A11Y-01 for the Companies page's Rename form (ROADMAP C1), opened, in every theme. The
+    demo companies are on the Discovered tab, and a closed form isn't checked by the page scan."""
+    scheme = "light" if theme == "light" else "dark"
+    context = browser.new_context(bypass_csp=True, color_scheme=scheme)  # type: ignore[arg-type]
+    try:
+        page = context.new_page()
+        page.goto(demo_server + "/companies?tab=discovered")
+        if theme != "terminal":
+            page.evaluate(f"document.documentElement.dataset.theme = '{theme}'")
+        page.locator("details.rename-company summary").first.click()
+        expect(page.locator("details.rename-company form").first).to_be_visible()
+        page.evaluate("document.fonts.ready.then(() => true)")
+        results = Axe().run(page)
+        serious = [v for v in results.response["violations"] if v["impact"] in ("serious", "critical")]
+        assert not serious, results.generate_report()
+    finally:
+        context.close()
+
+
 def _tab_to(page: Page, predicate: str, limit: int = 300) -> None:
     """Press Tab until the focused element matches a JS predicate (given `el`)."""
     for _ in range(limit):

@@ -9,9 +9,12 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   terminal/Neon Noir/Synthwave themes, the Oracle source, sample-data removal and bulk add; DECISIONS
   D-073 to D-079). The last local gate passed with 976 tests; CI passed on Linux, Windows and macOS (run 6) and
   on Linux and Windows for the final commit (macOS wasn't run that time because GitHub had no Mac available).
-- **Next: phase 2.** The plan, its order and the reasons are in **`docs/ROADMAP.md`**. Start at the first
-  unticked item (C1, "Rename a company"), one feature branch and one pull request per item, following
-  "How to work in phase 2" at the end of that file.
+- **Phase 2 is under way.** The plan, its order and the reasons are in **`docs/ROADMAP.md`**: one
+  feature branch and one pull request per item, following "How to work in phase 2" at the end of that file.
+  - **C1, "Rename a company": built and gated** on branch `phase2/rename-company` (D-080; gate report
+    below), **not yet committed or pushed**. Next steps: commit (with the attribution trailer), then the
+    owner's go-ahead to push and open the PR, CI, merge, and the PR number on the ROADMAP tick.
+  - **Next after C1:** C2, "Update GitHub Actions versions", on a new branch from `main` once C1 has merged.
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
   them.
@@ -41,6 +44,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2 C1: rename a company (2026-12-11)
+- run_gate.py --milestone 8: **PASS** (exit 0) on the first run. 983 unit/integration tests, coverage 96.9%, E2E pass, perf within budget, 94 AT IDs.
+- Changes: Rename on every Companies row, with "Also use it for jobs already found and in your Tracker" (D-080). New tests: `tests/integration/test_rename_company.py` (watched Oracle board named by its code: jobs, search index, tracker snapshots, digest, the next refresh, name checks, key matching), Companies page tests (HTMX and plain posts, problems, CSRF/Origin), E2E keyboard-only rename, and axe on the open form in all four themes.
+- Checked by eye in the browser pane (terminal theme, 800 px wide): the form fits the Actions column, and the "Renamed to …" notice shows after saving.
+
 ### After M8: add several companies at once (2026-12-11)
 - run_gate.py --milestone 8: **PASS** (exit 0) on the first run. 976 unit/integration tests, coverage 96.9%, E2E pass, perf within budget, 94 AT IDs.
 - Changes: bulk add on the Companies page and `add-company` with several links or `--file` (D-079).

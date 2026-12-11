@@ -114,6 +114,36 @@ def test_E2E_04_add_company_by_url(page_strict: Page, mocked_server: str) -> Non
     expect(page.get_by_role("link", name="Watched (1)")).to_be_visible()
 
 
+def test_rename_company_keyboard_only(page_strict: Page, mocked_server: str) -> None:
+    """ROADMAP C1: watch a company, then rename it with the keyboard alone (open the Rename
+    control, type the name, tick "also use it for jobs", save) under the strict CSP."""
+    page = page_strict
+    page.goto(mocked_server + "/companies")
+    page.get_by_label("Careers page or job board address").fill("https://boards.greenhouse.io/acme")
+    page.get_by_role("button", name="Find job board").click()
+    page.get_by_role("button", name="Watch Acme").click()
+    page.wait_for_url(mocked_server + "/companies?tab=watched")
+    page.locator("summary", has_text="Rename").focus()
+    page.keyboard.press("Enter")
+    name = page.get_by_label("New name for Acme")
+    expect(name).to_be_visible()
+    page.keyboard.press("Tab")
+    expect(name).to_be_focused()
+    page.keyboard.press("ControlOrMeta+A")
+    page.keyboard.type("Acme Inc")
+    page.keyboard.press("Tab")
+    page.keyboard.press("Space")
+    expect(page.get_by_label("Also use it for jobs already found and in your Tracker")).to_be_checked()
+    page.keyboard.press("Tab")
+    expect(page.get_by_role("button", name="Save name")).to_be_focused()
+    page.keyboard.press("Enter")
+    page.wait_for_url(re.compile(r"/companies\?tab=watched&renamed=\d+&jobs=0&apps=0"))
+    expect(page.get_by_role("status").filter(has_text="Renamed to")).to_have_text(
+        "Renamed to \u201cAcme Inc\u201d. 0 jobs and 0 Tracker entries updated."
+    )
+    expect(page.locator("tr", has_text="Acme Inc")).to_contain_text("Greenhouse")
+
+
 def test_E2E_05_sources_health_and_run_now(page_strict: Page, failing_source_server: str) -> None:
     """E2E-05: a failing source shows red status and an expandable error; "Run now" retries it."""
     page = page_strict
