@@ -16,6 +16,8 @@ from starlette.datastructures import UploadFile
 
 from employmentmaxxing.errors import InvalidInput
 from employmentmaxxing.insights import AGE_BUCKETS, LOW_N, compute_insights
+from employmentmaxxing.pay import MIN_JOBS, money, pay_ranges
+from employmentmaxxing.profiles import load_profiles
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.tracker.csv_io import (
     FIELDS,
@@ -143,8 +145,18 @@ async def import_confirm(request: Request, ctx: ContextDep, templates: Templates
 
 @router.get("/insights", response_class=HTMLResponse)
 def insights_page(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Response:
-    """Funnel, weekly applications, response rates and source yield (FR-1001..1004)."""
+    """Funnel, weekly applications, response rates, source yield (FR-1001..1004) and pay ranges."""
+    profiles = load_profiles(ctx.paths).profiles
     with ctx.session_factory() as session:
         insights = compute_insights(session, ctx.clock.now(), ctx.timezone())
-    context = {"active": "insights", "insights": insights, "low_n": LOW_N, "age_buckets": AGE_BUCKETS}
+        ranges = pay_ranges(session, profiles, ctx.clock.now())
+    context = {
+        "active": "insights",
+        "insights": insights,
+        "low_n": LOW_N,
+        "age_buckets": AGE_BUCKETS,
+        "pay_ranges": ranges,
+        "pay_min": MIN_JOBS,
+        "money": money,
+    }
     return templates.TemplateResponse(request, "pages/insights.html", context)

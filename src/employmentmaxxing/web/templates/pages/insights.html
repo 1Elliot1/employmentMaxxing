@@ -114,4 +114,21 @@
   <p class="muted">No jobs found in the last 4 weeks. <a href="/sources">Check your sources</a>.</p>
   {% endif %}
 </section>
+
+<section class="insight" aria-labelledby="pay-heading">
+  <h2 id="pay-heading">Pay by role and place</h2>
+  <p class="help">Typical yearly pay for jobs that match your <a href="/profiles">role profiles</a>, from ads that state their pay in US dollars in the last 6 months. Estimated pay and part-time or temporary jobs are left out. The range is the middle half of those jobs: a quarter pay less, a quarter more. A range needs at least {{ pay_min }} jobs.</p>
+  {% if pay_ranges %}
+  <div class="table-scroll"><table class="rates">
+    <thead><tr><th scope="col">Role</th><th scope="col">Place</th><th scope="col">Middle half</th><th scope="col">Median</th><th scope="col">Jobs with pay</th></tr></thead>
+    <tbody>
+      {% for r in pay_ranges %}
+      <tr><th scope="row">{{ r.profile_name }}</th><td>{{ r.place }}</td><td>{{ r.text() }}</td><td>{{ money(r.median) }}</td><td>{{ r.count }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="muted">Not enough jobs with pay yet: each role and place needs at least {{ pay_min }}. Ranges fill in as refreshes find more jobs.</p>
+  {% endif %}
+</section>
 {% endblock %}

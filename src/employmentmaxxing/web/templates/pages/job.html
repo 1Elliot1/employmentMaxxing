@@ -18,6 +18,7 @@
       {% if job.is_staffing %}<li class="badge badge--warn">Staffing agency</li>{% endif %}
     </ul>
     <p class="posted-explainer">{{ posted.tooltip }}.</p>
+    {% if pay_hint %}<p class="pay-hint">{{ pay_hint.text() }} <a href="/insights#pay-heading">All pay ranges</a></p>{% endif %}
     {% if refresh_note %}
     <p class="notice">The posted date was refreshed. {{ refresh_note }}.</p>
     {% endif %}

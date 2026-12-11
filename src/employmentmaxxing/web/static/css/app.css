@@ -475,7 +475,8 @@ button.secondary,
 .sources,
 .refresh-note,
 .muted,
-.posted-explainer {
+.posted-explainer,
+.pay-hint {
   margin: 0.3rem 0;
   font-size: 0.85rem;
   color: var(--muted);

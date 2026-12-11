@@ -10,6 +10,11 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-088: Pay ranges by role profile and metro (2026-12-11, phase 2 item 11)
+Context: ROADMAP item 11 asks for typical pay "for a title family and metro", never from fewer than 5 postings, without Adzuna's estimates. The app has no title families, but every user has role profiles (SPEC §10), and the metros list (with "Remote (US)") already groups cities.
+Decision: `pay.py` groups jobs by enabled profile (title terms and exclusions, as in search) and metro. It counts US-dollar pay only (structured or parsed from the ad, never `predicted`), from jobs seen in the last 183 days, leaving out part-time, temporary and internship jobs (hourly pay times 2080 overstates them). Each job counts once per place, at the midpoint of its own yearly range. The range is the 25th to 75th percentile, with the median, from at least 5 jobs. A job page compares the job's midpoint with the range for its first matching profile and place.
+Consequence: Shown on Insights ("Pay by role and place", also with no applications) and as one line on job pages. No new data or migration. Other currencies and roles outside the profiles aren't covered; seniority isn't split out (a senior and a junior copywriter share a range), which may be worth adding once there's more data.
+
 ## D-087: Jobvite connector from the public careers pages (2026-12-11, phase 2 item 2)
 Context: Jobvite's XML job feed is opt-in for job-board partners and its JSON API needs a key from each company. Every company's careers site (`jobs.jobvite.com/{slug}/jobs`) is a public HTML page listing every job, and each job page has a schema.org `JobPosting` (docs/SOURCES.md → "Jobvite").
 Decision: New `jobvite` ATS connector (tier 1), shaped like BambooHR: the list page in one request (title, location line, department), the job page's `JobPosting` only for titles matching the profiles (exact `datePosted`, every place, structured pay, description). "Hybrid Remote"/"Remote" on the list line set the work style. A redirect or 404 for the list means no careers site. The JSON-LD connector's location and pay helpers are now shared (`locations_of`, `salary_of`).

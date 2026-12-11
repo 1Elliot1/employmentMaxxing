@@ -19,6 +19,7 @@ from employmentmaxxing.errors import NotFound
 from employmentmaxxing.ingest.orchestrator import source_enabled
 from employmentmaxxing.jobs import DISMISS_REASONS, load_detail, mark_seen, set_state
 from employmentmaxxing.normalize.geo import metros
+from employmentmaxxing.pay import pay_hint
 from employmentmaxxing.profiles import ProfilesResult, load_profiles
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.search.filters import (
@@ -210,6 +211,7 @@ def job_page(job_id: int, request: Request, ctx: ContextDep, templates: Template
             "job": detail.job,
             "posted": posted_badge(detail.job, now, tz),
             "salary": salary_text(detail.job),
+            "pay_hint": pay_hint(session, detail.job, load_profiles(ctx.paths).profiles, now),
             "sources": source_links(detail.postings),
             "source_info": source_info,
             "dismiss_reasons": DISMISS_REASONS,
