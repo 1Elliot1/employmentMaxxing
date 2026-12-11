@@ -23,7 +23,7 @@ def test_people_keyboard_only(page_strict: Page, demo_server: str) -> None:
     page.keyboard.press("Tab")
     page.keyboard.type("Content lead")
     add.get_by_label("Referral").focus()
-    page.keyboard.press("ArrowDown")  # Not asked -> Asked for a referral
+    page.keyboard.type("Ask")  # type-ahead picks "Asked for a referral" (ArrowDown opens the menu on macOS)
     expect(add.get_by_label("Referral")).to_have_value("asked")
     add.get_by_role("button", name="Add person").focus()
     page.keyboard.press("Enter")
@@ -38,7 +38,7 @@ def test_people_keyboard_only(page_strict: Page, demo_server: str) -> None:
     referral = person.get_by_label("Referral")
     expect(referral).to_be_visible()
     referral.focus()
-    page.keyboard.press("ArrowDown")  # Asked -> Agreed to refer me
+    page.keyboard.type("Agr")  # type-ahead: "Agreed to refer me"
     expect(referral).to_have_value("agreed")
     person.get_by_role("button", name="Save Jo Park").focus()
     page.keyboard.press("Enter")
