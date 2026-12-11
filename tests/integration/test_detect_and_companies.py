@@ -109,7 +109,7 @@ def test_AT_DET_03_unknown_slug_is_a_friendly_error_and_nothing_is_saved(ctx: Ap
     assert not result.ok and "no job board at that address" in result.message
     with ctx.session_factory() as session:
         assert session.scalars(select(Company)).all() == []
-    unsupported = _add(ctx, Router(), "https://acme.bamboohr.com/careers")
+    unsupported = _add(ctx, Router(), "https://careers-acme.icims.com/jobs")
     assert not unsupported.ok and "doesn't support" in unsupported.message
     flaky = _add(ctx, Router().add(GH_API, status_response(503)), "https://boards.greenhouse.io/acme")
     assert not flaky.ok and "Couldn't reach" in flaky.message

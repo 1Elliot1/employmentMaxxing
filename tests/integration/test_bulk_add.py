@@ -27,7 +27,7 @@ LIST = """
 https://boards.greenhouse.io/acme
 Globex careers: https://boards.greenhouse.io/globex (big one)
 https://boards.greenhouse.io/acme/
-https://acme.bamboohr.com/careers
+https://careers-acme.icims.com/jobs
 boards.greenhouse.io/nope
 not a link at all
 """
@@ -52,7 +52,7 @@ def test_parse_links_keeps_order_drops_repeats_and_reports_non_links() -> None:
     assert parsed.urls == [
         "https://boards.greenhouse.io/acme",
         "https://boards.greenhouse.io/globex",
-        "https://acme.bamboohr.com/careers",
+        "https://careers-acme.icims.com/jobs",
         "boards.greenhouse.io/nope",
     ]
     assert parsed.problems == ['Line 8: "not a link at all" doesn\'t look like a web address.']
@@ -87,7 +87,7 @@ def test_add_one_reports_every_outcome(ctx: AppContext) -> None:
     assert [i.status for i in items] == ["added", "added", "unsupported", "failed", "already"]
     added = items[0]
     assert (added.company, added.source, added.jobs) == ("Acme", "Greenhouse", 4)
-    assert "BambooHR" in items[2].message
+    assert "iCIMS" in items[2].message
     assert "no job board at that address" in items[3].message
     assert (
         items[4].message == "Acme on Greenhouse is already watched." and items[4].label == "Already watched"
@@ -174,7 +174,13 @@ def test_cli_add_company_many_and_from_a_file(
     assert "Done: 2 now watched, 0 already watched, 0 not supported yet, 0 not added." in result.output
     again = CliRunner().invoke(
         cli_app,
-        ["add-company", "https://boards.greenhouse.io/acme", "acme.bamboohr.com", "--data-dir", data_dir],
+        [
+            "add-company",
+            "https://boards.greenhouse.io/acme",
+            "careers-acme.icims.com",
+            "--data-dir",
+            data_dir,
+        ],
     )
     assert again.exit_code == 1 and "Already watched" in again.output and "Not supported yet" in again.output
     missing = CliRunner().invoke(

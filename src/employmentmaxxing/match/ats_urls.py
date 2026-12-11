@@ -28,12 +28,15 @@ _WORKDAY_SITE_HOST = re.compile(r"^(?P<wd>wd\d+)\.myworkdaysite\.com$")
 _SLUG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 # Oracle Recruiting Cloud: {pod}.fa.oraclecloud.com or {pod}.fa.{dc}.oraclecloud.com.
 _ORACLE_HOST = re.compile(r"^(?P<pod>[a-z0-9-]+)\.fa(?:\.[a-z0-9-]+)?\.oraclecloud\.com$")
+# BambooHR: each company has {slug}.bamboohr.com; its careers site is /careers (older links: /jobs,
+# and the embed widget loads /js/embed.js from the same host).
+_BAMBOOHR_HOST = re.compile(r"^(?P<slug>[a-z0-9][a-z0-9-]*)\.bamboohr\.com$")
+_BAMBOOHR_RESERVED = {"www", "api", "app", "help", "partners", "marketplace", "status", "blog", "developers"}
 
 # Seen on careers pages, but not supported yet (shown as "detected but unsupported").
 UNSUPPORTED: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("icims", re.compile(r"(^|\.)icims\.com$")),
     ("jobvite", re.compile(r"(^|\.)jobvite\.com$")),
-    ("bamboohr", re.compile(r"(^|\.)bamboohr\.com$")),
     ("recruitee", re.compile(r"(^|\.)recruitee\.com$")),
     ("teamtailor", re.compile(r"(^|\.)teamtailor\.com$")),
     ("rippling", re.compile(r"^ats\.rippling\.com$")),
@@ -48,7 +51,6 @@ UNSUPPORTED: tuple[tuple[str, re.Pattern[str]], ...] = (
 UNSUPPORTED_NAMES: dict[str, str] = {
     "icims": "iCIMS",
     "jobvite": "Jobvite",
-    "bamboohr": "BambooHR",
     "recruitee": "Recruitee",
     "teamtailor": "Teamtailor",
     "rippling": "Rippling",
@@ -140,6 +142,14 @@ def _oracle(host: str, segments: list[str]) -> tuple[str, str, str, list[str]] |
     return match.group("pod"), lang, rest[1], rest[2:]
 
 
+def _bamboohr(host: str) -> str | None:
+    """The company slug of a BambooHR host, or None."""
+    match = _BAMBOOHR_HOST.match(host)
+    if match is None or match.group("slug") in _BAMBOOHR_RESERVED:
+        return None
+    return match.group("slug")
+
+
 def parse_ats_board_url(url: str | None) -> AtsBoard | None:
     """The board a careers/ATS URL points at, for any supported ATS."""
     split = _split(url)
@@ -197,6 +207,9 @@ def parse_ats_board_url(url: str | None) -> AtsBoard | None:
         return AtsBoard(
             "workday", f"{tenant}/{site}", f"https://{tenant}.{wd}.myworkdayjobs.com/{site}", meta
         )
+    bamboo = _bamboohr(host)
+    if bamboo is not None:  # any link to a company's subdomain (careers, jobs, the embed script)
+        return AtsBoard("bamboohr", bamboo, f"https://{bamboo}.bamboohr.com/careers")
     oracle = _oracle(host, seg)
     if oracle is not None:
         pod, lang, site, _ = oracle
@@ -253,6 +266,14 @@ def parse_ats_job_url(url: str | None) -> AtsJobRef | None:
             return AtsJobRef("oracle", f"{pod}/{site}", f"{pod}:{rest[1]}")
         if len(rest) >= 3 and rest[:2] == ["requisitions", "preview"] and rest[2].isdigit():
             return AtsJobRef("oracle", f"{pod}/{site}", f"{pod}:{rest[2]}")
+    bamboo = _bamboohr(host)
+    if bamboo is not None:
+        if seg[:2] == ["jobs", "view.php"]:
+            job_id = query.get("id", [""])[0]
+        else:
+            job_id = seg[1] if len(seg) >= 2 and seg[0] == "careers" else ""
+        if job_id.isdigit():
+            return AtsJobRef("bamboohr", bamboo, f"{bamboo}:{job_id}")
     return None
 
 
