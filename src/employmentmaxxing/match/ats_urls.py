@@ -56,10 +56,25 @@ _TEAMTAILOR_RESERVED = {
     "eu",
 }
 
+# Jobvite: https://jobs.jobvite.com/{slug}/jobs (older links: /careers/{slug}/...); jobs are /{slug}/job/{id}.
+_JOBVITE_SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+_JOBVITE_RESERVED = {
+    "api",
+    "static",
+    "assets",
+    "css",
+    "js",
+    "images",
+    "img",
+    "fonts",
+    "search",
+    "jobs",
+    "job",
+}
+
 # Seen on careers pages, but not supported yet (shown as "detected but unsupported").
 UNSUPPORTED: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("icims", re.compile(r"(^|\.)icims\.com$")),
-    ("jobvite", re.compile(r"(^|\.)jobvite\.com$")),
     ("recruitee", re.compile(r"(^|\.)recruitee\.com$")),
     ("rippling", re.compile(r"^ats\.rippling\.com$")),
     ("paylocity", re.compile(r"(^|\.)paylocity\.com$")),
@@ -72,7 +87,6 @@ UNSUPPORTED: tuple[tuple[str, re.Pattern[str]], ...] = (
 # How each unsupported platform is named in messages.
 UNSUPPORTED_NAMES: dict[str, str] = {
     "icims": "iCIMS",
-    "jobvite": "Jobvite",
     "recruitee": "Recruitee",
     "rippling": "Rippling",
     "paylocity": "Paylocity",
@@ -179,6 +193,17 @@ def _teamtailor(host: str) -> str | None:
     return match.group("slug")
 
 
+def _jobvite(host: str, segments: list[str]) -> tuple[str, list[str]] | None:
+    """(company slug, rest of the path) for a jobs.jobvite.com link, or None."""
+    if host != "jobs.jobvite.com" or not segments:
+        return None
+    rest = segments[1:] if segments[0].lower() == "careers" else segments
+    slug = rest[0].lower() if rest else ""
+    if not _JOBVITE_SLUG.match(slug) or slug in _JOBVITE_RESERVED:
+        return None
+    return slug, rest[1:]
+
+
 def parse_ats_board_url(url: str | None) -> AtsBoard | None:
     """The board a careers/ATS URL points at, for any supported ATS."""
     split = _split(url)
@@ -239,6 +264,9 @@ def parse_ats_board_url(url: str | None) -> AtsBoard | None:
     bamboo = _bamboohr(host)
     if bamboo is not None:  # any link to a company's subdomain (careers, jobs, the embed script)
         return AtsBoard("bamboohr", bamboo, f"https://{bamboo}.bamboohr.com/careers")
+    jobvite = _jobvite(host, seg)
+    if jobvite is not None:  # any page of a company's careers site
+        return AtsBoard("jobvite", jobvite[0], f"https://jobs.jobvite.com/{jobvite[0]}/jobs")
     teamtailor = _teamtailor(host)
     if teamtailor is not None:  # any page of a company's career site
         return AtsBoard("teamtailor", teamtailor, f"https://{teamtailor}.teamtailor.com/jobs")
@@ -311,6 +339,11 @@ def parse_ats_job_url(url: str | None) -> AtsJobRef | None:
         job_id = seg[1].split("-", 1)[0]
         if job_id.isdigit():
             return AtsJobRef("teamtailor", teamtailor, f"{teamtailor}:{job_id}")
+    jobvite = _jobvite(host, seg)
+    if jobvite is not None:
+        slug, rest = jobvite
+        if len(rest) >= 2 and rest[0] == "job" and rest[1].isalnum():
+            return AtsJobRef("jobvite", slug, f"{slug}:{rest[1]}")
     return None
 
 

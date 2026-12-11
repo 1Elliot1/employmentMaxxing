@@ -91,7 +91,7 @@ class JsonLdConnector(BaseConnector):
         posted = parse_iso(_text(item.get("datePosted")))
         organization = item.get("hiringOrganization")
         company = organization.get("name") if isinstance(organization, dict) else organization
-        salary = _salary(item.get("baseSalary"))
+        salary = salary_of(item.get("baseSalary"))
         remote = "TELECOMMUTE" in str(item.get("jobLocationType") or "").upper()
         employment = item.get("employmentType")
         return NormalizedPosting(
@@ -102,7 +102,7 @@ class JsonLdConnector(BaseConnector):
             url=url,
             apply_url=url,
             direct_url=url,
-            locations_raw=_locations(item.get("jobLocation")),
+            locations_raw=locations_of(item.get("jobLocation")),
             remote_hint=RemoteType.REMOTE if remote else None,
             employment_type_raw=", ".join(employment) if isinstance(employment, list) else employment,
             posted_claim_at=posted,
@@ -133,7 +133,8 @@ def _key(posting: Mapping[str, Any], page_url: str) -> str:
     return hashlib.sha256(basis.encode("utf-8")).hexdigest()[:24]
 
 
-def _locations(value: Any) -> tuple[str, ...]:
+def locations_of(value: Any) -> tuple[str, ...]:
+    """A JobPosting's `jobLocation` (one place or a list) -> "City, Region, Country" strings."""
     items = value if isinstance(value, list) else [value]
     places = []
     for item in items:
@@ -150,7 +151,8 @@ def _locations(value: Any) -> tuple[str, ...]:
     return tuple(dict.fromkeys(places))
 
 
-def _salary(value: Any) -> dict[str, Any]:
+def salary_of(value: Any) -> dict[str, Any]:
+    """A JobPosting's `baseSalary` -> {min, max, currency, unit}, or {} when it has no numbers."""
     if not isinstance(value, dict):
         return {}
     amount = value.get("value")

@@ -25,7 +25,17 @@ from employmentmaxxing.normalize.posting import DerivedFields, derive_fields
 
 # Sources whose own ids are ATS job ids (`ats_ref` = "<source>:<source_job_id>").
 ATS_SOURCES = frozenset(
-    {"greenhouse", "lever", "ashby", "smartrecruiters", "workable", "workday", "bamboohr", "teamtailor"}
+    {
+        "greenhouse",
+        "lever",
+        "ashby",
+        "smartrecruiters",
+        "workable",
+        "workday",
+        "bamboohr",
+        "teamtailor",
+        "jobvite",
+    }
 )
 RAW_LIMIT_BYTES = 256 * 1024
 REPOST_LOOKBACK = timedelta(days=120)

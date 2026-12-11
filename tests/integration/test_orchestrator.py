@@ -114,6 +114,7 @@ def test_registry_helpers() -> None:
         "oracle",
         "bamboohr",
         "teamtailor",
+        "jobvite",
         "jsonld",
     ]
     assert connector_ids()[: len(ats)] == ats
