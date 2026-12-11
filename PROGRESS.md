@@ -20,8 +20,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     D-083; gate report below). CI passed on Linux and Windows; macOS waited for a runner. Recruitee was skipped for now: its API needs a
     per-company token from February 2027 (D-083). **Teamtailor merged** (PR #9, D-086) and
     **Jobvite merged** (PR #10, D-087; gate reports below). CI passed on Linux, Windows and macOS for
-    Teamtailor. The quick wins are done except Recruitee; the enterprise systems (iCIMS, Taleo,
+    both. The quick wins are done except Recruitee; the enterprise systems (iCIMS, Taleo,
     SuccessFactors) are next for this item, best chosen from the owners' bulk-add "Not supported yet" rows.
+  - **Item 11, salary ranges by role and city: merged** (PR #11, D-088; gate report below). Insights
+    has "Pay by role and place"; job pages say how a job's pay compares.
   - **Owner request, plainer wording and terminal install docs: merged** (PR #6, D-084). The pages no
     longer talk about the app in the third person; the README explains installing from a terminal.
     CI passed on Linux, Windows and macOS.
@@ -63,6 +65,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2 item 11: salary ranges by role and city (2026-12-11)
+- run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1091 tests (0 skipped), coverage 96.9%, E2E and axe pass, perf within budget, 94 AT IDs. Run from a git worktree with no `PLAYWRIGHT_BROWSERS_PATH` set: E2E found the main checkout's `.playwright-browsers` by itself (new in this branch, `tests/e2e/conftest.py`).
+- Changes (D-088): `pay.py` groups US-dollar pay stated in job ads (structured or parsed, never Adzuna's estimates) from the last 183 days by enabled role profile and metro, leaving out part-time, temporary and internship jobs; each job counts once per place at the midpoint of its yearly range; a range is the 25th to 75th percentile with the median, from at least 5 jobs. Insights shows the table (with no applications too); a job page says whether its pay is below, within or above the range, or what the range is when the ad gives none. New tests: `tests/integration/test_pay.py` (the numbers, what's left out, a job in two places, the hint's four wordings, both pages). The existing axe scans of Insights and the job page cover the new markup (the demo data fills 14 ranges).
+- Checked by eye on the demo data: a Philadelphia copywriting job reads "Pays within the usual range for Copywriting & Content jobs in Philadelphia, PA ($77k–$108k, the middle half of 10 jobs with pay)".
+
 ### Phase 2 item 2: Jobvite (2026-12-11)
 - run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1086 tests (0 skipped), coverage 96.9%, E2E and axe pass, perf within budget, 94 AT IDs. The first run's Q10 errored before running (62 errors in 19 s): this worktree had no `.playwright-browsers` folder, the same as BambooHR's; rerun with `PLAYWRIGHT_BROWSERS_PATH` pointed at the main checkout's folder.
 - Changes (D-087): `connectors/ats/jobvite.py` reads each company's public careers page (`jobs.jobvite.com/{slug}/jobs`: every job, its place, department and "Hybrid Remote"/"Remote") and, for titles matching the profiles, the job page's schema.org `JobPosting` (exact `datePosted`, every place, pay, description); a redirect or 404 means no careers site. The JSON-LD helpers `locations_of`/`salary_of` are shared. Jobvite links (`/careers/{slug}` prefix too) recognised in `match/ats_urls.py` and removed from the unsupported list; Companies help text names Teamtailor and Jobvite. Fixtures `tests/fixtures/jobvite/` (two real boards and three job pages, anonymised); tests `tests/integration/connectors/test_jobvite.py` (19: AT-SRC-01/02/03/04/07, AT-DET-02, details only for profile matches, a failed detail not failing the board, not-found handling) and Jobvite cases in `tests/unit/match/test_ats_urls.py`.
