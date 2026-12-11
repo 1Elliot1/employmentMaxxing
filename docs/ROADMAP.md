@@ -34,7 +34,7 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 ### 6. "Today" page (M)
 - [x] A home page for the daily grind: new Strong/Good matches to triage (link into triage), follow-ups
   due today or overdue, upcoming interviews (from tracker next actions), and a daily goal
-  ("3 of 5 applications") set in Settings, with a short streak. (Branch `phase2/today-page`, D-082.)
+  ("3 of 5 applications") set in Settings, with a short streak. (PR #4, D-082.)
 - **Why:** job hunting is tiring mostly because you have to decide what to do every day. One page that says
   what's next keeps momentum over weeks.
 - **Notes:** reuse the follow-up banner, saved-search "new" counts and tracker queries; no new data
@@ -43,6 +43,10 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 
 ### 2. More company job-board systems (L, one PR per system)
 - [ ] Recruitee, BambooHR, Teamtailor, Jobvite: public JSON or feeds; the quicker wins.
+  - [x] BambooHR (branch `phase2/bamboohr`, D-083).
+  - [ ] Teamtailor next (each company's public `jobs.rss`), then Jobvite.
+  - [ ] Recruitee last: from 10 February 2027 its Careers Site API needs a token from each company
+    and its XML feed is for job-board partners (D-083). Revisit once that change is live.
 - [ ] iCIMS, Oracle Taleo, SAP SuccessFactors: the big enterprise systems (hospitals, universities,
   contractors, insurers); harder, often HTML/JSON-LD rather than a clean API.
 - **Why:** many employers post only on their own system. Those jobs appear there first, with real

@@ -88,6 +88,10 @@ BOARDS: list[tuple[str, str, str, dict[str, str]]] = [
         "acme/CX_1001",
         {"host": "acme.fa.oraclecloud.com", "site": "CX_1001", "lang": "en"},
     ),
+    ("https://acme.bamboohr.com/careers", "bamboohr", "acme", {}),
+    ("https://globex.bamboohr.com/careers/42?source=aWQ9MTU%3D", "bamboohr", "globex", {}),
+    ("https://initech.bamboohr.com/jobs/embed2.php?departmentId=0", "bamboohr", "initech", {}),
+    ("https://umbrella-labs.bamboohr.com/js/embed.js", "bamboohr", "umbrella-labs", {}),
 ]
 
 
@@ -107,7 +111,16 @@ def test_AT_DET_01_at_least_three_variants_each() -> None:
     counts = Counter(ats for _, ats, _, _ in BOARDS)
     assert all(
         counts[ats] >= 3
-        for ats in ("greenhouse", "lever", "ashby", "smartrecruiters", "workable", "workday", "oracle")
+        for ats in (
+            "greenhouse",
+            "lever",
+            "ashby",
+            "smartrecruiters",
+            "workable",
+            "workday",
+            "oracle",
+            "bamboohr",
+        )
     )
     assert any(meta.get("region") == "eu" for _, ats, _, meta in BOARDS if ats == "lever")
 
@@ -123,6 +136,9 @@ def test_AT_DET_01_at_least_three_variants_each() -> None:
         "https://acme.fa.oraclecloud.com/",
         "https://acme.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/",
         "https://acme.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/jobs",
+        "https://www.bamboohr.com/careers",
+        "https://help.bamboohr.com/s/article/123",
+        "https://bamboohr.com/jobs",
         "ftp://boards.greenhouse.io/acme",
         "not a url",
         "",
@@ -155,6 +171,12 @@ def test_non_board_urls(url: str) -> None:
             AtsJobRef("oracle", "acme/CX_1001", "acme:42"),
         ),
         ("https://acme.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/jobs", None),
+        ("https://acme.bamboohr.com/careers/160", AtsJobRef("bamboohr", "acme", "acme:160")),
+        ("https://acme.bamboohr.com/careers/160/detail", AtsJobRef("bamboohr", "acme", "acme:160")),
+        ("https://globex.bamboohr.com/jobs/view.php?id=7", AtsJobRef("bamboohr", "globex", "globex:7")),
+        ("https://acme.bamboohr.com/careers", None),
+        ("https://acme.bamboohr.com/careers/list", None),
+        ("https://www.bamboohr.com/careers/160", None),
         ("https://globex.wd5.myworkdayjobs.com/GlobexCareers", None),
         ("https://jobs.smartrecruiters.com/Umbrella/about-us", None),
     ],
@@ -170,7 +192,7 @@ def test_job_refs_for_new_ats(url: str, ref: AtsJobRef | None) -> None:
     [
         ("https://careers-umbrella.icims.com/jobs", "icims"),
         ("https://jobs.jobvite.com/acme", "jobvite"),
-        ("https://acme.bamboohr.com/careers", "bamboohr"),
+        ("https://acme.bamboohr.com/careers", None),  # supported since phase 2
         ("https://acme.recruitee.com", "recruitee"),
         ("https://acme.teamtailor.com/jobs", "teamtailor"),
         ("https://ats.rippling.com/acme/jobs", "rippling"),

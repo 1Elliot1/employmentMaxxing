@@ -1,0 +1,544 @@
+{
+  "_meta": {
+    "source": "bamboohr",
+    "case": "job_detail",
+    "url": "https://acme.bamboohr.com/careers/160/detail",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-11T16:51:49+00:00",
+    "trimmed": {
+      "path": "$.result.formFields.countryId.options",
+      "original_length": 256,
+      "kept": 5
+    },
+    "replacements": [
+      "acme",
+      "Acme Dance Company",
+      "Acme School of Dance",
+      "its two founders"
+    ],
+    "scrubbed": true,
+    "synthetic": false,
+    "edited": {
+      "why": "the description's about-us, EEO and diversity paragraphs named the real company; replaced with one neutral line",
+      "address": "postal code replaced with a made-up one"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body_format": "json",
+  "body": {
+    "meta": {},
+    "result": {
+      "jobOpening": {
+        "jobOpeningShareUrl": "https://acme.bamboohr.com/careers/160",
+        "jobOpeningName": "Chief Technology Officer (CTO)",
+        "jobOpeningStatus": "Open",
+        "jobCategoryId": "18450",
+        "departmentId": "18686",
+        "departmentLabel": "Information Technology",
+        "employmentStatusLabel": "Full-Time",
+        "employmentType": null,
+        "location": {
+          "city": "New York",
+          "state": "New York",
+          "postalCode": "10001",
+          "addressCountry": "United States"
+        },
+        "atsLocation": {
+          "country": null,
+          "countryId": null,
+          "state": null,
+          "city": null
+        },
+        "description": "<p>Acme Dance Company is a performing arts company.</p>\n<p> </p>\n<p><span style=\"font-weight: bold\">Position Summary</span></p>\n<p>Reporting to the Chief Financial Officer (CFO), the Chief Technology Officer (CTO) provides strategic leadership, vision, and management of all technology initiatives across the organization. The CTO ensures that technology systems, data practices, and digital infrastructure advance the institution’s mission, organizational efficiency, and long‑term sustainability. This role partners closely with all divisions of the organization to support key operational functions, including database management for fundraising, donor engagement, and ticket sales, in addition to audit and compliance reporting. <span>The CTO leads a seven-person technology department, including supervision of the Director of Technology Infrastructure.</span><br></p>\n<p><br></p>\n<p><span style=\"font-weight: bold\">Key Responsibilities:</span></p>\n<p><em><u>Strategic Leadership &amp; Planning</u></em></p>\n<ul>\n<li>Provide thought leadership on digital transformation, data governance, cybersecurity, and emerging technologies relevant to nonprofits and cultural institutions.</li>\n<li>Work with the executive team to ensure technology supports growth and innovation.</li>\n</ul>\n<p><em><u>Technology Operations &amp; Infrastructure</u></em></p>\n<ul>\n<li>Oversee the maintenance, security, and performance of all IT systems, networks, and hardware to ensure reliability across the entire organization.</li>\n<li>Lead enterprise-wide upgrades, cloud migrations, and modernization efforts to improve efficiency and reduce technical debt.</li>\n<li>Establish and enforce cybersecurity protocols, data protection policies, disaster recovery planning, and compliance with relevant regulations (e.g., PCI‑DSS for ticketing and donations, NY privacy laws).</li>\n</ul>\n<p><em><u>Team Leadership &amp; Project Management</u></em></p>\n<ul>\n<li>Manage, mentor, and develop the IT department, building a strong service-oriented culture with clear priorities and accountability.</li>\n<li>Create project management structures to ensure timely and successful delivery of technology initiatives.</li>\n<li>Foster cross-departmental collaboration and build strong working relationships with internal stakeholders.</li>\n</ul>\n<p><em><u>Fundraising &amp; Ticketing Systems</u></em></p>\n<ul>\n<li>Oversee technology platforms that support fundraising, ticket sales, membership, and donor stewardship (e.g., CRM, ticketing platforms, payment processing).</li>\n<li>Ensure seamless integration and data flow between systems used by Development, Finance, and Marketing.</li>\n<li>Partner with leadership to optimize donor data practices, reporting, segmentation, and digital fundraising capabilities.</li>\n</ul>\n<p><em><u>Digital Engagement &amp; Innovation</u></em></p>\n<ul>\n<li>Support digital initiatives such as online ticketing, web platforms, mobile experiences, virtual programming, and digital accessibility tools.</li>\n<li>Identify opportunities to enhance patron engagement and improve the customer journey through technology.</li>\n<li>Stay current with trends in digital user experience, cultural institution technology, and nonprofit enterprise tools.</li>\n</ul>\n<p><em><u>Vendor &amp; Budget Management</u></em></p>\n<ul>\n<li>Manage relationships with external vendors, consultants, and managed service providers.</li>\n<li>Develop and oversee the IT budget, ensuring cost‑effective decision‑making and transparency.</li>\n<li>Negotiate contracts, service-level agreements, and technology purchases.</li>\n</ul>\n<p><br><br></p>\n<p><span style=\"font-weight: bold\">Qualifications:</span></p>\n<ul>\n<li>Ten (10) years of progressive leadership experience in IT, including at least 8 years managing diverse teams.</li>\n<li>Bachelor’s degree required, advanced degree in computer science, information systems, cybersecurity, or a related field preferred.</li>\n<li>Strategic thinker with the ability to simplify complexity and make informed decisions.</li>\n<li>Comfortable navigating change and leading teams through growth and transformation.</li>\n<li>Excellent communication skills and a collaborative approach to leadership; with the ability to balance strategic vision with hands-on operational management.</li>\n<li>Experience in nonprofit, cultural, or mission-driven organizations strongly preferred.</li>\n<li>Demonstrated success overseeing enterprise systems in multi-department organizations of similar size.</li>\n<li>Expertise in CRM and ticketing systems (e.g., Tessitura, Salesforce, Blackbaud, or equivalent).</li>\n<li>Strong background in IT operations, cloud environments, data governance, cybersecurity, and digital transformation.</li>\n<li>Deep understanding of cybersecurity frameworks, standards, and best practices; Demonstrated ability to design and implement cybersecurity policies, training programs, and risk‑mitigation strategies.</li>\n<li>Experience with threat detection, vulnerability management, and incident response planning.</li>\n<li>Knowledge of identity and access management (IAM), multi-factor authentication, and endpoint security.</li>\n<li>Hands-on experience with security monitoring tools, SIEM solutions, encryption, and network security architecture.</li>\n<li>Familiarity with compliance requirements including PCI‑DSS, data privacy laws, and safeguarding payment and donor information.</li>\n<li>Empathetic leader who builds trust and fosters inclusivity.</li>\n</ul>\n<p> </p>\n<p><span style=\"font-weight: bold\">Other Duties:</span></p>\n<p>Please note that this job description is not designed to cover or contain a comprehensive list of activities, duties or responsibilities that are required of the employee for this job. Duties, responsibilities and activities may change at any time with or without notice.</p>",
+        "compensation": "$220K - $240K ",
+        "datePosted": "2026-03-30",
+        "minimumExperience": "Executive",
+        "locationType": "2",
+        "seekPromoted": false,
+        "aiProcessingDisclosureEnabled": true
+      },
+      "formFields": {
+        "firstName": {
+          "isRequired": true,
+          "value": "",
+          "label": "First Name"
+        },
+        "lastName": {
+          "isRequired": true,
+          "value": "",
+          "label": "Last Name"
+        },
+        "email": {
+          "isRequired": true,
+          "value": "",
+          "label": "Email"
+        },
+        "phone": {
+          "isRequired": true,
+          "value": "",
+          "label": "Phone"
+        },
+        "streetAddress": {
+          "isRequired": true,
+          "value": "",
+          "label": "Address"
+        },
+        "city": {
+          "isRequired": true,
+          "value": "",
+          "label": "City"
+        },
+        "state": {
+          "isRequired": true,
+          "value": "",
+          "label": "State",
+          "options": [
+            {
+              "id": "2",
+              "text": "AK"
+            },
+            {
+              "id": "1",
+              "text": "AL"
+            },
+            {
+              "id": "4",
+              "text": "AR"
+            },
+            {
+              "id": "361",
+              "text": "AS"
+            },
+            {
+              "id": "3",
+              "text": "AZ"
+            },
+            {
+              "id": "5",
+              "text": "CA"
+            },
+            {
+              "id": "6",
+              "text": "CO"
+            },
+            {
+              "id": "7",
+              "text": "CT"
+            },
+            {
+              "id": "9",
+              "text": "DC"
+            },
+            {
+              "id": "8",
+              "text": "DE"
+            },
+            {
+              "id": "10",
+              "text": "FL"
+            },
+            {
+              "id": "356",
+              "text": "FM"
+            },
+            {
+              "id": "11",
+              "text": "GA"
+            },
+            {
+              "id": "354",
+              "text": "GU"
+            },
+            {
+              "id": "12",
+              "text": "HI"
+            },
+            {
+              "id": "16",
+              "text": "IA"
+            },
+            {
+              "id": "13",
+              "text": "ID"
+            },
+            {
+              "id": "14",
+              "text": "IL"
+            },
+            {
+              "id": "15",
+              "text": "IN"
+            },
+            {
+              "id": "17",
+              "text": "KS"
+            },
+            {
+              "id": "18",
+              "text": "KY"
+            },
+            {
+              "id": "19",
+              "text": "LA"
+            },
+            {
+              "id": "22",
+              "text": "MA"
+            },
+            {
+              "id": "21",
+              "text": "MD"
+            },
+            {
+              "id": "20",
+              "text": "ME"
+            },
+            {
+              "id": "355",
+              "text": "MH"
+            },
+            {
+              "id": "23",
+              "text": "MI"
+            },
+            {
+              "id": "24",
+              "text": "MN"
+            },
+            {
+              "id": "26",
+              "text": "MO"
+            },
+            {
+              "id": "357",
+              "text": "MP"
+            },
+            {
+              "id": "25",
+              "text": "MS"
+            },
+            {
+              "id": "27",
+              "text": "MT"
+            },
+            {
+              "id": "34",
+              "text": "NC"
+            },
+            {
+              "id": "35",
+              "text": "ND"
+            },
+            {
+              "id": "28",
+              "text": "NE"
+            },
+            {
+              "id": "30",
+              "text": "NH"
+            },
+            {
+              "id": "31",
+              "text": "NJ"
+            },
+            {
+              "id": "32",
+              "text": "NM"
+            },
+            {
+              "id": "29",
+              "text": "NV"
+            },
+            {
+              "id": "33",
+              "text": "NY"
+            },
+            {
+              "id": "36",
+              "text": "OH"
+            },
+            {
+              "id": "37",
+              "text": "OK"
+            },
+            {
+              "id": "38",
+              "text": "OR"
+            },
+            {
+              "id": "39",
+              "text": "PA"
+            },
+            {
+              "id": "359",
+              "text": "PR"
+            },
+            {
+              "id": "358",
+              "text": "PW"
+            },
+            {
+              "id": "40",
+              "text": "RI"
+            },
+            {
+              "id": "41",
+              "text": "SC"
+            },
+            {
+              "id": "42",
+              "text": "SD"
+            },
+            {
+              "id": "43",
+              "text": "TN"
+            },
+            {
+              "id": "44",
+              "text": "TX"
+            },
+            {
+              "id": "372",
+              "text": "UM"
+            },
+            {
+              "id": "45",
+              "text": "UT"
+            },
+            {
+              "id": "47",
+              "text": "VA"
+            },
+            {
+              "id": "360",
+              "text": "VI"
+            },
+            {
+              "id": "46",
+              "text": "VT"
+            },
+            {
+              "id": "48",
+              "text": "WA"
+            },
+            {
+              "id": "50",
+              "text": "WI"
+            },
+            {
+              "id": "49",
+              "text": "WV"
+            },
+            {
+              "id": "51",
+              "text": "WY"
+            }
+          ]
+        },
+        "zip": {
+          "isRequired": true,
+          "value": "",
+          "label": "ZIP"
+        },
+        "countryId": {
+          "isRequired": true,
+          "value": "1",
+          "label": "Country",
+          "options": [
+            {
+              "id": "1",
+              "text": "United States"
+            },
+            {
+              "id": "2",
+              "text": "Canada"
+            },
+            {
+              "id": "3",
+              "text": "Australia"
+            },
+            {
+              "id": "4",
+              "text": "Afghanistan"
+            },
+            {
+              "id": "5",
+              "text": "Albania"
+            }
+          ]
+        },
+        "linkedinUrl": {
+          "isRequired": false,
+          "value": "",
+          "label": "LinkedIn URL"
+        },
+        "dateAvailable": {
+          "isRequired": true,
+          "value": "",
+          "label": "Date Available"
+        },
+        "desiredPay": {
+          "isRequired": true,
+          "value": "",
+          "label": "Desired Pay"
+        },
+        "coverLetterFileId": {
+          "isRequired": true,
+          "value": "",
+          "label": "Cover Letter"
+        },
+        "websiteUrl": {
+          "isRequired": false,
+          "value": "",
+          "label": "Website, Blog or Portfolio"
+        },
+        "resumeFileId": {
+          "isRequired": true,
+          "value": "",
+          "label": "Resume"
+        },
+        "customQuestions": [
+          {
+            "id": "919",
+            "isRequired": true,
+            "question": "Are you 18 years of age or older?",
+            "type": "yes_no",
+            "value": "",
+            "isValueOther": false,
+            "hasOther": "no",
+            "options": []
+          },
+          {
+            "id": "920",
+            "isRequired": true,
+            "question": "Do you currently work for NY City Ballet, the David H. Koch Theater or a Lincoln Center organization?",
+            "type": "yes_no",
+            "value": "",
+            "isValueOther": false,
+            "hasOther": "no",
+            "options": []
+          },
+          {
+            "id": "921",
+            "isRequired": true,
+            "question": "Have you previously worked for NY City Ballet, the David H. Koch Theater or a Lincoln Center organization? If so, please provide dates of employment and title.",
+            "type": "short",
+            "value": "",
+            "isValueOther": false,
+            "hasOther": "no",
+            "options": []
+          },
+          {
+            "id": "922",
+            "isRequired": true,
+            "question": "Will you now or in the future require Visa sponsorship for employment?",
+            "type": "yes_no",
+            "value": "",
+            "isValueOther": false,
+            "hasOther": "no",
+            "options": []
+          }
+        ],
+        "genderId": {
+          "isRequired": false,
+          "value": "",
+          "label": "Gender",
+          "options": [
+            {
+              "id": "-1",
+              "text": "Decline to answer"
+            },
+            {
+              "id": "1",
+              "text": "Male"
+            },
+            {
+              "id": "2",
+              "text": "Female"
+            }
+          ]
+        },
+        "ethnicityId": {
+          "isRequired": false,
+          "value": "",
+          "label": "Ethnicity",
+          "options": [
+            {
+              "id": "-1",
+              "text": "Decline to answer"
+            },
+            {
+              "id": "18443",
+              "text": "American Indian or Alaska Native"
+            },
+            {
+              "id": "18444",
+              "text": "Asian"
+            },
+            {
+              "id": "18445",
+              "text": "Black or African American"
+            },
+            {
+              "id": "18446",
+              "text": "Hispanic or Latino"
+            },
+            {
+              "id": "18859",
+              "text": "Middle Eastern or North African"
+            },
+            {
+              "id": "18447",
+              "text": "Native Hawaiian or Other Pacific Islander"
+            },
+            {
+              "id": "18448",
+              "text": "Two or More Races"
+            },
+            {
+              "id": "18449",
+              "text": "White"
+            }
+          ]
+        },
+        "veteranStatusId": {
+          "isRequired": true,
+          "value": "",
+          "label": "Veteran Status",
+          "options": [
+            {
+              "id": "-1",
+              "text": "Decline to answer"
+            },
+            {
+              "id": "-2",
+              "text": "Not a veteran"
+            },
+            {
+              "id": "18462",
+              "text": "Active Duty Wartime or Campaign Badge Veteran"
+            },
+            {
+              "id": "18460",
+              "text": "Armed Forces Service Medal Veteran"
+            },
+            {
+              "id": "18461",
+              "text": "Disabled Veteran"
+            },
+            {
+              "id": "18463",
+              "text": "Recently Separated Veteran"
+            }
+          ]
+        },
+        "disabilityId": []
+      }
+    }
+  }
+}

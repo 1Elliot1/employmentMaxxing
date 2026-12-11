@@ -80,6 +80,16 @@ General rules for every connector:
 - **Politeness:** 1 request/second per host, concurrency 1 per tenant.
 - **URL parsing:** board, `.../sites/{site}/job/{id}` and `.../sites/{site}/requisitions/preview/{id}`. Store `{host, site, lang}` in `ats_meta`; slug `{pod}/{site}`; job ref `oracle:{pod}:{id}`.
 
+### BambooHR: careers site JSON (undocumented, phase 2)
+- **Board page:** `https://{slug}.bamboohr.com/careers` (older links: `/jobs`, `/jobs/view.php?id=`, the `/jobs/embed2.php` widget). The page is a script app over two JSON resources that need no sign-in. There's no official public jobs API; this is the careers site's own data.
+- **List:** `GET https://{slug}.bamboohr.com/careers/list` → `{meta: {totalCount}, result: [...]}`, every open job in one response. Each has `id` (counts up per company), `jobOpeningName`, `departmentLabel`, `employmentStatusLabel`, `location.{city, state}`, `atsLocation.{country, state, province, city}`, `isRemote` (often null) and `locationType` (a code; what each code means isn't confirmed, so it isn't used). No dates or descriptions.
+- **Detail:** `GET .../careers/{id}/detail` → `result.jobOpening.{jobOpeningName, description (HTML), compensation (free text, e.g. "$220K - $240K"), datePosted (YYYY-MM-DD), location.{city, state, postalCode, addressCountry}, employmentStatusLabel, departmentLabel, minimumExperience, ...}` and `result.formFields` (the application form's fields; never stored). Confirmed 2026-12-11 (fixtures `tests/fixtures/bamboohr/`).
+- **Dates:** `datePosted` is the opening's own posting date → `exact`, like JSON-LD `datePosted`. Jobs whose detail isn't read have no date.
+- **Details:** like Workday, only for titles matching the profiles, at most `max_details` per refresh; the list itself is one request, so liveness sees the whole board.
+- **Pay:** `compensation` is parsed as free text (origin `parsed`).
+- **Politeness:** undocumented: 1 request/second per host, concurrency 1 per company. A company subdomain's `robots.txt` allows everything (`Disallow:` empty; checked 2026-12-11).
+- **URL parsing:** any `{slug}.bamboohr.com` link is that company's board (careers pages also embed it with `/js/embed.js`); `/careers/{id}` and `/jobs/view.php?id={id}` are jobs. Slug = the subdomain (`www`, `api`, `app`, `help` and similar are BambooHR's own); job ref `bamboohr:{slug}:{id}`.
+
 ### Generic careers pages: schema.org `JobPosting` JSON-LD (SHOULD)
 - **Fetch:** the careers page and each job URL linked from it (same registrable domain only, ≤ 50 job pages per company per run, 1 request/second). Parse `<script type="application/ld+json">` blocks, including `@graph` arrays, and keep `@type` == `JobPosting`.
 - **Fields:** `title`, `datePosted` (→ `exact`), `validThrough` (→ `valid_through`; in the past → closed), `hiringOrganization.name`, `jobLocation[].address.{addressLocality, addressRegion, addressCountry}`, `jobLocationType` (`TELECOMMUTE` → remote), `employmentType`, `baseSalary.value.{minValue,maxValue,unitText}`, `description` (HTML), `url`/`identifier`.
@@ -87,11 +97,11 @@ General rules for every connector:
 
 ### ATS detection order (`ingest/detect.py`)
 1. URL pattern match (the patterns above).
-2. Fetch the page (SSRF-guarded) and look for ATS hosts in `href`/`src`/`iframe` attributes and inline config (`boards.greenhouse.io`, `jobs.lever.co`, `jobs.ashbyhq.com`, `myworkdayjobs.com`, `smartrecruiters.com`, `apply.workable.com`).
+2. Fetch the page (SSRF-guarded) and look for ATS hosts in `href`/`src`/`iframe` attributes and inline config (`boards.greenhouse.io`, `jobs.lever.co`, `jobs.ashbyhq.com`, `myworkdayjobs.com`, `smartrecruiters.com`, `apply.workable.com`, `*.bamboohr.com`).
 3. JSON-LD `JobPosting` present → `jsonld`.
 4. Not detected → return `unknown`, with a suggestion to paste the "View all jobs" link.
 5. Confirm with one live API call and report the job count.
-- **Not yet supported** (show as "detected but unsupported" so the user knows): iCIMS (`*.icims.com`), Jobvite (`jobs.jobvite.com`), BambooHR (`*.bamboohr.com/careers`), Recruitee (`*.recruitee.com`), Teamtailor (`*.teamtailor.com`), Rippling (`ats.rippling.com`), Paylocity, UKG, Oracle Taleo (`*.taleo.net`), SAP SuccessFactors (`*.successfactors.com`/`.eu`, `*.sapsf.com`/`.eu`), Eightfold (`*.eightfold.ai`).
+- **Not yet supported** (show as "detected but unsupported" so the user knows): iCIMS (`*.icims.com`), Jobvite (`jobs.jobvite.com`), Recruitee (`*.recruitee.com`), Teamtailor (`*.teamtailor.com`), Rippling (`ats.rippling.com`), Paylocity, UKG, Oracle Taleo (`*.taleo.net`), SAP SuccessFactors (`*.successfactors.com`/`.eu`, `*.sapsf.com`/`.eu`), Eightfold (`*.eightfold.ai`).
 
 ---
 

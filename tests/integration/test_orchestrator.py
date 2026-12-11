@@ -104,7 +104,17 @@ def test_rate_limit_stops_the_rest_of_that_source(ctx: AppContext, frozen_clock:
 
 
 def test_registry_helpers() -> None:
-    ats = ["greenhouse", "lever", "ashby", "smartrecruiters", "workable", "workday", "oracle", "jsonld"]
+    ats = [
+        "greenhouse",
+        "lever",
+        "ashby",
+        "smartrecruiters",
+        "workable",
+        "workday",
+        "oracle",
+        "bamboohr",
+        "jsonld",
+    ]
     assert connector_ids()[: len(ats)] == ats
     assert ats_connector_ids() == ats
     assert tier_of("greenhouse") == 1

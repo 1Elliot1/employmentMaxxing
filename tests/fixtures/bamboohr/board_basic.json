@@ -1,0 +1,129 @@
+{
+  "_meta": {
+    "source": "bamboohr",
+    "case": "board_basic",
+    "url": "https://acme.bamboohr.com/careers/list",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-11T16:51:42+00:00",
+    "trimmed": null,
+    "replacements": [
+      "acme"
+    ],
+    "scrubbed": true,
+    "synthetic": false
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body_format": "json",
+  "body": {
+    "meta": {
+      "totalCount": 5
+    },
+    "result": [
+      {
+        "id": "160",
+        "jobOpeningName": "Chief Technology Officer (CTO)",
+        "departmentId": "18686",
+        "departmentLabel": "Information Technology",
+        "employmentStatusLabel": "Full-Time",
+        "employmentType": null,
+        "location": {
+          "city": "New York",
+          "state": "New York"
+        },
+        "atsLocation": {
+          "country": null,
+          "state": null,
+          "province": null,
+          "city": null
+        },
+        "isRemote": null,
+        "locationType": "2"
+      },
+      {
+        "id": "192",
+        "jobOpeningName": "Winter/Spring Intern - Grant Writing",
+        "departmentId": "18617",
+        "departmentLabel": "Development",
+        "employmentStatusLabel": "Internship",
+        "employmentType": null,
+        "location": {
+          "city": "New York",
+          "state": "New York"
+        },
+        "atsLocation": {
+          "country": null,
+          "state": null,
+          "province": null,
+          "city": null
+        },
+        "isRemote": null,
+        "locationType": "2"
+      },
+      {
+        "id": "196",
+        "jobOpeningName": "Winter / Spring Intern - Major Gifts",
+        "departmentId": "18617",
+        "departmentLabel": "Development",
+        "employmentStatusLabel": "Internship",
+        "employmentType": null,
+        "location": {
+          "city": "New York",
+          "state": "New York"
+        },
+        "atsLocation": {
+          "country": null,
+          "state": null,
+          "province": null,
+          "city": null
+        },
+        "isRemote": null,
+        "locationType": "2"
+      },
+      {
+        "id": "198",
+        "jobOpeningName": "Winter / Spring Intern - Venue Operations",
+        "departmentId": "18670",
+        "departmentLabel": "Theater Management",
+        "employmentStatusLabel": "Internship",
+        "employmentType": null,
+        "location": {
+          "city": "New York",
+          "state": "New York"
+        },
+        "atsLocation": {
+          "country": null,
+          "state": null,
+          "province": null,
+          "city": null
+        },
+        "isRemote": null,
+        "locationType": "0"
+      },
+      {
+        "id": "200",
+        "jobOpeningName": "Assistant to the Executive Director & Development Associate",
+        "departmentId": "18583",
+        "departmentLabel": "Executive Offices",
+        "employmentStatusLabel": "Full-Time",
+        "employmentType": null,
+        "location": {
+          "city": "New York",
+          "state": "New York"
+        },
+        "atsLocation": {
+          "country": null,
+          "state": null,
+          "province": null,
+          "city": null
+        },
+        "isRemote": null,
+        "locationType": "2"
+      }
+    ]
+  }
+}
