@@ -24,6 +24,15 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     SuccessFactors) are next for this item, best chosen from the owners' bulk-add "Not supported yet" rows.
   - **Item 11, salary ranges by role and city: merged** (PR #11, D-088; gate report below). Insights
     has "Pay by role and place"; job pages say how a job's pay compares.
+  - **Item 9, contacts and referrals per company: merged** (PR #12, D-089; gate report below). The
+    People page (`/people`), linked from every Companies row, job pages and the Tracker drawer.
+  - **Ideas for later:** the owner's "up-and-coming companies" idea was brainstormed in ROADMAP (signals,
+    cheapest first: hiring momentum from data already collected, recommended first and best built
+    with item 5; then companies the sources keep mentioning, funding filings, HN repeat posters, layoff
+    notices as a warning; shown as a "Hiring now" tab on Companies). Not scheduled; talk it through
+    with the owner first.
+  - **Item 3, sources for the owners' fields:** the owner has no list of copywriting boards like HN's
+    "Who is hiring?" (2026-12-11), so the shortlist needs researching before anything is built.
   - **Owner request, plainer wording and terminal install docs: merged** (PR #6, D-084). The pages no
     longer talk about the app in the third person; the README explains installing from a terminal.
     CI passed on Linux, Windows and macOS.
@@ -65,6 +74,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2 item 9: contacts and referrals per company (2026-12-11)
+- run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1104 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 94 AT IDs, alembic upgrade and check pass with migration 0004.
+- Changes (D-089): a `contact` table (migration 0004, ON DELETE CASCADE from `company`) and `contacts.py` (add, change, remove, per-company summaries with the furthest referral state, an application's company by its job or its saved name, a typed company name found or added unwatched, safe "how to reach them" links); the People page and its HTMX forms (`web/routes/people.py`, `pages/people.html`, `partials/contact_*.html`; posts go to `/people…`, since `/companies/{id}/{action}` is taken); a people line on Companies rows, job pages ("You know 1 person at …" or "Know someone at …?") and a "People at …" section in the Tracker drawer. New tests: `tests/integration/test_contacts.py` (13: the service, bad input, safe links, finding a company, cascade, the page's add/edit/remove and their problems, the three places it shows) and `tests/e2e/test_people_journey.py` (keyboard-only add, edit and remove under the strict CSP; axe on the page with someone on it and Edit open, in all four themes).
+- Checked by eye on the demo data: Companies row link, the People page after adding someone (notice, referral badge, email link, notes), and the job page line under the pay hint.
+
 ### Phase 2 item 11: salary ranges by role and city (2026-12-11)
 - run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1091 tests (0 skipped), coverage 96.9%, E2E and axe pass, perf within budget, 94 AT IDs. Run from a git worktree with no `PLAYWRIGHT_BROWSERS_PATH` set: E2E found the main checkout's `.playwright-browsers` by itself (new in this branch, `tests/e2e/conftest.py`).
 - Changes (D-088): `pay.py` groups US-dollar pay stated in job ads (structured or parsed, never Adzuna's estimates) from the last 183 days by enabled role profile and metro, leaving out part-time, temporary and internship jobs; each job counts once per place at the midpoint of its yearly range; a range is the 25th to 75th percentile with the median, from at least 5 jobs. Insights shows the table (with no applications too); a job page says whether its pay is below, within or above the range, or what the range is when the ad gives none. New tests: `tests/integration/test_pay.py` (the numbers, what's left out, a job in two places, the hint's four wordings, both pages). The existing axe scans of Insights and the job page cover the new markup (the demo data fills 14 ranges).
