@@ -15,10 +15,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     for a runner and didn't start before the merge.
   - **C2, "Update GitHub Actions versions": merged** (PR #3, D-081), with the `ship-roadmap-item`
     project skill (the docs, commit, PR, CI and merge checklist) and the ROADMAP's "Ideas for later" list.
-  - **Item 6, the "Today" page: built and gated** on branch `phase2/today-page` (D-082; gate report
-    below). The owner gave the go-ahead to push, open the PR and merge it once CI passes; the next
-    branch puts the PR number on the ROADMAP tick (see `ship-roadmap-item`).
-  - **Next after item 6:** item 2, more company job-board systems (one PR per system).
+  - **Item 6, the "Today" page: merged** (PR #4, D-082). CI passed on Linux, Windows and macOS.
+  - **Item 2, more company job-board systems, one PR per system:** **BambooHR built and gated** on
+    branch `phase2/bamboohr` (D-083; gate report below). Recruitee was skipped for now: its API needs a
+    per-company token from February 2027 (D-083). **Next:** Teamtailor, then Jobvite.
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
@@ -29,6 +29,9 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     the run's report zip can be read in the page (or read the "Show gate report" step in the log).
   - Python's `write_text` on Windows writes CRLF; files here are LF, so write with `write_bytes(s.encode())`.
   - Set `PYTHONUTF8=1` for the fixture recorder, or printing its summary fails on the console.
+  - E2E tests use the gitignored `.playwright-browsers` folder in the main checkout. In a separate git
+    worktree, set `PLAYWRIGHT_BROWSERS_PATH` to that folder, or every E2E test errors with
+    "Executable doesn't exist".
   - AT-PERF-01 is close to its budget on this laptop: stop any other running copy of the app before
     the gate, and treat a single miss as noise only if it then passes alone and in the gate (C3 fixes
     the cause).
@@ -49,6 +52,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2 item 2: BambooHR (2026-12-11)
+- run_gate.py --milestone 8: Q1 to Q9 and Q11 **PASS**, 1017 tests (0 skipped), coverage 96.9%, perf within budget, 94 AT IDs. Q10 (E2E) errored before running: this branch was built in a separate git worktree without the main checkout's `.playwright-browsers` folder, so Chromium wasn't found. Rerun with `PLAYWRIGHT_BROWSERS_PATH` pointed at that folder on the same code: 62 passed.
+- Changes: `connectors/ats/bamboohr.py` (D-083): the whole board from `/careers/list`, details for matching titles with exact `datePosted`, pay parsed from `compensation`, the application form never stored; BambooHR links recognised as a supported board (any company subdomain) and job (`/careers/{id}`, `/jobs/view.php?id=`) in `match/ats_urls.py`; `bamboohr` added to the registry, the tier table and the company-board sources that liveness counts. New tests: `tests/integration/connectors/test_bamboohr.py` (AT-SRC-01, 02, 03, 04, 05, 07: mapping, list-only jobs, the remote flag and second location, the whole board in one request, details only for profile matches with a failed detail not failing the board, a job gone from the board closing after two misses, politeness, bad answers, adding by a job link with no detail requests, AT-DET-02 detection from a careers page's BambooHR embed), BambooHR cases in `tests/unit/match/test_ats_urls.py`. Fixtures `tests/fixtures/bamboohr/` recorded from a real board and anonymised.
+- Live check (2026-12-11, a real five-job board, in a throwaway data folder): `detect` found it from the careers link; `add-company` confirmed 5 jobs; refresh fetched 5 (list only with the starter profiles; with no profiles, 5 details: exact dates, pay and descriptions, no form data stored).
+
 ### Phase 2 item 6: the Today page (2026-12-11)
 - run_gate.py --milestone 8: **PASS** (exit 0) on the second run: Q1 to Q11 pass, 993 tests (0 skipped), coverage 96.9%, E2E pass, 94 AT IDs. The first run failed only Q11: AT-PERF-01 API p95 was 357 ms against the 300 ms budget while a demo server, `uv sync` and a demo load were running in other folders on this laptop. With those stopped, the perf tests passed alone (2 passed) and then in the full gate.
 - Changes: `/today` (D-082) with the daily goal and streak, saved searches with new jobs to triage, follow-ups due and interviews coming up; the `daily_goal` setting; Today first in the navigation and `/` opening it after setup. New tests: `tests/integration/test_today.py` (local-day counting and the streak, the 366-day cap, triage picks with Strong/Good counts, unseen matches without saved searches, what counts as an interview, the page in each state, the setting's limits), E2E keyboard-only journey from Today into triage and back (`tests/e2e/test_today_journey.py`), and axe on `/today` in all four themes.

@@ -7,6 +7,7 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 v1.0.0 will be tagged once CI passes on Linux and macOS and the owner signs off (ACCEPTANCE §6).
 
 ### Added (phase 2)
+- BambooHR as a company job source: paste a company's BambooHR careers link (`….bamboohr.com/careers`) to watch it, or add its careers page and detection finds the BambooHR board on it. Jobs whose titles match your profiles get exact posting dates, pay and the full description. The application form in BambooHR's data is never stored.
 - A **Today** page, now the home page: your daily goal (applications sent today, the last seven days and how many days in a row you've met it), saved searches with new jobs to triage (with how many are Strong or Good), follow-ups due, and interviews in the next two weeks. Set the goal in Settings ("Daily goal"; 0 turns it off).
 - Rename a company on the Companies page. Boards that don't give a company name (such as Oracle and Workday) used to leave a short code like "acme" as the name. Tick "Also use it for jobs already found and in your Tracker" to rename the jobs you already have, so Search, the job pages, the Tracker and the daily email show the new name; a company name you typed in the Tracker yourself is kept.
 
