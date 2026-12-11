@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Today · {{ app_name }}{% endblock %}
+{% block content %}
+{% set g = t.goal %}
+<h1>Today</h1>
+<p class="lede">{{ "{:%A}".format(t.day) }}, {{ t.day|day }}. What to do next, top to bottom.</p>
+
+<div class="today">
+<section class="today-box" aria-labelledby="goal-heading">
+  <h2 id="goal-heading">Daily goal</h2>
+  {% if g.target %}
+  <p class="today-goal"><strong>{{ g.today }} of {{ g.target }}</strong> application{{ "" if g.target == 1 else "s" }} sent today.
+    {% if g.met_today %}Goal met. Nice work.{% else %}{{ g.remaining }} to go.{% endif %}</p>
+  <p class="today-streak">{% if g.streak_capped %}Goal met every day for a year or more.{% elif g.streak %}Goal met {{ g.streak }} day{{ "" if g.streak == 1 else "s" }} in a row{% if not g.met_today %} up to yesterday: send {{ g.remaining }} today to keep it going{% endif %}.{% else %}No streak yet: meet the goal today to start one.{% endif %}</p>
+  <ol class="goal-week" aria-label="Applications sent in the last 7 days">
+    {% for d in g.week %}
+    <li class="goal-day{% if d.met %} goal-day--met{% endif %}{% if loop.last %} goal-day--today{% endif %}">
+      <span class="goal-day__name">{{ "Today" if loop.last else "{:%a}".format(d.day) }}</span>
+      <span class="goal-day__count">{{ d.count }}</span>
+      <span class="visually-hidden">sent on {{ d.day|day }}{% if d.met %}, goal met{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p>{{ g.today }} application{{ "" if g.today == 1 else "s" }} sent today. Set a daily goal in <a href="/settings#set-goal">Settings</a> to see a streak here.</p>
+  {% endif %}
+  <p class="help">Counts applications in the Tracker that were marked Applied (or further) on each day.</p>
+</section>
+
+<section class="today-box" aria-labelledby="triage-heading">
+  <h2 id="triage-heading">New jobs to triage</h2>
+  {% if t.picks %}
+  <ul class="today-list">
+    {% for p in t.picks %}
+    <li class="today-pick">
+      <span><strong>{{ p.name }}</strong>: {{ p.new }} new{% if p.strong %} · <span class="score score--strong">{{ p.strong }} Strong</span>{% endif %}{% if p.good %} · <span class="score score--good">{{ p.good }} Good</span>{% endif %}</span>
+      <form method="post" action="/triage/{{ p.saved_id }}/start" hx-post="/triage/{{ p.saved_id }}/start">
+        <button type="submit" class="small">Triage<span class="visually-hidden"> {{ p.name }}</span></button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% elif t.saved_searches %}
+  <p>Nothing new in your saved searches since you last looked. <a href="/saved">See your saved searches</a> or <a href="/search">search all jobs</a>.</p>
+  {% else %}
+  <p>{% if t.unsaved_matches %}<a href="/search?min_score=55">{{ t.unsaved_matches }} Strong or Good job{{ "" if t.unsaved_matches == 1 else "s" }}</a> you haven't seen yet.{% else %}No Strong or Good jobs you haven't seen yet.{% endif %}
+    Save a search on the <a href="/search">Search page</a> to triage its new jobs from here, one at a time.</p>
+  {% endif %}
+</section>
+
+<section class="today-box" aria-labelledby="due-heading">
+  <h2 id="due-heading">Follow-ups due</h2>
+  {% if t.due %}
+  <ul class="today-list">
+    {% for v in t.due %}
+    <li>
+      <span class="badge {{ 'badge--fail' if v.due == 'overdue' else 'badge--warn' }}">{{ 'Overdue' if v.due == 'overdue' else 'Due today' }}</span>
+      {{ v.next_action or 'Next step' }}: <a href="/tracker/{{ v.id }}">{{ v.title }}</a>{% if v.company %} at {{ v.company }}{% endif %}
+      <span class="muted">(due {{ v.next_action_due|day }})</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>Nothing due today. Follow-ups you set in the <a href="/tracker">Tracker</a> show up here on the day.</p>
+  {% endif %}
+</section>
+
+<section class="today-box" aria-labelledby="upcoming-heading">
+  <h2 id="upcoming-heading">Interviews coming up</h2>
+  {% if t.upcoming %}
+  <ul class="today-list">
+    {% for v in t.upcoming %}
+    <li>
+      <strong>{{ v.next_action_due|day }}</strong> ({{ "{:%a}".format(v.next_action_due) }}): {{ v.next_action or status_label(v.status) }}, <a href="/tracker/{{ v.id }}">{{ v.title }}</a>{% if v.company %} at {{ v.company }}{% endif %}
+      <span class="muted">{{ status_label(v.status) }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>No interviews in the next {{ upcoming_days }} days. Applications in Screening or Interviewing, or with a next step that mentions an interview, show up here with their date.</p>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

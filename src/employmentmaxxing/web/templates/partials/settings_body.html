@@ -32,6 +32,11 @@
           <input id="set-followup" name="followup_days" type="number" min="1" max="365" value="{{ s.followup_days }}">
         </div>
         <div>
+          <label for="set-goal">Daily goal: applications a day (0 turns it off)</label>
+          <input id="set-goal" name="daily_goal" type="number" min="0" max="50" value="{{ s.daily_goal }}" aria-describedby="set-goal-help">
+          <p id="set-goal-help" class="help">Shown on the Today page, with how many days in a row you've met it.</p>
+        </div>
+        <div>
           <label for="set-ghost">Suggest "ghosted" after (days without news)</label>
           <input id="set-ghost" name="ghost_after_days" type="number" min="1" max="365" value="{{ s.ghost_after_days }}">
         </div>

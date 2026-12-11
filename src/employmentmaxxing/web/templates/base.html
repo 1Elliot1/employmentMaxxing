@@ -30,6 +30,7 @@
     <a class="brand" href="/">{{ app_name }}</a>
     <nav aria-label="Main">
       <ul>
+        <li><a href="/today"{% if active == 'today' %} aria-current="page"{% endif %}>Today</a></li>
         <li><a href="/search"{% if active == 'search' %} aria-current="page"{% endif %}>Search</a></li>
         <li><a href="/triage"{% if active == 'triage' %} aria-current="page"{% endif %}>Triage</a></li>
         <li><a href="/saved"{% if active == 'saved' %} aria-current="page"{% endif %}>Saved searches</a></li>

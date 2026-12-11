@@ -128,10 +128,10 @@ def _saved_view(
 
 @router.get("/", include_in_schema=False)
 def index(ctx: ContextDep) -> RedirectResponse:
-    """The home page is Search; the very first visit goes to the setup wizard (FR-101)."""
+    """The home page is Today (ROADMAP item 6); the very first visit goes to the setup wizard (FR-101)."""
     with ctx.session_factory() as session:
         first_visit = not setup_done(session) and not ctx.paths.role_profiles_path.exists()
-    return RedirectResponse("/setup" if first_visit else "/search", status_code=307)
+    return RedirectResponse("/setup" if first_visit else "/today", status_code=307)
 
 
 @router.get("/search", response_class=HTMLResponse)

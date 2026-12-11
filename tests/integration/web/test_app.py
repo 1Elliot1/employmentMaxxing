@@ -50,13 +50,13 @@ def test_AT_PLAT_02_health_endpoint(client: TestClient) -> None:
     assert response.json() == {"status": "ok"}
 
 
-def test_home_redirects_to_setup_then_search(client: TestClient, ctx: AppContext) -> None:
-    """FR-101: the very first visit opens the setup wizard; afterwards home is Search."""
+def test_home_redirects_to_setup_then_today(client: TestClient, ctx: AppContext) -> None:
+    """FR-101: the very first visit opens the setup wizard; afterwards home is Today (ROADMAP 6)."""
     response = client.get("/", follow_redirects=False)
     assert response.status_code == 307
     assert response.headers["location"] == "/setup"
     ctx.paths.role_profiles_path.write_text("profiles: []\n", encoding="utf-8")  # set up by hand
-    assert client.get("/", follow_redirects=False).headers["location"] == "/search"
+    assert client.get("/", follow_redirects=False).headers["location"] == "/today"
 
 
 def test_status_page_shows_checks_and_counts(client: TestClient, ctx: AppContext) -> None:

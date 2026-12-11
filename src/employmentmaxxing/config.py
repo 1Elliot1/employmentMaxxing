@@ -135,6 +135,8 @@ class Settings:
     followup_days: int = 7
     ghost_after_days: int = 21
     stale_after_days: int = 10
+    # Today page: applications to send each day (0 turns the goal and its streak off).
+    daily_goal: int = 5
     theme: str = "system"
     extra_allowed_hosts: tuple[str, ...] = field(default_factory=tuple)
     auto_watch_discovered: bool = True
@@ -166,6 +168,7 @@ _INT_SETTINGS = {
     "followup_days": (1, 365),
     "ghost_after_days": (1, 365),
     "stale_after_days": (1, 365),
+    "daily_goal": (0, 50),
     "max_watched_companies": (0, 5000),
     "digest_min_score": (0, 100),
     "smtp_port": (1, 65535),
@@ -275,6 +278,9 @@ refresh_interval_hours = 6
 followup_days = 7
 ghost_after_days = 21
 stale_after_days = 10
+
+# Today page: applications to send each day; 0 turns the goal off.
+daily_goal = 5
 
 # system, light or dark
 theme = "system"
