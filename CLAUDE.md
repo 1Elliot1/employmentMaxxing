@@ -5,7 +5,7 @@ You are building **EmploymentMaxxing**, a local job-search platform that pulls p
 ## Current phase
 v1 (M0–M8) is complete and merged. **Phase 2 is planned in `docs/ROADMAP.md`: start there**, at the first
 unticked item, and read "Where to pick up" at the top of `PROGRESS.md` for the state of things and
-working notes. The rules below still apply; "build milestone by milestone" now means "one roadmap item
+working notes. Known bugs and rough edges wait in `docs/PROBLEMS.md` for patch rounds. The rules below still apply; "build milestone by milestone" now means "one roadmap item
 per branch and pull request, gate before each PR".
 
 ## Read first (in this order)

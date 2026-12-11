@@ -21,6 +21,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     per-company token from February 2027 (D-083). **Next:** Teamtailor, then Jobvite.
   - **Owner request, plainer wording and terminal install docs: merged** (PR #6, D-084). The pages no
     longer talk about the app in the third person; the README explains installing from a terminal.
+    CI passed on Linux, Windows and macOS.
+  - **Known bugs and rough edges** from a click-through of the whole app are listed in
+    **`docs/PROBLEMS.md`** (P-001 to P-017), to fix in patch rounds when the owner asks. P-001 to P-004
+    are small and three of them came from PRs #5 and #6.
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
