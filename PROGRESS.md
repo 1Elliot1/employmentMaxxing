@@ -45,6 +45,9 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     phone, plainer notes, profiles reachable from Search, the dismiss reason, Today and Triage
     agreeing, Sources cards that no longer look broken. Only P-018 (a live reachability check in
     `doctor`) is open.
+  - **C3, faster relevance sorting: merged** (PR #15, D-091; gate report below). The ranked query
+    starts from the full-text index and ranks only jobs that pass the filters. On 50,000 synthetic
+    jobs the relevance p95 went from 194 ms to 99 ms, level with newest-first.
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
@@ -78,6 +81,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2 C3: faster relevance sorting (2026-12-11)
+- run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1133 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 94 AT IDs. After the gate, one more test was added (`test_C3_relevance_with_profile_keywords`); ruff and the search tests (46) pass with it.
+- Changes (D-091): `search/service.py` builds the whole `FROM … WHERE … ORDER BY …` in `_ordered`. Relevance with a search-box query reads `job_fts CROSS JOIN job` and orders by bm25, without the second index scan, the materialized ranks or the automatic index. The `_Where` collector remembers the text-query clause so the ranked query can leave it out.
+- Measured with a probe on the perf data (50,000 synthetic jobs, 200 searches with 3 random filters, relevance and newest each): relevance median 31 → 18 ms, p95 194 → 99 ms, max 322 → 133 ms; newest p95 119 → 116 ms (unchanged code).
+- New tests: `tests/integration/test_relevance_order.py` (10): eight queries and the query-plus-profile-keywords case give the same jobs in the same order as a ranking worked out in Python; a plan test asserts one `job_fts` scan and no MATERIALIZE or AUTOMATIC index (it fails on the old query).
 ### Phase 2: patch round 2, P-005 to P-017 (2026-12-11)
 - run_gate.py --milestone 8: Q1 to Q11 **PASS** on the second run, 1124 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 94 AT IDs. The first run failed only Q11 (AT-PERF-01 API p95 392 ms against the 300 ms budget, Search page p95 545 ms) while board detection ran against 72 real careers pages and a second copy of the app served the owner on port 8765. With the detection finished, the perf tests passed alone (2 passed) and then in the full gate.
 - Changes (D-090): the Filters panel starts closed on narrow screens and counts the filters that are on; one "No jobs yet" with links instead of a terminal command; the welcome note matches the scheduler; an "Edit role profiles" link; a labelled, boxed dismiss reason; plain notes for link values the app doesn't know; the Daily email link; Setup's work-mode wording on profiles; the same box on every Setup step; Triage starts with new jobs and Today says how many older ones follow; a web-address check before any lookup; "No companies yet" and call-limit notes on source cards.

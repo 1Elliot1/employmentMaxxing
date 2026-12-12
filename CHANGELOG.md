@@ -16,6 +16,7 @@ v1.0.0 will be tagged once CI passes on Linux and macOS and the owner signs off 
 - Rename a company on the Companies page. Boards that don't give a company name (such as Oracle and Workday) used to leave a short code like "acme" as the name. Tick "Also use it for jobs already found and in your Tracker" to rename the jobs you already have, so Search, the job pages, the Tracker and the daily email show the new name; a company name you typed in the Tracker yourself is kept.
 
 ### Changed (phase 2)
+- Faster "Best match" sorting: searches sorted by relevance now take about half as long on large job lists (p95 194 ms down to 99 ms on 50,000 jobs), with the same order as before.
 - Shorter, plainer wording: the footer is gone, and pages no longer describe what "EmploymentMaxxing" does in the third person (for example, the Sources page now starts "Company boards are checked for the companies you watch").
 - The README's Quick start also explains installing and starting from a terminal (uv, `git clone`, `uv run employmentmaxxing serve --open`) and how to update.
 

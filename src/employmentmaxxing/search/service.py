@@ -42,6 +42,8 @@ class _Where:
 
     clauses: list[str] = field(default_factory=list)
     params: dict[str, Any] = field(default_factory=dict)
+    match_param: str | None = None  # the search box's FTS5 expression, when there is one
+    match_clause: str | None = None  # the condition that keeps only jobs matching it
 
     def param(self, value: Any) -> str:
         name = f"p{len(self.params)}"
@@ -51,8 +53,9 @@ class _Where:
     def add(self, clause: str) -> None:
         self.clauses.append(clause)
 
-    def sql(self) -> str:
-        return " AND ".join(self.clauses) if self.clauses else "1=1"
+    def sql(self, skip: str | None = None) -> str:
+        clauses = [c for c in self.clauses if c != skip]
+        return " AND ".join(clauses) if clauses else "1=1"
 
     def in_list(self, column: str, values: Sequence[Any]) -> str:
         return f"{column} IN ({', '.join(self.param(v) for v in values)})"
@@ -251,7 +254,9 @@ def _build_where(
         _profile_conditions(where, profile)
     parsed = parse_query(filters.q)
     if parsed.include:
-        where.add(f"job.id IN (SELECT rowid FROM job_fts WHERE job_fts MATCH {where.param(parsed.include)})")
+        where.match_param = where.param(parsed.include)
+        where.match_clause = f"job.id IN (SELECT rowid FROM job_fts WHERE job_fts MATCH {where.match_param})"
+        where.add(where.match_clause)
     if parsed.exclude:
         where.add(
             f"job.id NOT IN (SELECT rowid FROM job_fts WHERE job_fts MATCH {where.param(parsed.exclude)})"
@@ -262,30 +267,33 @@ def _build_where(
     return where, parsed.include, keywords if keywords else None
 
 
-def _order_and_joins(
-    filters: SearchFilters, where: _Where, match: str | None, keywords: str | None
-) -> tuple[str, str]:
-    """Extra joins and the ORDER BY clause for the chosen sort (AT-SEARCH-09)."""
-    if filters.sort == "relevance" and (match or keywords):
-        joins, ranks = [], []
-        if match:
-            joins.append(
-                f"LEFT JOIN (SELECT rowid AS rid, {BM25} AS rank FROM job_fts "
-                f"WHERE job_fts MATCH {where.param(match)}) AS rq ON rq.rid = job.id"
-            )
-            ranks.append("COALESCE(rq.rank, 0)")
+def _ordered(filters: SearchFilters, where: _Where, keywords: str | None) -> str:
+    """`FROM … WHERE … ORDER BY …` for the chosen sort (AT-SEARCH-09).
+
+    Relevance with a search-box query starts from the full-text index (C3): one pass over the
+    matches, each joined to its job by id, with bm25 worked out only for jobs that pass every
+    filter. CROSS JOIN keeps SQLite from looping over jobs and probing the index for each one.
+    Profile keywords add half their own bm25 as a bonus, from a separate ranked list."""
+    if filters.sort == "relevance" and (where.match_param or keywords):
+        source, conditions, ranks = "job", where.sql(), []
+        if where.match_param:
+            source = "job_fts CROSS JOIN job ON job.id = job_fts.rowid"
+            conditions = f"job_fts MATCH {where.match_param} AND {where.sql(skip=where.match_clause)}"
+            ranks.append(BM25)
         if keywords:
-            joins.append(
-                f"LEFT JOIN (SELECT rowid AS rid, {BM25} AS rank FROM job_fts "
+            source += (
+                f" LEFT JOIN (SELECT rowid AS rid, {BM25} AS rank FROM job_fts "
                 f"WHERE job_fts MATCH {where.param(keywords)}) AS rk ON rk.rid = job.id"
             )
             ranks.append("COALESCE(rk.rank, 0) * 0.5")
-        return " ".join(joins), f"{' + '.join(ranks)} ASC, job.best_posted_at DESC, job.id DESC"
+        order = f"{' + '.join(ranks)} ASC, job.best_posted_at DESC, job.id DESC"
+        return f"FROM {source} WHERE {conditions} ORDER BY {order}"
     orders = {
         "score": "job.score DESC, job.best_posted_at DESC, job.id DESC",
         "salary": "job.salary_annual_max DESC, job.best_posted_at DESC, job.id DESC",
     }
-    return "", orders.get(filters.sort, "job.best_posted_at DESC, job.score DESC, job.id DESC")
+    order = orders.get(filters.sort, "job.best_posted_at DESC, job.score DESC, job.id DESC")
+    return f"FROM job WHERE {where.sql()} ORDER BY {order}"
 
 
 def run_search(
@@ -304,12 +312,9 @@ def run_search(
         profile = profiles.get(filters.profile) if profiles else None
         if profile is None:
             notices.append(f"Profile {filters.profile!r} wasn't found, so it was ignored.")
-    where, match, keywords = _build_where(filters, now, tz, profile, blocklist)
-    joins, order = _order_and_joins(filters, where, match, keywords)
+    where, _, keywords = _build_where(filters, now, tz, profile, blocklist)
     total = session.execute(text(f"SELECT count(*) FROM job WHERE {where.sql()}"), where.params).scalar_one()
-    ids_sql = (
-        f"SELECT job.id FROM job {joins} WHERE {where.sql()} ORDER BY {order} LIMIT :limit OFFSET :offset"
-    )
+    ids_sql = f"SELECT job.id {_ordered(filters, where, keywords)} LIMIT :limit OFFSET :offset"
     params = {**where.params, "limit": filters.page_size, "offset": filters.offset}
     ids = [row[0] for row in session.execute(text(ids_sql), params)]
     jobs_by_id = {job.id: job for job in session.scalars(select(Job).where(Job.id.in_(ids)))}
@@ -366,15 +371,14 @@ def matching_ids(
     `first_seen_after` keeps jobs found after a moment (FR-606 "new since last viewed");
     `unseen_only` keeps jobs never opened, saved or dismissed (the triage queue, FR-605)."""
     profile = profiles.get(filters.profile) if filters.profile and profiles else None
-    where, match, keywords = _build_where(filters, now, tz, profile, blocklist)
+    where, _, keywords = _build_where(filters, now, tz, profile, blocklist)
     if first_seen_after is not None:
         where.add(f"job.first_seen_at > {where.param(db_time(first_seen_after))}")
     if unseen_only:
         where.add(
             "NOT EXISTS (SELECT 1 FROM user_job_state AS s WHERE s.job_id = job.id AND s.state != 'new')"
         )
-    joins, order = _order_and_joins(filters, where, match, keywords)
-    sql = f"SELECT job.id FROM job {joins} WHERE {where.sql()} ORDER BY {order}"
+    sql = f"SELECT job.id {_ordered(filters, where, keywords)}"
     params = dict(where.params)
     if limit is not None:
         sql += " LIMIT :limit"
