@@ -62,7 +62,7 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
   `match/ats_urls.py`. Check each system's terms and politeness before shipping (`docs/SOURCES.md`).
 
 ### C3. Faster relevance sorting (M)
-- [ ] `sort=relevance` searches are the slow tail of AT-PERF-01 (about 200 ms locally against 20–70 ms
+- [x] `sort=relevance` searches are the slow tail of AT-PERF-01 (about 200 ms locally against 20–70 ms
   for other sorts; 1.2 s on the shared Linux CI runner). The API p95 has read 158–330 ms on the
   owner's laptop against a 300 ms budget (PROGRESS.md, 2026-12-10).
 - **Why:** search must stay quick as the job list grows; the budget margin is thin today.
@@ -70,6 +70,8 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
   `filters.sort == "relevance"`). Try ranking inside the FTS query with `ORDER BY rank LIMIT` before
   joining, or a two-pass top-N. Measure with `tests/perf` and the probe idea in D-075 (time each of
   the 200 queries, list the slowest).
+- **Done** (PR #15, D-091): the ranked query starts from the full-text index and ranks only jobs that
+  pass the filters; relevance p95 on 50,000 jobs went from 194 ms to 99 ms.
 
 ### 3. Sources for the owners' fields (M per source)
 - [ ] Hacker News "Who is hiring?" (monthly thread, free public API): posts usually come straight from
