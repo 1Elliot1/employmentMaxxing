@@ -43,11 +43,14 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     help text.
   - **Second patch round: P-005 to P-017 merged** (PR #14, D-090; gate report below): Search on a
     phone, plainer notes, profiles reachable from Search, the dismiss reason, Today and Triage
-    agreeing, Sources cards that no longer look broken. Only P-018 (a live reachability check in
-    `doctor`) is open.
+    agreeing, Sources cards that no longer look broken.
   - **C3, faster relevance sorting: merged** (PR #15, D-091; gate report below). The ranked query
     starts from the full-text index and ranks only jobs that pass the filters. On 50,000 synthetic
     jobs the relevance p95 went from 194 ms to 99 ms, level with newest-first.
+  - **Open problems for the next patch round: P-018 to P-029** (`docs/PROBLEMS.md`). P-019 to P-029
+    come from a second click-through as the copywriter on 2026-12-11. The two that matter most:
+    Setup's role profile isn't applied to Search (P-019), and Today, Triage and Saved searches stay
+    empty until a search is saved (P-020).
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want

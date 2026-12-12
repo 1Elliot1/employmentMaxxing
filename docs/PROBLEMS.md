@@ -19,6 +19,62 @@ at desktop and phone width.
   Sources page, which shows each source's last run. A real check must not spend API budgets (Adzuna
   allows 15 calls a day), so it should only open a connection to each source's host. See D-085.
 
+- **P-028 · bug · S · Detection reads a BambooHR file host as a company board.** A careers page that
+  loads scripts or images from BambooHR's static host got "Couldn't confirm the board: bamboohr: no
+  careers site for 'staticfe'". Only `<company>.bamboohr.com/careers` links should count; skip
+  BambooHR's asset hosts when looking for board links (`ingest/detect.py`).
+- **P-029 · bug · S · "Run now" shows on a source that needs setup.** USAJOBS with a key but no
+  contact email showed "Needs your contact email" and a Run now button next to it. Hide Run now
+  until the source is ready, as P-015 did for company boards (`partials/source_card.html`).
+
+### UX
+
+Found 2026-12-11 in a second click-through: a fresh install set up as the copywriter (Copywriting &
+Content, New York and Remote (US), remote or hybrid, default sources), one real refresh (739 jobs in
+under a minute), and 72 real careers pages through the add-company check.
+
+- **P-019 · UX · S–M · The role profile picked in Setup isn't applied to Search.** After Setup, Search
+  showed all 739 jobs, newest first; the first card was an insurance sales job in Canada. With the
+  profile chosen under Filters, 52 jobs, all writing roles. A new user doesn't know to open Filters.
+  Fix: send Setup to `/search?profile=<first profile picked>`, and remember the last profile used
+  (or show "Showing: Copywriting & Content · change" above the results).
+- **P-020 · UX · M · Today, Triage and Saved searches are empty until you save a search.** Setup
+  creates role profiles but no saved search, so Today says "Save a search on the Search page",
+  Triage says "Save a search first" (with no button) and Today's daily goal shows seven days of zeros
+  before any job has been seen. Fix: Setup saves one search per profile picked (Strong and Good jobs,
+  posted in the last 14 days); Triage's empty state offers a one-click "Save a search for <profile>".
+- **P-021 · UX · M · Adding a well-known employer by its careers page usually fails.** Of 72 real
+  careers pages, a board was found on 22. The rest build their job list with JavaScript (Anthropic,
+  Datadog, ElevenLabs, Kraken, The Farmer's Dog…) or refuse the check (HTTP 403/429: VaynerMedia,
+  Coinbase, Zocdoc…). The hint "paste the page's View all jobs link" doesn't help when that link is a
+  button on the same page. Fix idea: when detection fails, try the company's name (from the domain or
+  typed) on each supported system's public API and offer the boards that answer. They are confirmed
+  live, never guessed into the database.
+- **P-022 · UX · S · "Back to search" forgets the search.** A job page's "← Back to search" links to
+  `/search`, so the profile and filters are gone and you're back to all jobs. Fix: link to the search
+  you came from (carry its query string).
+- **P-023 · UX · S · The header's "Working" reads as "still busy".** It is a health badge (green dot),
+  but right after Setup it sat next to "Last refresh just now", which never changed while the page
+  was open, so it looked like a refresh that wouldn't finish. Fix: "Up to date" or "All good", and
+  refresh relative times in app.js (or show the clock time).
+- **P-024 · UX · S · Sources repeats one notice eleven times on a fresh install.** With no watched
+  companies, every company-board card (Greenhouse to the careers-page reader) has the same yellow
+  "None of your watched companies use … yet" box. Fix: with no watched companies, one notice above
+  "Company job boards" and compact cards.
+- **P-025 · UX · S · Keyed sources start on, and USAJOBS's email is three steps from its key.** Adzuna
+  and USAJOBS are ticked by default; skipping their keys leaves two "Needs setup" cards. The owner
+  pasted a USAJOBS key in step 3, then had to come back for the contact email in step 6. Fix: tick a
+  keyed source when its key is pasted, and put the email field (or a note pointing to it) under the
+  USAJOBS key.
+- **P-026 · UX · S · Setup's sources step is long and technical.** Step 3 lists 19 sources with terms
+  like "true first-published dates" and "schema.org JobPosting", and step 4 is about a plugin that
+  isn't installed. The page is about three screens tall. Fix: one line for the 11 company-board systems
+  ("Company job boards: used for companies you watch"), with the list in a closed `<details>`; hide
+  step 4 when the plugin isn't installed.
+- **P-027 · UX · S · Placeholders look like filled-in values.** Setup's Locations box shows "Remote
+  (US) / New York, NY" and Search shows `copywriter OR "co…` in a pink close to the text colour, so
+  both look already filled in. Fix: start them with "e.g." and dim them further (keeping 4.5:1).
+
 ### Checked and fine (2026-12-11)
 
 Setup validation (the error is shown at the top and gets focus), Triage keyboard shortcuts, 404
