@@ -22,6 +22,7 @@ from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.errors import ConfigError
 from employmentmaxxing.ingest.orchestrator import set_source_enabled, source_enabled
 from employmentmaxxing.profiles import (
+    REMOTE_LABELS,
     REMOTE_MODES,
     RoleProfile,
     load_profiles,
@@ -46,12 +47,6 @@ TemplatesDep = Annotated[Jinja2Templates, Depends(get_templates)]
 
 BLANK_ID = "my-profile"
 CADENCES = (3, 6, 12, 24)
-REMOTE_LABELS = {
-    "remote_only": "Remote only",
-    "remote_or_hybrid": "Remote or hybrid",
-    "onsite_ok": "Remote, hybrid or on-site in my locations",
-    "any": "Anything",
-}
 KEY_FIELDS = (
     ("adzuna", "ADZUNA_APP_ID", "Adzuna app id"),
     ("adzuna", "ADZUNA_APP_KEY", "Adzuna app key"),

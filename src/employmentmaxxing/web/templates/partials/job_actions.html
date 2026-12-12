@@ -37,9 +37,9 @@
   <form class="dismiss-form" method="post" action="{{ action_url }}" hx-post="{{ action_url }}" hx-target="#actions-{{ job_id }}" hx-swap="outerHTML">
     <input type="hidden" name="state" value="dismissed">
     <input type="hidden" name="where" value="{{ place }}">
-    <label for="reason-{{ job_id }}" class="visually-hidden">Reason for dismissing this job</label>
+    <label for="reason-{{ job_id }}">Reason<span class="visually-hidden"> for dismissing this job</span></label>
     <select id="reason-{{ job_id }}" name="reason">
-      <option value="">No reason</option>
+      <option value="">None given</option>
       {% for key, label in dismiss_reasons.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
     </select>
     <button type="submit" class="secondary">Dismiss</button>

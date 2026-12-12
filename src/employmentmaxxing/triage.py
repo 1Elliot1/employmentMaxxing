@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from employmentmaxxing.db.models import Job, SavedSearch, Setting
 from employmentmaxxing.jobs import mark_seen
 from employmentmaxxing.profiles import ProfilesResult
-from employmentmaxxing.saved_searches import filters_of
+from employmentmaxxing.saved_searches import filters_of, new_job_ids
 from employmentmaxxing.search.service import matching_ids
 
 QUEUE_LIMIT = 200
@@ -35,7 +35,7 @@ class TriageQueue:
         return max(0, min(position, len(self.job_ids) - 1)) if self.job_ids else 0
 
 
-def start_queue(
+def unseen_ids(
     session: Session,
     saved: SavedSearch,
     *,
@@ -43,9 +43,9 @@ def start_queue(
     tz: tzinfo,
     profiles: ProfilesResult | None,
     blocklist: tuple[str, ...] = (),
-) -> TriageQueue:
-    """Snapshot the unseen jobs matching the saved search (caller commits)."""
-    ids = matching_ids(
+) -> list[int]:
+    """The jobs a triage of this saved search would go through: unseen matches, at most 200."""
+    return matching_ids(
         session,
         filters_of(saved),
         now=now,
@@ -55,6 +55,25 @@ def start_queue(
         unseen_only=True,
         limit=QUEUE_LIMIT,
     )
+
+
+def start_queue(
+    session: Session,
+    saved: SavedSearch,
+    *,
+    now: datetime,
+    tz: tzinfo,
+    profiles: ProfilesResult | None,
+    blocklist: tuple[str, ...] = (),
+) -> TriageQueue:
+    """Snapshot the unseen jobs matching the saved search (caller commits, then marks it viewed).
+
+    Jobs found since the search was last opened come first, so the queue starts with the "new"
+    ones that Today and Saved searches count (P-013); the rest keep the search's own order.
+    """
+    ids = unseen_ids(session, saved, now=now, tz=tz, profiles=profiles, blocklist=blocklist)
+    fresh = set(new_job_ids(session, saved, now=now, tz=tz, profiles=profiles, blocklist=blocklist))
+    ids = [i for i in ids if i in fresh] + [i for i in ids if i not in fresh]
     queue = TriageQueue(saved.id, tuple(ids), now.isoformat())
     key = QUEUE_KEY.format(saved_id=saved.id)
     value = {"job_ids": list(queue.job_ids), "started_at": queue.started_at}

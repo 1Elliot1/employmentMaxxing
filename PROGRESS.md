@@ -40,7 +40,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     **`docs/PROBLEMS.md`** (P-001 to P-018), to fix in patch rounds when the owner asks (PR #7).
   - **First patch round: P-001 to P-004 merged** (PR #8, D-085): the version on Status, real source
     checks on Status and in `doctor`, the "via First seen here" date line, BambooHR in the Companies
-    help text. P-018 (a live reachability check in `doctor`) and the UX items P-005 to P-017 are open.
+    help text.
+  - **Second patch round: P-005 to P-017 merged** (PR #14, D-090; gate report below): Search on a
+    phone, plainer notes, profiles reachable from Search, the dismiss reason, Today and Triage
+    agreeing, Sources cards that no longer look broken. Only P-018 (a live reachability check in
+    `doctor`) is open.
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
@@ -74,6 +78,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2: patch round 2, P-005 to P-017 (2026-12-11)
+- run_gate.py --milestone 8: Q1 to Q11 **PASS** on the second run, 1124 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 94 AT IDs. The first run failed only Q11 (AT-PERF-01 API p95 392 ms against the 300 ms budget, Search page p95 545 ms) while board detection ran against 72 real careers pages and a second copy of the app served the owner on port 8765. With the detection finished, the perf tests passed alone (2 passed) and then in the full gate.
+- Changes (D-090): the Filters panel starts closed on narrow screens and counts the filters that are on; one "No jobs yet" with links instead of a terminal command; the welcome note matches the scheduler; an "Edit role profiles" link; a labelled, boxed dismiss reason; plain notes for link values the app doesn't know; the Daily email link; Setup's work-mode wording on profiles; the same box on every Setup step; Triage starts with new jobs and Today says how many older ones follow; a web-address check before any lookup; "No companies yet" and call-limit notes on source cards.
+- New tests: `tests/integration/web/test_patch_round_2.py` (20) and `tests/e2e/test_patch_round_2_ui.py` (375 px and 1280 px layouts).
 ### Phase 2 item 9: contacts and referrals per company (2026-12-11)
 - run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1104 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 94 AT IDs, alembic upgrade and check pass with migration 0004.
 - Changes (D-089): a `contact` table (migration 0004, ON DELETE CASCADE from `company`) and `contacts.py` (add, change, remove, per-company summaries with the furthest referral state, an application's company by its job or its saved name, a typed company name found or added unwatched, safe "how to reach them" links); the People page and its HTMX forms (`web/routes/people.py`, `pages/people.html`, `partials/contact_*.html`; posts go to `/people…`, since `/companies/{id}/{action}` is taken); a people line on Companies rows, job pages ("You know 1 person at …" or "Know someone at …?") and a "People at …" section in the Tracker drawer. New tests: `tests/integration/test_contacts.py` (13: the service, bad input, safe links, finding a company, cascade, the page's add/edit/remove and their problems, the three places it shows) and `tests/e2e/test_people_journey.py` (keyboard-only add, edit and remove under the strict CSP; axe on the page with someone on it and Edit open, in all four themes).

@@ -22,6 +22,13 @@ from employmentmaxxing.resources import bundled_config_path
 
 REMOTE_MODES = ("any", "remote_only", "remote_or_hybrid", "onsite_ok")
 REMOTE_SCOPES = ("any", "us", "worldwide")
+# Plain wording for each remote mode, shared by Setup, the profile form and the profiles list.
+REMOTE_LABELS = {
+    "remote_only": "Remote only",
+    "remote_or_hybrid": "Remote or hybrid",
+    "onsite_ok": "Remote, hybrid or on-site in my locations",
+    "any": "Anything",
+}
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 _LIST_FIELDS = (
     "title_any",

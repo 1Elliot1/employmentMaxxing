@@ -20,11 +20,11 @@
 <div class="empty-state">
   <h2>No jobs yet</h2>
   {% if sources_on is defined and not sources_on %}<p class="notice">No job sources are turned on, so a refresh has nothing to read. <a href="/sources">Turn on sources</a> or <a href="/setup">run the setup wizard</a>.</p>{% endif %}
-  <p>No jobs yet. To look around first, load the sample data: it's made up and stays on this computer.</p>
+  <p>To look around first, load the sample data: it's made up and stays on this computer.</p>
   <form method="post" action="/demo/load" hx-post="/demo/load">
     <button type="submit">Load sample data</button>
   </form>
-  <p>To get real jobs, add companies to watch and turn on job sources (or run <code>employmentmaxxing refresh</code>).</p>
+  <p>For real jobs, press <strong>Refresh now</strong> at the top{% if sources_on is defined and not sources_on %} once a source is on{% endif %}. To follow particular employers, <a href="/companies">add companies to watch</a>.</p>
 </div>
 {% else %}
 <div class="empty-state">

@@ -23,6 +23,7 @@ from employmentmaxxing.normalize.geo import metros
 from employmentmaxxing.pay import pay_hint
 from employmentmaxxing.profiles import ProfilesResult, load_profiles
 from employmentmaxxing.runtime import AppContext
+from employmentmaxxing.scheduler import last_full_refresh
 from employmentmaxxing.search.filters import (
     EMPLOYMENT_TYPES,
     POSTED_WITHIN_DAYS,
@@ -136,6 +137,19 @@ def index(ctx: ContextDep) -> RedirectResponse:
     return RedirectResponse("/setup" if first_visit else "/today", status_code=307)
 
 
+def _welcome(request: Request, session: Session) -> str:
+    """What the note after Setup says about the first refresh (P-007).
+
+    `running` when one is under way, `soon` when the scheduler will start it on its next tick (it
+    treats "never refreshed" as due), otherwise `manual`: the user presses Refresh now."""
+    manager = getattr(request.app.state, "refresh_manager", None)
+    if manager is not None and manager.is_running():
+        return "running"
+    if getattr(request.app.state, "scheduler_enabled", False) and last_full_refresh(session) is None:
+        return "soon"
+    return "manual"
+
+
 @router.get("/search", response_class=HTMLResponse)
 def search_page(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Response:
     """Search with filters; HTMX requests get just the results."""
@@ -166,8 +180,10 @@ def search_page(request: Request, ctx: ContextDep, templates: TemplatesDep) -> R
         total_jobs = session.scalar(select(func.count()).select_from(Job)) or 0
         sources_on = total_jobs > 0 or any(source_enabled(session, cls) for cls in REGISTRY.values())
         known_sources = sorted(session.scalars(select(Posting.source).distinct()))
+        welcome = _welcome(request, session) if request.query_params.get("welcome") else None
     context = {
         "active": "search",
+        "welcome": welcome,
         "filters": filters,
         "result": result,
         "cards": cards,

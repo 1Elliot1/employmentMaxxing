@@ -2,7 +2,11 @@
 {% block title %}Search · {{ app_name }}{% endblock %}
 {% block content %}
 <h1 class="visually-hidden">Search jobs</h1>
-{% if request.query_params.get("welcome") %}
+{% if welcome == "running" %}
+<p class="notice" role="status">You're set up. Your first refresh is fetching jobs now; it takes a minute or two, and the status at the top shows how it's going. To look around meanwhile, load sample data.</p>
+{% elif welcome == "soon" %}
+<p class="notice" role="status">You're set up. Your first refresh starts by itself within a minute and takes a minute or two; the status at the top shows how it's going. To look around meanwhile, load sample data.</p>
+{% elif welcome %}
 <p class="notice" role="status">You're set up. Press "Refresh now" at the top to fetch jobs from your sources (it takes a minute or two), or load sample data to look around first.</p>
 {% endif %}
 {% if saved_view %}
@@ -29,8 +33,9 @@
       </select>
     </div>
 
-    <details class="filter-panel" open>
-      <summary>Filters</summary>
+    {% set filters_on = filters.panel_count() %}
+    <details class="filter-panel" open data-close-narrow>
+      <summary>Filters{% if filters_on %} <span class="filter-count">({{ filters_on }} on)</span>{% endif %}</summary>
 
       <fieldset>
         <legend>When</legend>
@@ -56,6 +61,7 @@
           <option value="">Any (no profile)</option>
           {% for p in profiles.profiles %}<option value="{{ p.id }}"{% if filters.profile == p.id %} selected{% endif %}>{{ p.name }}</option>{% endfor %}
         </select>
+        <p class="help"><a href="/profiles">Edit role profiles</a></p>
         <label for="title_include">Title includes (comma-separated)</label>
         <input id="title_include" name="title_include" type="text" value="{{ filters.title_include|join(', ') }}">
         <label for="title_exclude">Title excludes (comma-separated)</label>
