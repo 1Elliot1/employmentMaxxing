@@ -20,6 +20,11 @@ v1.0.0 will be tagged once CI passes on Linux and macOS and the owner signs off 
 - The README's Quick start also explains installing and starting from a terminal (uv, `git clone`, `uv run employmentmaxxing serve --open`) and how to update.
 
 ### Fixed (phase 2)
+- Search on a phone shows results first: the Filters panel starts closed on narrow screens, and its heading says how many filters are on ("Filters (2 on)").
+- Today and Triage agree: Triage starts with the jobs found since your last visit, and Today says how many older jobs you haven't opened come after them.
+- Plainer notes: Search's empty page and the note after Setup point to the Refresh now button (and say when the first refresh starts by itself); Saved searches links to the daily-email settings; role profiles show "Remote, hybrid or on-site in my locations" instead of "onsite ok"; a search link with a value the app doesn't know says so in words; typing a company name where a link goes says to paste the full link.
+- The Sources page no longer shows "Not run yet" for job-board systems none of your companies use, and says when a source skipped checks because its daily call limit was used up.
+- The reason for dismissing a job has a visible label and stays next to the Dismiss button; Search links to your role profiles; every Setup step has the same box.
 - The Status page shows the version again (it was only in the footer), and its "Job sources" line counts your real sources and names the ones that need a key or your email, instead of "no job sources installed yet". `employmentmaxxing doctor` reports the same.
 - A job's posted date no longer reads "(first seen here), via First seen here."
 - The Companies page's help text lists BambooHR.

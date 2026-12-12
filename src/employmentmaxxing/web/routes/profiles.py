@@ -19,6 +19,7 @@ from fastapi.templating import Jinja2Templates
 from employmentmaxxing.domain import EmploymentType, Seniority
 from employmentmaxxing.errors import ConfigError
 from employmentmaxxing.profiles import (
+    REMOTE_LABELS,
     REMOTE_MODES,
     REMOTE_SCOPES,
     ProfilesResult,
@@ -76,7 +77,12 @@ def profiles_page(request: Request, ctx: ContextDep, templates: TemplatesDep) ->
     return templates.TemplateResponse(
         request,
         "pages/profiles.html",
-        {"active": "profiles", "loaded": loaded, "seniority_labels": SENIORITY_LABELS},
+        {
+            "active": "profiles",
+            "loaded": loaded,
+            "seniority_labels": SENIORITY_LABELS,
+            "remote_labels": REMOTE_LABELS,
+        },
     )
 
 
@@ -197,6 +203,7 @@ def _form(
         "seniorities": [s.value for s in Seniority],
         "employment_types": [t.value for t in EmploymentType if t.value != "unknown"],
         "remote_modes": REMOTE_MODES,
+        "remote_labels": REMOTE_LABELS,
         "remote_scopes": REMOTE_SCOPES,
     }
     return templates.TemplateResponse(

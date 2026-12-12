@@ -380,6 +380,11 @@ button.secondary,
   cursor: pointer;
 }
 
+.filter-count {
+  font-weight: 400;
+  color: var(--muted);
+}
+
 .results-header {
   display: flex;
   flex-wrap: wrap;
@@ -501,6 +506,30 @@ button.secondary,
 
 .job-actions select {
   width: auto;
+}
+
+/* P-011: the reason and the Dismiss button read as one control and never wrap apart. */
+.dismiss-form {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.15rem 0.15rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+}
+
+.job-actions .dismiss-form {
+  flex-wrap: nowrap;
+}
+
+.dismiss-form label {
+  margin: 0;
+}
+
+.dismiss-form select {
+  width: auto;
+  max-width: 11rem;
 }
 
 .job-actions .muted {
@@ -640,6 +669,12 @@ button.secondary,
 
 /* ---------------------------------------------------------------- Setup and profiles (M4) */
 .setup-form fieldset { margin-bottom: 1.5rem; }
+/* P-012: every numbered Setup step gets the same box, checkbox steps included. */
+.setup-form > fieldset.checks {
+  padding: 0.5rem 0.75rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
 .setup-form .checks label { display: block; margin: 0.25rem 0; }
 .secret-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin-top: 1rem; }
 label.inline { display: inline; font-weight: normal; }

@@ -245,6 +245,15 @@
     control.click();
   }
 
+  // P-005: on screens narrower than the two-column layout, Search's filter panel would push the
+  // first result several screens down, so it starts closed there (its summary says how many
+  // filters are on). The page renders it open, so wide screens and no-script readers keep it.
+  if (window.matchMedia && window.matchMedia("(max-width: 1023.98px)").matches) {
+    document.querySelectorAll("details[data-close-narrow]").forEach(function (panel) {
+      panel.open = false;
+    });
+  }
+
   document.addEventListener("htmx:beforeRequest", clearError);
 
   document.addEventListener("htmx:responseError", function (event) {

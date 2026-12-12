@@ -45,6 +45,7 @@ STATUS_LABELS = {
     "never": "Not run yet",
     "off": "Off",
     "needs_setup": "Needs setup",
+    "no_companies": "No companies yet",
     "running": "Running",
 }
 

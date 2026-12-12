@@ -12,7 +12,7 @@ from employmentmaxxing.config import Settings
 from employmentmaxxing.connectors.base import BaseConnector
 from employmentmaxxing.connectors.plugins import scraper_policy
 from employmentmaxxing.connectors.registry import REGISTRY
-from employmentmaxxing.db.models import SourceRun
+from employmentmaxxing.db.models import Company, SourceRun
 from employmentmaxxing.ingest.budget import load_budget
 from employmentmaxxing.ingest.orchestrator import cooldown_until, source_enabled
 from employmentmaxxing.ingest.policy import effective_budget, missing_requirements
@@ -48,6 +48,10 @@ class LastRun:
     new: int
     updated: int
     problems: tuple[RunProblem, ...] = ()
+    limited: int = 0
+    """Checks skipped because the source's call limit was used up (P-016)."""
+    limit_period: str = "day"
+    """Which limit ran out: "day" or "month"."""
 
     @property
     def duration_s(self) -> float | None:
@@ -78,14 +82,18 @@ class SourceCard:
     budget_month_left: int | None
     cooldown_until: datetime | None
     hosts: tuple[str, ...] = field(default_factory=tuple)
+    watched: int | None = None
+    """Watched companies on this job-board system (None for sources that aren't one)."""
 
     @property
     def status(self) -> str:
-        """The dot color: off, needs_setup, never, or the last run's status."""
+        """The dot color: off, needs_setup, no_companies, never, or the last run's status."""
         if not self.enabled:
             return "off"
         if self.missing:
             return "needs_setup"
+        if self.watched == 0:
+            return "no_companies"
         return self.last_run.status if self.last_run else "never"
 
 
@@ -121,6 +129,9 @@ def last_run(session: Session, source: str) -> LastRun | None:
         if row.error and row.status != "ok"
     )
     finished = [row.finished_at for row in rows if row.finished_at is not None]
+    limited = [
+        row.error or "" for row in rows if row.status == "skipped" and (row.error or "").startswith("budget:")
+    ]
     return LastRun(
         status=aggregate_status([row.status for row in rows]),
         started_at=rows[0].started_at,
@@ -130,6 +141,8 @@ def last_run(session: Session, source: str) -> LastRun | None:
         new=sum(row.new for row in rows),
         updated=sum(row.updated for row in rows),
         problems=problems,
+        limited=len(limited),
+        limit_period="month" if any("monthly" in error for error in limited) else "day",
     )
 
 
@@ -164,6 +177,19 @@ def source_card(
         budget_month_left=budget.remaining_month,
         cooldown_until=until if until is not None and until > now else None,
         hosts=policy.hosts,
+        watched=watched_on(session, connector.id) if connector.kind == "ats" else None,
+    )
+
+
+def watched_on(session: Session, ats_type: str) -> int:
+    """Watched (and not ignored) companies whose board runs on this system: what a refresh checks."""
+    return (
+        session.scalar(
+            select(func.count(Company.id)).where(
+                Company.ats_type == ats_type, Company.watched.is_(True), Company.ignored.is_(False)
+            )
+        )
+        or 0
     )
 
 

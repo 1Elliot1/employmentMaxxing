@@ -15,6 +15,13 @@
   </p>
   {% endif %}
 
+  {% if card.enabled and card.watched == 0 %}
+  <p class="notice">None of your watched companies use {{ card.name }} yet, so there's nothing to check. <a href="/companies">Add companies on the Companies page</a>: the app finds which system each one uses.</p>
+  {% endif %}
+  {% if card.last_run and card.last_run.limited %}
+  <p class="notice">The last run skipped {{ card.last_run.limited }} of its {{ card.last_run.targets }} {{ "check" if card.last_run.targets == 1 else "checks" }}: {{ card.name }}'s {{ "monthly" if card.last_run.limit_period == "month" else "daily" }} call limit was used up. Nothing is wrong; they run again {{ "next month" if card.last_run.limit_period == "month" else "tomorrow" }} (limits reset at midnight UTC).</p>
+  {% endif %}
+
   <dl class="facts">
     {% if progress %}
     <dt>Right now</dt><dd>{{ progress.done }} of {{ [progress.planned, progress.done]|max }} checks done, {{ progress.new }} new jobs so far</dd>
@@ -27,7 +34,7 @@
       {% else %}Never{% endif %}
     </dd>
     <dt>Next run</dt>
-    <dd>{% if not card.enabled %}Off{% elif card.missing %}After setup{% elif card.cooldown_until %}Paused until {{ time_tag(card.cooldown_until) }} (the site asked us to slow down){% else %}When you refresh{% endif %}</dd>
+    <dd>{% if not card.enabled %}Off{% elif card.missing %}After setup{% elif card.watched == 0 %}Once you watch a company that uses it{% elif card.cooldown_until %}Paused until {{ time_tag(card.cooldown_until) }} (the site asked us to slow down){% else %}When you refresh{% endif %}</dd>
     {% if card.budget_day is not none or card.budget_month is not none %}
     <dt>{{ "Results left" if card.kind == "scraper" else "Calls left" }}</dt>
     <dd>
@@ -48,7 +55,7 @@
   {% endif %}
 
   <div class="row-actions">
-    {% if card.enabled %}
+    {% if card.enabled and card.watched != 0 %}
     <form method="post" action="/sources/{{ card.id }}/run" hx-post="/sources/{{ card.id }}/run" hx-target="#sources-list" hx-swap="outerHTML">
       <button type="submit"{% if state.running or card.missing %} disabled{% endif %}>Run now<span class="visually-hidden"> {{ card.name }}</span></button>
     </form>

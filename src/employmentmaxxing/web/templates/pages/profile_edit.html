@@ -39,7 +39,7 @@
   <fieldset>
     <legend>Work style</legend>
     <label for="p-remote">Remote preference</label>
-    <select id="p-remote" name="remote">{% for mode in remote_modes %}<option value="{{ mode }}"{% if mode == data.remote %} selected{% endif %}>{{ mode|replace("_", " ")|capitalize }}</option>{% endfor %}</select>
+    <select id="p-remote" name="remote">{% for mode in remote_modes %}<option value="{{ mode }}"{% if mode == data.remote %} selected{% endif %}>{{ remote_labels.get(mode, mode) }}</option>{% endfor %}</select>
     <label for="p-scope">Remote jobs must be open to</label>
     <select id="p-scope" name="remote_scope">{% for scope in remote_scopes %}<option value="{{ scope }}"{% if scope == data.remote_scope %} selected{% endif %}>{{ {"any": "Anywhere", "us": "People in the US", "worldwide": "Anyone, worldwide"}[scope] }}</option>{% endfor %}</select>
   </fieldset>

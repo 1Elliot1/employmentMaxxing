@@ -2,7 +2,7 @@
 {% block title %}Triage · {{ app_name }}{% endblock %}
 {% block content %}
 <h1>Triage</h1>
-<p class="lede">Go through a saved search's new jobs one at a time, with the keyboard: <kbd>j</kbd> next, <kbd>k</kbd> previous, <kbd>s</kbd> save, <kbd>d</kbd> dismiss, <kbd>o</kbd> open the listing, <kbd>a</kbd> mark applied, <kbd>?</kbd> help.</p>
+<p class="lede">Go through a saved search's jobs you haven't opened yet, one at a time, starting with the ones found since your last visit. With the keyboard: <kbd>j</kbd> next, <kbd>k</kbd> previous, <kbd>s</kbd> save, <kbd>d</kbd> dismiss, <kbd>o</kbd> open the listing, <kbd>a</kbd> mark applied, <kbd>?</kbd> help.</p>
 {% if rows %}
 <ul class="triage-picks">
   {% for row in rows %}

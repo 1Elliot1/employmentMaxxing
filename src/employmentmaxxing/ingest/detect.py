@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
+from urllib.parse import urlsplit
 
 from employmentmaxxing.clock import Clock
 from employmentmaxxing.connectors.base import FetchContext, FetchTarget
@@ -65,6 +66,23 @@ def normalize_input(url: str) -> str:
     return text
 
 
+NOT_AN_ADDRESS = "That doesn't look like a web address. Paste the full link, like https://acme.com/careers."
+
+
+def looks_like_address(url: str) -> bool:
+    """True for something with a host name such as `acme.com` (no spaces). Checked before any
+    network lookup, so typing a company name gets a plain hint instead of a DNS error (P-014)."""
+    text = url.strip()
+    if not text or any(ch.isspace() for ch in text):
+        return False
+    try:
+        parts = urlsplit(normalize_input(text))
+        host = parts.hostname or ""
+    except ValueError:
+        return False
+    return parts.scheme in ("http", "https") and "." in host.strip(".")
+
+
 def detect_url(url: str) -> Detection | None:
     """Step 1 only: recognize the URL itself. Pure, no network."""
     board = parse_ats_board_url(url)
@@ -83,6 +101,8 @@ def detect_url(url: str) -> Detection | None:
 
 async def detect(url: str, http: HttpClient, *, resolver: Resolver = default_resolver) -> Detection:
     """Full detection. Never raises for bad input: problems come back in `message`."""
+    if not looks_like_address(url):
+        return Detection("unknown", message=NOT_AN_ADDRESS)
     target = normalize_input(url)
     found = detect_url(target)
     if found is not None:

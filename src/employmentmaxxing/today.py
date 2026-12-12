@@ -24,6 +24,7 @@ from employmentmaxxing.search.service import matching_ids
 from employmentmaxxing.tracker.service import TrackerConfig
 from employmentmaxxing.tracker.statuses import CLOSED_STATUSES
 from employmentmaxxing.tracker.views import AppView, attention, load_views
+from employmentmaxxing.triage import unseen_ids
 
 WEEK = 7
 STREAK_LOOKBACK_DAYS = 366  # a streak longer than this shows as "a year or more"
@@ -76,6 +77,8 @@ class TriagePick:
     new: int
     strong: int
     good: int
+    older: int = 0
+    """Unseen matches from before the last visit, which Triage shows after the new ones (P-013)."""
 
 
 @dataclass
@@ -147,7 +150,13 @@ def triage_picks(
             for score in session.scalars(select(Job.score).where(Job.id.in_(ids)))
             if score is not None
         )
-        picks.append(TriagePick(saved.id, saved.name, len(ids), bands["strong"], bands["good"]))
+        fresh = set(ids)
+        older = sum(
+            1
+            for job_id in unseen_ids(session, saved, now=now, tz=tz, profiles=profiles, blocklist=blocklist)
+            if job_id not in fresh
+        )
+        picks.append(TriagePick(saved.id, saved.name, len(ids), bands["strong"], bands["good"], older))
     return sorted(picks, key=lambda p: (-p.strong, -p.good, -p.new, p.name.lower()))
 
 

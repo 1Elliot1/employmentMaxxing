@@ -10,9 +10,9 @@
   {% if digest_enabled and not mail_missing %}
   <p>Once a day after {{ digest_time }}, while the app is running, you get an email with new jobs scoring {{ digest_min_score }} or more from searches with <strong>Email me</strong> on, plus follow-ups that are due. If there's nothing new, nothing is sent.</p>
   {% elif digest_enabled %}
-  <p class="notice">The daily email is on, but it isn't set up yet: missing {{ mail_missing|join(", ") }}. See "Daily email" in the README.</p>
+  <p class="notice">The daily email is on, but it isn't set up yet: missing {{ mail_missing|join(", ") }}. Fill them in under <a href="/settings#daily-email">Daily email in Settings</a>.</p>
   {% else %}
-  <p>The daily email is off. To turn it on, follow "Daily email" in the README (it takes your email provider's server name and an app password).</p>
+  <p>The daily email is off. Turn it on under <a href="/settings#daily-email">Daily email in Settings</a>: it needs your email provider's server name and an app password ("Daily email" in the README explains app passwords).</p>
   {% endif %}
   {% if digest.status %}
   <p class="muted">Last digest: {{ {"sent": "sent", "empty": "nothing new, so nothing was sent", "failed": "couldn't be sent", "not_configured": "not set up"}.get(digest.status, digest.status) }}{% if digest.at %} ({{ digest.date }}){% endif %}{% if digest.status == "failed" %}: {{ digest.detail }}{% endif %}.</p>

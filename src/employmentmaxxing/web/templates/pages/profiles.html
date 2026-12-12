@@ -21,7 +21,7 @@
   <section class="profile-row" aria-labelledby="profile-{{ p.id }}">
     <h2 id="profile-{{ p.id }}">{{ p.name }} {% if p.enabled %}<span class="badge badge--ok">On</span>{% else %}<span class="badge badge--skip">Off</span>{% endif %}</h2>
     <p class="muted">Titles: {{ p.title_any[:6]|join(", ") or "any" }}{% if p.title_any|length > 6 %} and {{ p.title_any|length - 6 }} more{% endif %}</p>
-    <p class="muted">Where: {{ p.locations|join("; ") or "anywhere" }} · Remote: {{ p.remote|replace("_", " ") }}{% if p.seniority_exclude %} · Not: {% for s in p.seniority_exclude %}{{ seniority_labels.get(s, s) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</p>
+    <p class="muted">Where: {{ p.locations|join("; ") or "anywhere" }} · Work mode: {{ remote_labels.get(p.remote, p.remote) }}{% if p.seniority_exclude %} · Not: {% for s in p.seniority_exclude %}{{ seniority_labels.get(s, s) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</p>
     <div class="row-actions">
       <a class="button-link" href="/profiles/{{ p.id }}">Edit<span class="visually-hidden"> {{ p.name }}</span></a>
       <form method="post" action="/profiles/{{ p.id }}/toggle" hx-post="/profiles/{{ p.id }}/toggle"><button type="submit" class="secondary">{{ "Turn off" if p.enabled else "Turn on" }}<span class="visually-hidden"> {{ p.name }}</span></button></form>

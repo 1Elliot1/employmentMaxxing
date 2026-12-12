@@ -105,6 +105,13 @@ class SearchFilters:
         """True when nothing differs from the defaults."""
         return not self.to_params()
 
+    def panel_count(self) -> int:
+        """How many filters in the Filters panel differ from the defaults (the search words, sort
+        and page sit outside it). Shown on the panel's summary so a closed panel still says
+        filters are on (P-005)."""
+        outside = {"q", "sort", "page", "page_size"}
+        return sum(1 for name, _ in self.to_params() if name not in outside)
+
 
 # Locations contain commas ("New York, NY"), so that list is separated by semicolons.
 _SEPARATORS = {"location": ";"}
@@ -120,6 +127,35 @@ def _values(params: ParamSource, name: str) -> list[str] | None:
     return [item for item in items if item]
 
 
+# What each filter is called on the Search page, for the notes about values a link got wrong (P-017).
+_LABELS = {
+    "posted_within": "Posted within",
+    "posted_from": "From",
+    "posted_to": "To",
+    "include_estimated_dates": "Include estimated dates",
+    "remote": "Work mode",
+    "remote_scope": "Remote for",
+    "employment_type": "Employment type",
+    "seniority": "Seniority",
+    "max_years_required": "Max years of experience",
+    "salary_min": "Minimum yearly pay",
+    "include_unknown_salary": "Jobs without a listed salary",
+    "verified_only": "Only confirmed jobs",
+    "min_score": "Minimum Real Job Score",
+    "status": "Job status",
+    "hide": "Hide jobs I've",
+    "hide_staffing": "Hide staffing agencies",
+    "sort": "Sort by",
+    "page": "Page",
+}
+
+
+def _ignored(name: str, raw: str, why: str = "isn't one the app knows") -> str:
+    """A plain note about one value in the link that was left out."""
+    shown = raw if len(raw) <= 40 else raw[:39] + "..."
+    return f'This link\'s "{_LABELS.get(name, name)}" value "{shown}" {why}, so it was ignored.'
+
+
 def _choices(
     params: ParamSource, name: str, allowed: Iterable[str], default: tuple[str, ...], warnings: list[str]
 ) -> tuple[str, ...]:
@@ -129,7 +165,10 @@ def _choices(
     allowed_set = set(allowed)
     kept = tuple(dict.fromkeys(v for v in (x.lower() for x in values) if v in allowed_set))
     if len(kept) != len(set(values)):
-        warnings.append(f"Ignored unknown {name} value(s).")
+        label = _LABELS.get(name, name)
+        warnings.append(
+            f'Some "{label}" values in this link aren\'t ones the app knows, so they were ignored.'
+        )
     return kept
 
 
@@ -153,7 +192,7 @@ def _bool(params: ParamSource, name: str, default: bool, warnings: list[str]) ->
         return True
     if raw.lower() in _FALSE:
         return False
-    warnings.append(f"Ignored {name}={raw!r}.")
+    warnings.append(_ignored(name, raw))
     return default
 
 
@@ -166,7 +205,7 @@ def _int(
     try:
         value = int(raw)
     except ValueError:
-        warnings.append(f"Ignored {name}={raw!r}: not a whole number.")
+        warnings.append(_ignored(name, raw, "isn't a whole number"))
         return default
     return min(max(value, low), high)
 
@@ -178,7 +217,7 @@ def _date(params: ParamSource, name: str, warnings: list[str]) -> date | None:
     try:
         return date.fromisoformat(raw)
     except ValueError:
-        warnings.append(f"Ignored {name}={raw!r}: use a date like 2026-12-01.")
+        warnings.append(_ignored(name, raw, "isn't a date like 2026-12-01"))
         return None
 
 
@@ -187,18 +226,18 @@ def parse_filters(params: ParamSource) -> SearchFilters:
     warnings: list[str] = []
     posted_within = (_single(params, "posted_within") or "14d").lower()
     if posted_within not in POSTED_WITHIN_DAYS:
-        warnings.append(f"Ignored posted_within={posted_within!r}.")
+        warnings.append(_ignored("posted_within", posted_within))
         posted_within = "14d"
     remote = _choices(params, "remote", (*REMOTE_TYPES, "any"), (), warnings)
     if "any" in remote:
         remote = ()
     scope = (_single(params, "remote_scope") or "any").lower()
     if scope not in REMOTE_SCOPES:
-        warnings.append(f"Ignored remote_scope={scope!r}.")
+        warnings.append(_ignored("remote_scope", scope))
         scope = "any"
     sort = (_single(params, "sort") or "newest").lower()
     if sort not in SORTS:
-        warnings.append(f"Ignored sort={sort!r}.")
+        warnings.append(_ignored("sort", sort))
         sort = "newest"
     posted_from = _date(params, "posted_from", warnings)
     posted_to = _date(params, "posted_to", warnings)
