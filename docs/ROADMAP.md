@@ -77,6 +77,8 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
   comment; the comment time is the posted date.
 - [ ] Writing and content boards for the copywriter: shortlist with the owner, then add only those
   with a public feed or API and terms that allow it.
+  - Shortlist researched 2026-12-11: `docs/research/copywriting-sources.md`. Superpath's job-board
+    RSS feed is the one strong candidate; the owner picks before anything is built.
 - [ ] USAJOBS and Adzuna are already built: the owners only need free keys (Setup page).
 - **Why:** LinkedIn is where everyone applies; niche boards and direct posts have far fewer applicants
   per job.
