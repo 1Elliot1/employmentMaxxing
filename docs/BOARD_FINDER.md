@@ -72,3 +72,8 @@ board-check results. Nothing about you, your jobs, your tracker or your contacts
 and the finder only where it fails, then prints each result, what it cost, and totals. It needs the
 key, spends real money within the caps, and saves nothing. Results go in PROGRESS.md as measured,
 including the wrong-company cases found by reading them.
+
+First real run (2026-12-16, Claude Opus 5.5): on 71 companies' careers pages, detection alone found 23
+boards and detection plus Claude 46. Claude found a board on 23 of the 31 pages it was offered, all the
+right company, for $1.47 in all (about 5 cents a company). Details in PROGRESS.md; problems it showed are
+P-021 (blocked pages never get the finder), P-039 and P-040.
