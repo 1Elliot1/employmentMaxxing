@@ -21,6 +21,7 @@ v1.0.0 will be tagged once CI passes on Linux and macOS and the owner signs off 
 - The README's Quick start also explains installing and starting from a terminal (uv, `git clone`, `uv run employmentmaxxing serve --open`) and how to update.
 
 ### Fixed (phase 2)
+- Mac: `start.command` opens with a double-click again after Download ZIP (it wasn't marked as a program), and the README explains the one-time security step on macOS 15 and later (System Settings > Privacy & Security > Open Anyway).
 - Search on a phone shows results first: the Filters panel starts closed on narrow screens, and its heading says how many filters are on ("Filters (2 on)").
 - Today and Triage agree: Triage starts with the jobs found since your last visit, and Today says how many older jobs you haven't opened come after them.
 - Plainer notes: Search's empty page and the note after Setup point to the Refresh now button (and say when the first refresh starts by itself); Saved searches links to the daily-email settings; role profiles show "Remote, hybrid or on-site in my locations" instead of "onsite ok"; a search link with a value the app doesn't know says so in words; typing a company name where a link goes says to paste the full link.

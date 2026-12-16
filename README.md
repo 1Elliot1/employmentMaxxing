@@ -9,7 +9,10 @@ A free, private job-search app that runs on your own computer. It pulls openings
 1. **Get the files.** Download this project as a ZIP (on GitHub: the green **Code** button, then **Download ZIP**) and unzip it somewhere you'll find again, such as your Documents folder.
 2. **Start it.** Open the unzipped folder, then the `scripts` folder:
    - **Windows:** double-click `start.bat`. If Windows says it protected your PC, choose **More info**, then **Run anyway**.
-   - **Mac:** double-click `start.command`. The first time, macOS may refuse to open it: right-click (or Control-click) it, choose **Open**, then **Open** again.
+   - **Mac:** double-click `start.command`. The first time, macOS may refuse because the file comes from the internet:
+     - **macOS 15 (Sequoia) or later:** in the message, click **Done** (not Move to Trash). Open **System Settings > Privacy & Security**, scroll to the bottom, click **Open Anyway** next to `start.command`, then **Open**.
+     - **macOS 14 or earlier:** right-click (or Control-click) the file, choose **Open**, then **Open** again.
+     - **If that doesn't work:** open **Terminal** (in Applications > Utilities), type `bash` and a space, drag `start.command` into the window, and press Enter.
    - **Linux:** run `scripts/start.sh` (from your file manager's "Run" option or a terminal).
 3. **The first time only,** a window asks whether to install **uv**, a free tool that sets up Python and everything EmploymentMaxxing needs. Type `y` and press Enter. It takes a few minutes. If the window then says to run the launcher again, close it and double-click the launcher once more.
 4. **Your browser opens** at `http://127.0.0.1:8765`. The setup wizard asks what kind of jobs you want, where, and which job sources to use. To look around first, press **Load sample data** on the Search page: it's made up and stays on your computer.
@@ -91,7 +94,8 @@ To install it: close EmploymentMaxxing, run `uv sync --extra scrapers` in this f
 
 - **"Port 8765 is already in use":** another program uses that port. Close it, or start EmploymentMaxxing on another port from a terminal: `uv run employmentmaxxing serve --port 8766 --open`. If EmploymentMaxxing itself is already running, the launcher just opens your browser.
 - **Windows "protected your PC" or antivirus warnings** about `start.bat` or `start.ps1`: they're plain text scripts you can open in Notepad to read. Choose **More info > Run anyway**, or allow them in your antivirus.
-- **Mac "can't be opened because it is from an unidentified developer"** for `start.command`: right-click it, choose **Open**, then **Open**. If it says it isn't allowed to run, open Terminal once and run `chmod +x` followed by a space and the file dragged into the window.
+- **Mac says `start.command` "Not Opened", "could not verify" it or that it's "from an unidentified developer"**: see step 2 of Quick start (Privacy & Security > Open Anyway on macOS 15 and later; right-click > Open on earlier versions).
+- **Mac says `start.command` "could not be executed because you do not have appropriate access privileges"**: that copy was downloaded before 2026-12-16, when the file wasn't marked as a program. Download the ZIP again, or open Terminal, type `bash` and a space, drag `start.command` into the window, and press Enter.
 - **Nothing new shows up:** check **Sources**: a red source shows its error; "Run now" tries again. Make sure at least one source is turned on.
 - **Something else:** run `uv run employmentmaxxing doctor` in the project folder for a health check, and look at the newest file in the `logs` folder inside your data folder.
 

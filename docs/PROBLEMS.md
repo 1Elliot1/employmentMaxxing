@@ -87,6 +87,20 @@ company name and title.
 
 ## Fixed
 
+Fixed in PR #17 (D-092):
+
+- **P-030 · bug · S · The Mac launcher doesn't open from the downloaded ZIP.** Reported 2026-12-16: the
+  app "could not work" on a friend's Mac. `scripts/start.command` and `start.sh` were stored with mode
+  100644 (not executable): the project is committed from Windows, where git doesn't track the bit,
+  and GitHub's Download ZIP keeps the stored mode, so a double-click is refused ("could not be executed
+  because you do not have appropriate access privileges"). The README's fix for that was a Terminal
+  `chmod`, and its "right-click > Open" step no longer gets past Gatekeeper on macOS 15 and later.
+  CI passed on macOS because the launcher test ran `bash start.command`, which needs neither.
+  Fix: both launchers are stored as 100755; the macOS and Linux launcher test runs the file itself;
+  a unit test checks the stored mode on every platform; the README gives the macOS 15 route (Privacy
+  & Security > Open Anyway), the older one, and a Terminal fallback (`bash` + the file dragged in).
+  Not testable in CI: Gatekeeper's check on downloaded files (a checkout isn't quarantined).
+
 Fixed in PR #14 (D-090):
 
 - **P-005 · UX · S–M · Search on a phone starts with four screens of filters.** At 375 px wide the

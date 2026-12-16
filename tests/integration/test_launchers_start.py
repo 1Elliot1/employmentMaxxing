@@ -67,7 +67,8 @@ def _launch(command: list[str], tmp_path: Path) -> None:
 
 def test_AT_PLAT_05_native_launchers_start_the_app(tmp_path: Path) -> None:
     """AT-PLAT-05: the launchers for this operating system bring the app up: start.ps1 and
-    start.bat on Windows, start.command on macOS, start.sh on Linux."""
+    start.bat on Windows, start.command on macOS, start.sh on Linux. On macOS and Linux the file
+    itself is run, as a double-click does, so a launcher that lost its executable bit fails here."""
     if sys.platform == "win32":
         shell = shutil.which("pwsh") or shutil.which("powershell")
         assert shell is not None
@@ -76,4 +77,4 @@ def test_AT_PLAT_05_native_launchers_start_the_app(tmp_path: Path) -> None:
         _launch(["cmd", "/c", str(SCRIPTS / "start.bat")], tmp_path / "bat")
     else:
         script = "start.command" if sys.platform == "darwin" else "start.sh"
-        _launch(["bash", str(SCRIPTS / script)], tmp_path / script)
+        _launch([str(SCRIPTS / script)], tmp_path / script)

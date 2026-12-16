@@ -185,3 +185,19 @@ def test_AT_PLAT_05_ps1_without_uv_and_no_tty_prints_instructions_and_installs_n
     assert "irm https://astral.sh/uv/install.ps1 | iex" in result.stdout
     assert "nothing will be installed" in result.stdout
     _assert_uv_not_installed(home)
+
+
+def test_AT_PLAT_05_mac_and_linux_launchers_are_executable() -> None:
+    """AT-PLAT-05: start.command and start.sh are stored executable (mode 100755), so they still
+    open with a double-click after GitHub's Download ZIP. Windows checkouts don't track the bit
+    (core.fileMode is false there), so a commit from Windows can drop it without anyone noticing:
+    mark new launchers with `git update-index --chmod=+x`."""
+    names = ["scripts/start.command", "scripts/start.sh"]
+    listed = subprocess.run(
+        ["git", "ls-files", "-s", "--", *names], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.splitlines()
+    modes = {line.split("\t")[1]: line.split()[0] for line in listed}
+    assert modes == dict.fromkeys(names, "100755")
+    if sys.platform != "win32":
+        for name in names:
+            assert os.access(ROOT / name, os.X_OK), name
