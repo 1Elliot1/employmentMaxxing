@@ -83,3 +83,23 @@ def test_AT_SEC_01_templates_have_no_inline_code(pattern: str, why: str) -> None
         if regex.search(line)
     ]
     assert offenders == [], f"{why}: {offenders}"
+
+
+def test_AT_AGENT_10_only_the_agent_package_talks_to_anthropic_and_nothing_automatic_runs_it() -> None:
+    """D-094: the SDK is imported in one module, and the scheduler, bulk add, refreshes and the
+    digest never import the board finder, so only a person's click (or the CLI) starts a run."""
+    assert (
+        _offenders(r"^\s*(import anthropic|from anthropic\b)", exclude=frozenset({"agent/manager.py"})) == []
+    )
+    manager = (SRC / "agent" / "manager.py").read_text(encoding="utf-8")
+    assert "from anthropic import AsyncAnthropic" in manager and "base_url=API_BASE_URL" in manager
+    automatic = [
+        path
+        for path in _python_sources()
+        if path.relative_to(SRC)
+        .as_posix()
+        .startswith(("scheduler", "bulk_add", "ingest/", "notify/", "connectors/"))
+    ]
+    assert automatic, "the automatic code paths moved: update this test"
+    for path in automatic:
+        assert "employmentmaxxing.agent" not in path.read_text(encoding="utf-8"), path

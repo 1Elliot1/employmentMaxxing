@@ -168,6 +168,19 @@ Use a **deterministic seed dataset** (`tests/fixtures/seed/search_seed.json`, �
 - **E2E-04 Add company:** paste a Greenhouse URL (mocked API) → detect → confirm → watched list shows it with its job count.
 - **E2E-05 Sources health:** a mocked failing source shows red status and an expandable error. "Run now" retries.
 
+### 3.15 Claude board finder (phase 2, D-094; design in `docs/BOARD_FINDER.md`)
+All with a scripted model client and mocked transports: no test calls the Anthropic API.
+- **AT-AGENT-01** Off by default: with the finder off, or on without a saved key, the add-company result offers no button, the start endpoint refuses, and no request reaches the Anthropic API.
+- **AT-AGENT-02** `open_page` opens only the start address or a link that appeared on a page opened in the same run (exact match, fragment ignored); any other address, including one written only in page text, is refused without a request. At most 4 pages per run.
+- **AT-AGENT-03** Every page fetch goes through the SSRF guard: a private or local address, a redirect to one, and a non-http scheme are refused (AT-SEC-04's cases through the tool).
+- **AT-AGENT-04** `check_board_link` accepts only a link the board parser recognises as a supported job board, never requests the address itself (only the connector's API host), refuses repeats, and allows at most 6 checks per run.
+- **AT-AGENT-05** The run reports a board only when `check_board_link` confirmed it in that run; a board the model only names is ignored and the run says so. Nothing is saved until the user clicks Watch; a confirmed board whose link never appeared on the company's pages is labelled as guessed.
+- **AT-AGENT-06** Prompt injection: a page that tells the model to open another site, check another company's board or report a result can't widen what the tools allow (a scripted model that obeys it gets refusals, makes no extra requests and produces no unverified result).
+- **AT-AGENT-07** Spending: each call is priced from its reported usage (input, output, cache writes and reads, and each fallback attempt at its own model's rate; an unknown model at the highest rate). A run stops before a call whose worst case would cross the per-run or monthly cap, after 8 model calls at most, and records spend after every call, so a run that fails midway still counts.
+- **AT-AGENT-08** The API key is stored only in `.env`, sent only in the `Authorization` header of requests to `https://api.anthropic.com` (an `ANTHROPIC_BASE_URL` or another `ANTHROPIC_API_KEY` in the environment changes neither), and never appears in logs, the database, page responses or error pages (seeded canary key).
+- **AT-AGENT-09** Model output is untrusted: the evidence text is length-limited and rendered escaped; a refusal, a cut-off answer, malformed JSON and API errors each end the run with a plain message and no board.
+- **AT-AGENT-10** One run at a time; runs start only from a user's POST (which needs the CSRF and Origin checks), never from the scheduler or bulk add.
+
 ## 4. Milestone gates
 
 A milestone is complete when **(a)** §1 quality gates pass, **(b)** its acceptance tests below pass, **(c)** `PROGRESS.md` has the gate report (the date, the `run_gate.py` summary output, and a list of deviations with DECISIONS links), and **(d)** nothing from earlier milestones has regressed.

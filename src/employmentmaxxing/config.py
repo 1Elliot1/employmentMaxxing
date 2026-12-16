@@ -24,6 +24,7 @@ import platformdirs
 from dotenv import dotenv_values
 
 from employmentmaxxing import APP_NAME, PACKAGE_NAME, __version__
+from employmentmaxxing.agent.pricing import DEFAULT_MODEL, MODELS
 from employmentmaxxing.errors import ConfigError
 
 ENV_DATA_DIR = "EMPLOYMENTMAXXING_DATA_DIR"
@@ -40,7 +41,13 @@ SECRETS_FILENAME = ".env"
 ROLE_PROFILES_FILENAME = "role_profiles.yaml"
 
 # Secret names EmploymentMaxxing knows about. Values are only ever read from <data_dir>/.env.
-SECRET_KEYS: tuple[str, ...] = ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "USAJOBS_API_KEY", "SMTP_PASSWORD")
+SECRET_KEYS: tuple[str, ...] = (
+    "ADZUNA_APP_ID",
+    "ADZUNA_APP_KEY",
+    "USAJOBS_API_KEY",
+    "SMTP_PASSWORD",
+    "ANTHROPIC_API_KEY",
+)
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _BUDGET_KEY = re.compile(r"^[a-z0-9_]+_per_(day|month)$")
@@ -155,6 +162,11 @@ class Settings:
     smtp_from: str | None = None
     # Scraper plugin (SPEC §11): hours between runs of one site; never below 1.
     scraper_min_interval_hours: int = 6
+    # Claude board finder (D-094): off unless turned on; the key lives in .env as ANTHROPIC_API_KEY.
+    board_finder_enabled: bool = False
+    board_finder_model: str = DEFAULT_MODEL
+    board_finder_monthly_cents: int = 200
+    board_finder_run_cents: int = 50
 
     def tzinfo(self) -> ZoneInfo | None:
         """The configured zone, or None for "use the operating system's local zone"."""
@@ -173,6 +185,8 @@ _INT_SETTINGS = {
     "digest_min_score": (0, 100),
     "smtp_port": (1, 65535),
     "scraper_min_interval_hours": (1, 24 * 7),
+    "board_finder_monthly_cents": (10, 5000),
+    "board_finder_run_cents": (5, 500),
 }
 _THEMES = {"system", "light", "dark", "neon-noir", "synthwave"}
 _SMTP_SECURITY = {"starttls", "ssl"}
@@ -226,6 +240,10 @@ def parse_settings(data: Mapping[str, Any]) -> Settings:
         raise ConfigError("[budgets] entries look like adzuna_per_day = 15 (whole numbers, 0 or more)")
     values["budgets"] = dict(budgets)
     _check_digest(values)
+    if not isinstance(values.get("board_finder_enabled", False), bool):
+        raise ConfigError("board_finder_enabled must be true or false")
+    if values.get("board_finder_model", DEFAULT_MODEL) not in MODELS:
+        raise ConfigError(f"board_finder_model must be one of {sorted(MODELS)}")
     return Settings(**values)
 
 
@@ -303,6 +321,13 @@ smtp_from = ""
 
 # Scraper plugin (off unless you turn it on): hours between runs of one site, at least 1.
 scraper_min_interval_hours = 6
+
+# Claude board finder (off unless you turn it on; see docs/BOARD_FINDER.md). It needs an Anthropic
+# API key in .env as ANTHROPIC_API_KEY and spends at most these amounts, in US cents.
+board_finder_enabled = false
+board_finder_model = "claude-opus-5-5"
+board_finder_monthly_cents = 200
+board_finder_run_cents = 50
 """
 
 

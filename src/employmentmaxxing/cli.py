@@ -211,6 +211,15 @@ def main() -> None:
 
 
 # Command modules register themselves on `app` when imported.
-from employmentmaxxing import cli_data, cli_digest, cli_ingest, cli_tracker  # noqa: E402
+from employmentmaxxing import cli_agent, cli_data, cli_digest, cli_ingest, cli_tracker  # noqa: E402
 
-__all__ = ["DataDirOption", "app", "cli_data", "cli_digest", "cli_ingest", "cli_tracker", "main"]
+__all__ = [
+    "DataDirOption",
+    "app",
+    "cli_agent",
+    "cli_data",
+    "cli_digest",
+    "cli_ingest",
+    "cli_tracker",
+    "main",
+]

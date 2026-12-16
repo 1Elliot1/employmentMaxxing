@@ -53,6 +53,13 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   - **Patch round 3, P-019 to P-037: merged** (PR #18, D-093; gate report below). Setup now lands on
     Search with the profile applied and saves a search per profile; plus the back link, header, Sources,
     Setup keys, placeholders and BambooHR fixes, and five problems found in a third click-through.
+  - **Item 12, the Claude board finder: on branch `phase2/board-finder`** (D-094; gate report below).
+    Optional and off by default: when a careers page shows no board, Claude (Anthropic Python SDK,
+    a hand-written tool loop) reads the company's pages and checks likely boards, within per-run and
+    monthly dollar caps. Design and threat model in `docs/BOARD_FINDER.md`, tests AT-AGENT-01..10.
+    **Waiting on the owner:** an Anthropic Console account with a little prepaid credit (top-up
+    off), a key saved in Settings, and a go-ahead to spend it on a measured run over the P-021 pages
+    (`employmentmaxxing find-board --file`). The numbers go here, and they decide whether P-021 closes.
   - **Open problems for the next patch round:** P-018, P-021 and P-026 (older), and P-034 (Saved
     searches on narrow screens) and P-035 (starting Triage empties Today: needs the owner's call on what
     "new" means there) from the third click-through (`docs/PROBLEMS.md`).
@@ -89,6 +96,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2 item 12: Claude board finder (2026-12-16)
+- run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1210 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 104 AT IDs (AT-AGENT-01..10 added). An earlier run passed too (1204 tests, 96.4%), but the `find-board` command was only 10.6% covered. Its tests were added, plus a fix so a run whose API client fails to build is still marked finished, and the gate was run again.
+- Changes (D-094): `src/employmentmaxxing/agent/` (pricing, spend log, the two tools, the loop, the background manager); migration 0005 (`agent_run`); Settings section; "Ask Claude to look for the board" on the add-company result with a polled progress panel; `employmentmaxxing find-board`; `anthropic` 2.22.0 as a dependency, imported only when a run starts; `sk-ant-…`/`x-api-key` log redaction and the SDK loggers kept at WARNING.
+- New tests (57): `tests/unit/test_board_finder_units.py` (11), `tests/integration/test_board_finder.py` (33), `tests/integration/web/test_board_finder_pages.py` (7), `tests/integration/test_cli_find_board.py` (5), plus one code-policy test. The model is scripted with real SDK message objects. One test runs the real SDK over a mocked transport with a hostile `ANTHROPIC_BASE_URL` and a second key in the environment. No test calls the API.
+- Mutation-checked: turning off each of nine controls (link provenance, SSRF guard, check-without-fetch, confirmed-only answers, run cap, month cap, explicit base URL, off by default, escaping) made a test fail. Not yet run against the real API: that needs the owner's key and credit.
 ### Phase 2: patch round 3, P-019 to P-037 (2026-12-16)
 - run_gate.py --milestone 8: Q1 to Q11 **PASS** on the second run, 1153 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 94 AT IDs. The first run failed only Q10: E2E-01 waited for `/search?welcome=1` (Setup now adds the profile), then found 6 sample jobs instead of 20+, because Load sample data opened on the remembered profile. Load sample data now opens `/search?sort=newest` (every sample job, the memory kept); the test and `test_demo_load_button` follow.
 - Changes (D-093): Setup saves a search per picked profile and lands on Search with the first one applied; Search remembers the last profile (cookie); "Back to search" keeps the search; a score chip at the top of job pages; the header says OK, counts on and polls once a minute when idle (it missed scheduler refreshes); Sources folds the company boards and shows one notice; keyed sources start off; "e.g." placeholders; BambooHR's file hosts ignored; README update steps.

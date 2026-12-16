@@ -681,6 +681,9 @@ button.secondary,
 label.inline { display: inline; font-weight: normal; }
 .notice--problem { background: var(--fail-bg); color: var(--fail-text); border-radius: var(--radius); padding: 0.75rem 1rem; }
 .notice--problem ul { margin: 0.25rem 0 0; }
+.board-finder__steps { margin-top: 0.75rem; }
+.board-finder__steps ol { margin: 0.25rem 0 0; padding-left: 1.25rem; }
+.board-finder-offer { margin-top: 0.75rem; }
 .profile-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .profile-row { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; }
 .profile-row h2 { margin: 0 0 0.25rem; font-size: 1.15rem; }
