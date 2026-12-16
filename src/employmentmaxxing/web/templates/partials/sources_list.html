@@ -13,9 +13,19 @@
   {% for label, cards in groups %}
   <section class="source-group" aria-labelledby="group-{{ loop.index }}">
     <h2 id="group-{{ loop.index }}">{{ label }}</h2>
+    {% if cards[0].kind == "ats" and nobody_watched %}
+    <p class="notice">You aren't watching any companies yet, so these have nothing to check. <a href="/companies">Add companies on the Companies page</a>: the app finds which of these systems each one uses.</p>
+    <details class="source-group__fold">{# P-024: eleven identical "No companies yet" cards, folded #}
+      <summary>Show the {{ cards|length }} job-board systems it can check</summary>
+      <div class="source-cards">
+        {% for card in cards %}{% include "partials/source_card.html" %}{% endfor %}
+      </div>
+    </details>
+    {% else %}
     <div class="source-cards">
       {% for card in cards %}{% include "partials/source_card.html" %}{% endfor %}
     </div>
+    {% endif %}
   </section>
   {% endfor %}
   {% if plugin is defined %}{% include "partials/scraper_plugin.html" %}{% endif %}

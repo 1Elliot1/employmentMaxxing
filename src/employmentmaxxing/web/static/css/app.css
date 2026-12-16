@@ -656,6 +656,7 @@ button.secondary,
 @keyframes emx-pulse { 50% { opacity: 0.25; } }
 @media (prefers-reduced-motion: reduce) { .dot--run { animation: none; } }
 .source-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: 1rem; }
+.source-group__fold > summary { cursor: pointer; margin: 0.5rem 0 1rem; }
 .source-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .source-card--failed { border-color: var(--fail-text); }
 .source-card--partial, .source-card--rate_limited { border-color: var(--warn-text); }
@@ -693,6 +694,7 @@ label.inline { display: inline; font-weight: normal; }
 .score--caution { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-text); }
 .score--ghost { background: var(--fail-bg); color: var(--fail-text); border-color: var(--fail-text); }
 .score-mark::before { margin-right: 0.3rem; }
+.score a { color: inherit; } /* P-033: the job page's top chip links to the reasons */
 .score--strong .score-mark::before { content: "\25B2"; }
 .score--good .score-mark::before { content: "\25CF"; }
 .score--caution .score-mark::before { content: "\25C6"; }
@@ -763,4 +765,9 @@ table {
 
 .table-scroll > table {
   margin: 0;
+}
+
+/* P-027: placeholders are examples ("e.g. ..."), shown in italics so they don't look filled in. */
+::placeholder {
+  font-style: italic;
 }

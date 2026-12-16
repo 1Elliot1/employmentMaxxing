@@ -18,7 +18,7 @@
   <fieldset>
     <legend>2. Where can you work?</legend>
     <label for="setup-locations">Locations, one per line</label>
-    <textarea id="setup-locations" name="locations" rows="3" placeholder="Remote (US)&#10;New York, NY" aria-describedby="setup-locations-help">{{ locations }}</textarea>
+    <textarea id="setup-locations" name="locations" rows="3" placeholder="e.g. Remote (US)&#10;New York, NY" aria-describedby="setup-locations-help">{{ locations }}</textarea>
     <p id="setup-locations-help" class="help">Cities like "Boston, MA", or "Remote (US)". Leave empty to keep each profile's own locations.</p>
     <label for="setup-remote">Remote preference</label>
     <select id="setup-remote" name="remote">
@@ -29,7 +29,7 @@
 
   <fieldset class="checks" id="sources">
     <legend>3. Which sources should it search?</legend>
-    <p class="help">All of these are free. Adzuna and USAJOBS need a free key (links below); the rest work as they are.</p>
+    <p class="help">All of these are free. Adzuna and USAJOBS need a free key (links below) and turn on when you paste it; the rest work as they are.</p>
     {% for item in sources %}{% set cls = item.cls %}
     <label><input type="checkbox" name="sources" value="{{ cls.id }}"{% if item.enabled %} checked{% endif %}> {{ cls.policy.display_name }} <span class="muted">· {{ cls.policy.good_for }}</span></label>
     {% endfor %}
@@ -45,7 +45,8 @@
           {% if saved %}A key is saved. Leave this empty to keep it.
             <label class="inline"><input type="checkbox" name="remove_{{ name }}" value="1"> Remove the saved {{ label }}</label>
           {% else %}Not set.{% endif %}
-          {% if signup.get(source) %}<a href="{{ signup[source] }}" target="_blank" rel="noopener noreferrer">Get a free key<span class="visually-hidden"> for {{ label }} (new tab)</span></a>{% endif %}
+          {% if signup.get(source) and (loop.first or loop.previtem[0] != source) %}<a href="{{ signup[source] }}" target="_blank" rel="noopener noreferrer">Get a free key<span class="visually-hidden"> for {{ label }} (new tab)</span></a>{% endif %}
+          {% if source == "usajobs" %}<br>USAJOBS also needs your email: <a href="#setup-email">add it in step 6</a>.{% endif %}
         </p>
       </div>
       {% endfor %}

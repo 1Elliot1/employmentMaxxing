@@ -24,7 +24,11 @@
   <form method="post" action="/demo/load" hx-post="/demo/load">
     <button type="submit">Load sample data</button>
   </form>
+  {% if welcome is defined and welcome in ("running", "soon") %}{# P-036: don't contradict the welcome note #}
+  <p>Your first refresh is {{ "under way" if welcome == "running" else "about to start" }}: when the status at the top says it's done, reload this page to see the jobs. To follow particular employers, <a href="/companies">add companies to watch</a>.</p>
+  {% else %}
   <p>For real jobs, press <strong>Refresh now</strong> at the top{% if sources_on is defined and not sources_on %} once a source is on{% endif %}. To follow particular employers, <a href="/companies">add companies to watch</a>.</p>
+  {% endif %}
 </div>
 {% else %}
 <div class="empty-state">

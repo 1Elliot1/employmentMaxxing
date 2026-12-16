@@ -50,10 +50,12 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   - **P-030, the Mac launcher: merged** (PR #17, D-092; gate report below). A friend couldn't start
     the app on a Mac: the launchers were stored without the executable bit, and the README's Gatekeeper
     step was out of date for macOS 15. Not yet confirmed on a real Mac.
-  - **Open problems for the next patch round: P-018 to P-029** (`docs/PROBLEMS.md`). P-019 to P-029
-    come from a second click-through as the copywriter on 2026-12-11. The two that matter most:
-    Setup's role profile isn't applied to Search (P-019), and Today, Triage and Saved searches stay
-    empty until a search is saved (P-020).
+  - **Patch round 3, P-019 to P-037: merged** (PR #18, D-093; gate report below). Setup now lands on
+    Search with the profile applied and saves a search per profile; plus the back link, header, Sources,
+    Setup keys, placeholders and BambooHR fixes, and five problems found in a third click-through.
+  - **Open problems for the next patch round:** P-018, P-021 and P-026 (older), and P-034 (Saved
+    searches on narrow screens) and P-035 (starting Triage empties Today: needs the owner's call on what
+    "new" means there) from the third click-through (`docs/PROBLEMS.md`).
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
@@ -87,6 +89,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2: patch round 3, P-019 to P-037 (2026-12-16)
+- run_gate.py --milestone 8: Q1 to Q11 **PASS** on the second run, 1153 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 94 AT IDs. The first run failed only Q10: E2E-01 waited for `/search?welcome=1` (Setup now adds the profile), then found 6 sample jobs instead of 20+, because Load sample data opened on the remembered profile. Load sample data now opens `/search?sort=newest` (every sample job, the memory kept); the test and `test_demo_load_button` follow.
+- Changes (D-093): Setup saves a search per picked profile and lands on Search with the first one applied; Search remembers the last profile (cookie); "Back to search" keeps the search; a score chip at the top of job pages; the header says OK, counts on and polls once a minute when idle (it missed scheduler refreshes); Sources folds the company boards and shows one notice; keyed sources start off; "e.g." placeholders; BambooHR's file hosts ignored; README update steps.
+- New tests: `tests/integration/web/test_patch_round_3.py` (18). 12 of the first 13 fail on the old code (the blank-profile one passes either way). Checked by eye on a fresh install (the scheduler's first refresh, Search, a job page, Triage, Saved searches, Today, Sources at 561 px); P-034 and P-035 came from that and stay open.
 ### Phase 2: P-030, the Mac launcher (2026-12-16)
 - run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1135 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 94 AT IDs.
 - Changes (D-092): `scripts/start.command` and `start.sh` stored as 100755; the AT-PLAT-05 launcher test runs the file itself on macOS and Linux instead of `bash <file>`; the README's Mac steps cover macOS 15 (Privacy & Security > Open Anyway), earlier versions, and a Terminal fallback.

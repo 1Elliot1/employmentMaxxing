@@ -3,6 +3,9 @@
 It writes `role_profiles.yaml` (profiles), `config.toml` (cadence, contact email), `.env` (keys)
 and the per-source on/off switches. Saved keys are never sent back to the browser: the form only
 says that one is saved. `/` sends a first-time visitor here until setup has been saved once.
+
+Saving also gives each picked profile a saved search (P-020), turns on a keyed source whose key was
+just pasted (P-025), and opens Search with the first picked profile applied (P-019).
 """
 
 from __future__ import annotations
@@ -11,14 +14,18 @@ import re
 from dataclasses import replace
 from datetime import datetime
 from typing import Annotated, Any
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from employmentmaxxing.connectors.base import BaseConnector
 from employmentmaxxing.connectors.plugins import scraper_policy
 from employmentmaxxing.connectors.registry import REGISTRY
+from employmentmaxxing.db.models import SavedSearch
 from employmentmaxxing.errors import ConfigError
 from employmentmaxxing.ingest.orchestrator import set_source_enabled, source_enabled
 from employmentmaxxing.profiles import (
@@ -30,6 +37,7 @@ from employmentmaxxing.profiles import (
     starter_profiles,
 )
 from employmentmaxxing.runtime import AppContext
+from employmentmaxxing.saved_searches import NAME_LIMIT, create_saved, starter_query
 from employmentmaxxing.settings_store import (
     apply_to_context,
     mark_setup_done,
@@ -73,14 +81,22 @@ def _choices(ctx: AppContext) -> list[dict[str, Any]]:
     return rows
 
 
+def lacks_keys(cls: type[BaseConnector], secrets: dict[str, str]) -> bool:
+    """A source that needs a key that isn't saved yet."""
+    return any(not secrets.get(name) for name in cls.policy.needs_secrets)
+
+
 def _form_context(ctx: AppContext, errors: list[str] | None = None, **values: Any) -> dict[str, Any]:
     with ctx.session_factory() as session:
-        sources = [
-            {"cls": cls, "enabled": source_enabled(session, cls)}
+        first_run = not setup_done(session)
+        sources = [  # P-025: on the first run, a source still waiting for its key starts unticked
+            {
+                "cls": cls,
+                "enabled": source_enabled(session, cls) and not (first_run and lacks_keys(cls, ctx.secrets)),
+            }
             for cls in REGISTRY.values()
             if cls.kind != "scraper"  # the plugin has its own question, with its notice
         ]
-        first_run = not setup_done(session)
         plugin_on = scraper_policy.acknowledged_at(session) is not None
     return {
         "active": "setup",
@@ -136,16 +152,18 @@ async def setup_save(request: Request, ctx: ContextDep, templates: TemplatesDep)
             errors.append(_plain(str(exc)))
         else:
             apply_to_context(ctx, settings, secrets)
-            enabled = {str(v) for v in form.getlist("sources")}
+            enabled = {str(v) for v in form.getlist("sources")} | _just_keyed(ctx, keys)
             with ctx.session_factory() as session, session.begin():
                 for source_id, cls in REGISTRY.items():
                     if cls.kind != "scraper":
                         set_source_enabled(session, source_id, source_id in enabled)
                 _apply_scraper_choice(session, form.get("scraper") == "on", ctx.clock.now())
+                _starter_searches(session, profiles, chosen, ctx.clock.now())
                 mark_setup_done(session)
+            target = _landing(profiles, chosen)
             if wants_partial(request):
-                return Response(status_code=204, headers={"HX-Redirect": "/search?welcome=1"})
-            return RedirectResponse("/search?welcome=1", status_code=303)
+                return Response(status_code=204, headers={"HX-Redirect": target})
+            return RedirectResponse(target, status_code=303)
     context = _form_context(ctx, errors, contact_email=email, locations=locations_text)
     for row in context["choices"]:
         row["checked"] = row["profile"].id in chosen
@@ -181,6 +199,36 @@ def _build_profiles(
             updated = replace(updated, remote=remote)
         result.append(updated)
     return result
+
+
+def _just_keyed(ctx: AppContext, keys: dict[str, str | None]) -> set[str]:
+    """P-025: sources whose key was pasted in this save and that now have every key they need."""
+    typed = {name for name, value in keys.items() if value}
+    return {
+        source_id
+        for source_id, cls in REGISTRY.items()
+        if typed & set(cls.policy.needs_secrets) and not lacks_keys(cls, ctx.secrets)
+    }
+
+
+def _starter_searches(
+    session: Session, profiles: list[RoleProfile], chosen: list[str], now: datetime
+) -> None:
+    """P-020: a saved search for each picked profile that has none, so Today, Triage and Saved
+    searches have something to show: its Strong and Good jobs from the last two weeks."""
+    have = set(session.scalars(select(SavedSearch.profile_id)))
+    for profile in profiles:
+        query = starter_query(profile)
+        if profile.id in chosen and profile.id not in have and query is not None:
+            create_saved(session, profile.name[:NAME_LIMIT], query, now)
+
+
+def _landing(profiles: list[RoleProfile], chosen: list[str]) -> str:
+    """P-019: Search with the first picked profile applied, so the first results are about the job."""
+    by_id = {p.id: p for p in profiles}
+    first = next((by_id[i] for i in chosen if i in by_id and starter_query(by_id[i])), None)
+    params = {"welcome": "1"} | ({"profile": first.id} if first else {})
+    return f"/search?{urlencode(params)}"
 
 
 def _apply_scraper_choice(session: Session, wanted: bool, now: datetime) -> None:

@@ -254,6 +254,49 @@
     });
   }
 
+  // P-023: relative times marked data-live (the header's "Last refresh 5 minutes ago") keep counting
+  // while the page stays open. They count from the server's clock when the page was drawn
+  // (data-now-ms) plus the time since this script first saw them, so they agree with the server.
+  var UNITS = [
+    [31536000, "year"],
+    [2592000, "month"],
+    [604800, "week"],
+    [86400, "day"],
+    [3600, "hour"],
+    [60, "minute"],
+  ];
+
+  function relativeText(seconds) {
+    var future = seconds < 0;
+    seconds = Math.abs(seconds);
+    for (var i = 0; i < UNITS.length; i++) {
+      if (seconds >= UNITS[i][0]) {
+        var count = Math.floor(seconds / UNITS[i][0]);
+        var text = count + " " + UNITS[i][1] + (count === 1 ? "" : "s");
+        return future ? "in " + text : text + " ago";
+      }
+    }
+    return "just now";
+  }
+
+  function updateLiveTimes() {
+    var now = Date.now();
+    document.querySelectorAll("time[data-live]").forEach(function (node) {
+      if (!node.dataset.seenMs) {
+        node.dataset.seenMs = String(now);
+        return; // just drawn by the server: its text is current
+      }
+      var elapsed = Number(node.dataset.nowMs) + (now - Number(node.dataset.seenMs)) - Number(node.dataset.whenMs);
+      var text = isNaN(elapsed) ? node.textContent : relativeText(Math.floor(elapsed / 1000));
+      if (text !== node.textContent) {
+        node.textContent = text;
+      }
+    });
+  }
+
+  updateLiveTimes();
+  window.setInterval(updateLiveTimes, 30000);
+
   document.addEventListener("htmx:beforeRequest", clearError);
 
   document.addEventListener("htmx:responseError", function (event) {

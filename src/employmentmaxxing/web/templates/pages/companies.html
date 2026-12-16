@@ -10,7 +10,7 @@
   <form method="post" action="/companies/check" hx-post="/companies/check" hx-target="#check-result" hx-indicator="#check-loading">
     <label for="company-url">Careers page or job board address</label>
     <div class="query-row">
-      <input id="company-url" name="url" type="text" required placeholder="https://boards.greenhouse.io/acme or https://acme.com/careers" aria-describedby="company-url-help">
+      <input id="company-url" name="url" type="text" required placeholder="e.g. https://acme.com/careers" aria-describedby="company-url-help">
       <button type="submit">Find job board</button>
     </div>
     <p id="company-url-help" class="help">Works with Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Workday, Oracle, BambooHR, Teamtailor and Jobvite boards, and careers pages that publish job data.</p>

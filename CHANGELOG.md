@@ -21,6 +21,13 @@ v1.0.0 will be tagged once CI passes on Linux and macOS and the owner signs off 
 - The README's Quick start also explains installing and starting from a terminal (uv, `git clone`, `uv run employmentmaxxing serve --open`) and how to update.
 
 ### Fixed (phase 2)
+- After Setup, Search opens with your first role profile applied (and remembers the last profile you pick), and each profile gets a saved search of its Strong and Good jobs, so Today and Triage have something to show straight away. Triage's empty page can save one in one click.
+- "Back to search" on a job page keeps your search and filters; the job page shows the Real Job Score at the top, with a link to the reasons.
+- The header says "OK" after a good refresh (not "Working", which read as still busy), its "Last refresh" time keeps counting, and it notices refreshes that start by themselves.
+- Sources on a fresh install: one note about watching companies instead of eleven, the company-board cards folded away, and no Run now button on a source that still needs setup.
+- Setup: Adzuna and USAJOBS start off and turn on when you paste their key; the USAJOBS key points to the email it also needs; one "Get a free key" link per source. Placeholders start with "e.g." and no longer look filled in.
+- Adding a company no longer mistakes BambooHR's own file servers for a company's board.
+- The README explains how to update a downloaded copy (download it again; your data is kept).
 - Mac: `start.command` opens with a double-click again after Download ZIP (it wasn't marked as a program), and the README explains the one-time security step on macOS 15 and later (System Settings > Privacy & Security > Open Anyway).
 - Search on a phone shows results first: the Filters panel starts closed on narrow screens, and its heading says how many filters are on ("Filters (2 on)").
 - Today and Triage agree: Triage starts with the jobs found since your last visit, and Today says how many older jobs you haven't opened come after them.

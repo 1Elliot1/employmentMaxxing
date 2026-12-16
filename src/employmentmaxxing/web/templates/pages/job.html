@@ -1,13 +1,15 @@
 {% extends "base.html" %}
 {% block title %}{{ job.title }} at {{ job.company_name }} · {{ app_name }}{% endblock %}
 {% block content %}
-<p class="breadcrumb"><a href="/search">← Back to search</a></p>
+<p class="breadcrumb"><a href="{{ back_to }}">← Back to search</a></p>
 <article class="job-detail" aria-labelledby="job-title">
   <header>
     <h1 id="job-title">{{ job.title }}</h1>
     <p class="lede">{{ job.company_name }}{% if job.location_text %} · {{ job.location_text }}{% endif %}</p>
     {% if detail.postings and is_sample_url(detail.postings[0].url) %}<p class="notice" role="note">This is a made-up sample job: it has no real listing. You can remove all sample jobs in <a href="/settings#sample-data">Settings</a>.</p>{% endif %}
     <ul class="chips" aria-label="About this job">
+      {# P-033: on narrow screens the score section comes after the whole description: say it up here #}
+      {% if job.score is not none %}{% set top_band = score_bucket(job.score) %}<li class="score score--{{ top_band.key }}"><span aria-hidden="true" class="score-mark"></span><a href="#score-heading">Score {{ job.score }} · {{ top_band.label }}<span class="visually-hidden">: see why</span></a></li>{% endif %}
       <li><time class="posted posted--{{ posted.confidence }}" datetime="{{ posted.iso }}" title="{{ posted.absolute }}"><span aria-hidden="true">{{ posted.mark }}</span> Posted {{ posted.relative }}</time></li>
       {% if salary %}<li class="chip chip--pay">{{ salary }}{% if job.salary_origin == 'predicted' %} (est.){% endif %}</li>{% endif %}
       {% if job.employment_type != 'unknown' %}<li class="chip">{{ job.employment_type|replace('_', ' ')|capitalize }}</li>{% endif %}

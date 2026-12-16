@@ -17,6 +17,7 @@ A free, private job-search app that runs on your own computer. It pulls openings
 3. **The first time only,** a window asks whether to install **uv**, a free tool that sets up Python and everything EmploymentMaxxing needs. Type `y` and press Enter. It takes a few minutes. If the window then says to run the launcher again, close it and double-click the launcher once more.
 4. **Your browser opens** at `http://127.0.0.1:8765`. The setup wizard asks what kind of jobs you want, where, and which job sources to use. To look around first, press **Load sample data** on the Search page: it's made up and stays on your computer.
 5. **Keep the launcher window open** while you use EmploymentMaxxing (it refreshes jobs in the background while it runs). To stop it, close that window. Next time, double-click the launcher again.
+6. **To update to a newer version** (to get a fix, for example): close the launcher window, download the ZIP again, unzip it, and use the new folder's launcher from now on (you can delete the old folder). Your jobs, tracker, settings and keys are kept: they live in your data folder (see "Backups" below), not in the project folder. On a Mac the new copy needs the one-time **Open Anyway** step again.
 
 ### From a terminal
 If you're comfortable with commands, this does the same as the launchers:

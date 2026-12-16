@@ -110,14 +110,25 @@ def _build_templates(ctx: AppContext, server: ServerInfo) -> Jinja2Templates:
             values.update(sources.refresh_context(ctx, manager.snapshot()))  # the header widget
         return values
 
-    def time_tag(when: datetime | None) -> Markup:
-        """<time> with relative text and the absolute local time on hover."""
+    def time_tag(when: datetime | None, live: bool = False) -> Markup:
+        """<time> with relative text and the absolute local time on hover.
+
+        `live`: app.js keeps the relative text current while the page stays open (P-023), counting
+        from the server's clock at render time (data-now-ms), so a frozen test clock stays frozen.
+        aria-live="off": inside the header's status region, a ticking clock mustn't be read out."""
         if when is None:
             return Markup("<span>never</span>")
-        return Markup('<time datetime="{iso}" title="{abs}">{rel}</time>').format(
+        now = ctx.clock.now()
+        extra = Markup("")
+        if live:
+            extra = Markup(' data-live aria-live="off" data-when-ms="{w}" data-now-ms="{n}"').format(
+                w=int(when.timestamp() * 1000), n=int(now.timestamp() * 1000)
+            )
+        return Markup('<time datetime="{iso}" title="{abs}"{extra}>{rel}</time>').format(
             iso=when.isoformat(),
             abs=timefmt.absolute(when, ctx.timezone()),  # read each time: Settings can change it
-            rel=timefmt.relative(when, ctx.clock.now()),
+            extra=extra,
+            rel=timefmt.relative(when, now),
         )
 
     def sanitized(value: object) -> Markup:

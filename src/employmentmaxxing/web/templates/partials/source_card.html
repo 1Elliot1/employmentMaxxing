@@ -1,4 +1,5 @@
-{# One source on the Sources page (FR-1101). Needs `card`, `state` and `status_labels`. #}
+{# One source on the Sources page (FR-1101). Needs `card`, `state` and `status_labels`; with
+   `nobody_watched` (no company watched at all) the list says so once, above the company boards. #}
 {%- set progress = state.sources.get(card.id) if state.running else none -%}
 {%- set status = "running" if progress and progress.status == "running" else card.status -%}
 <article id="source-{{ card.id }}" class="source-card source-card--{{ status }}" aria-labelledby="source-{{ card.id }}-name">
@@ -15,8 +16,8 @@
   </p>
   {% endif %}
 
-  {% if card.enabled and card.watched == 0 %}
-  <p class="notice">None of your watched companies use {{ card.name }} yet, so there's nothing to check. <a href="/companies">Add companies on the Companies page</a>: the app finds which system each one uses.</p>
+  {% if card.enabled and card.watched == 0 and not nobody_watched|default(false) %}
+  <p class="muted">None of your watched companies use {{ card.name }} yet, so there's nothing to check.</p>
   {% endif %}
   {% if card.last_run and card.last_run.limited %}
   <p class="notice">The last run skipped {{ card.last_run.limited }} of its {{ card.last_run.targets }} {{ "check" if card.last_run.targets == 1 else "checks" }}: {{ card.name }}'s {{ "monthly" if card.last_run.limit_period == "month" else "daily" }} call limit was used up. Nothing is wrong; they run again {{ "next month" if card.last_run.limit_period == "month" else "tomorrow" }} (limits reset at midnight UTC).</p>
@@ -55,9 +56,9 @@
   {% endif %}
 
   <div class="row-actions">
-    {% if card.enabled and card.watched != 0 %}
+    {% if card.enabled and card.watched != 0 and not card.missing %}{# P-029: not until it's set up #}
     <form method="post" action="/sources/{{ card.id }}/run" hx-post="/sources/{{ card.id }}/run" hx-target="#sources-list" hx-swap="outerHTML">
-      <button type="submit"{% if state.running or card.missing %} disabled{% endif %}>Run now<span class="visually-hidden"> {{ card.name }}</span></button>
+      <button type="submit"{% if state.running %} disabled{% endif %}>Run now<span class="visually-hidden"> {{ card.name }}</span></button>
     </form>
     {% endif %}
     <form method="post" action="/sources/{{ card.id }}/enabled" hx-post="/sources/{{ card.id }}/enabled" hx-target="#source-{{ card.id }}" hx-swap="outerHTML">

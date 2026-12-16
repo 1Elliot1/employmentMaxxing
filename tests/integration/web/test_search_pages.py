@@ -189,8 +189,8 @@ def test_demo_load_button(ctx: AppContext) -> None:
     with TestClient(create_app(ctx), base_url=ORIGIN) as client:
         response = client.post("/demo/load", headers=HTMX)
         assert response.status_code == 204
-        assert response.headers["hx-redirect"] == "/search"
-        assert len(_card_ids(client.get("/search").text)) == 25
+        assert response.headers["hx-redirect"] == "/search?sort=newest"  # every sample job (P-019)
+        assert len(_card_ids(client.get("/search?sort=newest").text)) == 25
         plain = client.post(
             "/demo/load",
             headers={"Origin": ORIGIN, "X-CSRF-Token": client.cookies["employmentmaxxing_csrf"]},

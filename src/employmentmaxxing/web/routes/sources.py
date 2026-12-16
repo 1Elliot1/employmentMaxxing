@@ -22,6 +22,7 @@ from employmentmaxxing.ingest.refresh_manager import RefreshManager, RefreshStat
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.sources_status import (
     KIND_LABELS,
+    any_watched,
     overall_status,
     plugin_state,
     source_card,
@@ -48,6 +49,8 @@ STATUS_LABELS = {
     "no_companies": "No companies yet",
     "running": "Running",
 }
+# P-023: in the header, next to "Last refresh 5 minutes ago", "Working" read as "still busy".
+HEADER_LABELS = STATUS_LABELS | {"ok": "OK", "partial": "Some sources failed"}
 
 
 def refresh_manager(request: Request) -> RefreshManager:
@@ -61,7 +64,13 @@ def refresh_context(ctx: AppContext, state: RefreshState) -> dict[str, Any]:
         status, when = overall_status(session)
     if state.error:
         status = "failed"
-    return {"refresh": state, "last_status": status, "last_refresh_at": when, "status_labels": STATUS_LABELS}
+    return {
+        "refresh": state,
+        "last_status": status,
+        "last_refresh_at": when,
+        "status_labels": STATUS_LABELS,
+        "header_labels": HEADER_LABELS,
+    }
 
 
 def _list_context(ctx: AppContext, state: RefreshState) -> dict[str, Any]:
@@ -75,6 +84,7 @@ def _list_context(ctx: AppContext, state: RefreshState) -> dict[str, Any]:
     ]
     return {
         "groups": [(label, items) for label, items in groups if items],
+        "nobody_watched": not any(c.watched for c in cards if c.kind == "ats"),
         "plugin": plugin,
         "plugin_sites": [c for c in cards if c.kind == "scraper"],
         "state": state,
@@ -165,10 +175,11 @@ def source_toggle(
     state = refresh_manager(request).snapshot()
     with ctx.session_factory() as session:
         card = source_card(session, cls, ctx.settings, ctx.secrets, ctx.contact_email, ctx.clock.now())
+        nobody_watched = not any_watched(session)
     return templates.TemplateResponse(
         request,
         "partials/source_card.html",
-        {"card": card, "state": state, "status_labels": STATUS_LABELS},
+        {"card": card, "state": state, "status_labels": STATUS_LABELS, "nobody_watched": nobody_watched},
     )
 
 
@@ -207,11 +218,16 @@ def refresh_all(request: Request, ctx: ContextDep, templates: TemplatesDep) -> R
 
 @router.get("/refresh/status", response_class=HTMLResponse)
 def refresh_status(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Response:
-    """The header widget (polled while a refresh runs)."""
+    """The header widget: polled every 2 s while a refresh runs (286 stops that when it ends), and
+    once a minute when idle (`?idle=1`, always 200) so a scheduled refresh shows up (P-032)."""
     state = refresh_manager(request).snapshot()
-    return templates.TemplateResponse(
+    idle_check = request.query_params.get("idle") == "1"
+    response = templates.TemplateResponse(
         request,
         "partials/refresh_status.html",
         refresh_context(ctx, state),
-        status_code=200 if state.running else STOP_POLLING,
+        status_code=200 if state.running or idle_check else STOP_POLLING,
     )
+    if idle_check and state.running:  # a refresh started elsewhere: wake the Sources list too
+        response.headers["HX-Trigger"] = "refresh-started"
+    return response
