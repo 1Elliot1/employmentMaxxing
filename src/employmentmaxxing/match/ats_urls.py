@@ -31,7 +31,26 @@ _ORACLE_HOST = re.compile(r"^(?P<pod>[a-z0-9-]+)\.fa(?:\.[a-z0-9-]+)?\.oracleclo
 # BambooHR: each company has {slug}.bamboohr.com; its careers site is /careers (older links: /jobs,
 # and the embed widget loads /js/embed.js from the same host).
 _BAMBOOHR_HOST = re.compile(r"^(?P<slug>[a-z0-9][a-z0-9-]*)\.bamboohr\.com$")
-_BAMBOOHR_RESERVED = {"www", "api", "app", "help", "partners", "marketplace", "status", "blog", "developers"}
+_BAMBOOHR_RESERVED = {
+    "www",
+    "api",
+    "app",
+    "help",
+    "partners",
+    "marketplace",
+    "status",
+    "blog",
+    "developers",
+    # P-028: BambooHR's own file and image hosts, which careers pages load scripts and logos from.
+    "cdn",
+    "assets",
+    "images",
+    "img",
+    "media",
+    "resources",
+    "fonts",
+    "files",
+}
 # Teamtailor: each company's career site is {slug}.teamtailor.com, or {slug}.na.teamtailor.com for
 # North American companies (slug "name.na"); job pages are /jobs/{id}-{title}.
 _TEAMTAILOR_HOST = re.compile(r"^(?P<slug>[a-z0-9][a-z0-9-]*(?:\.[a-z]{2})?)\.teamtailor\.com$")
@@ -181,6 +200,8 @@ def _bamboohr(host: str) -> str | None:
     """The company slug of a BambooHR host, or None."""
     match = _BAMBOOHR_HOST.match(host)
     if match is None or match.group("slug") in _BAMBOOHR_RESERVED:
+        return None
+    if match.group("slug").startswith("static"):  # P-028: staticfe.bamboohr.com and the like
         return None
     return match.group("slug")
 

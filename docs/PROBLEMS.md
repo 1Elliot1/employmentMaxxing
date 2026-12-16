@@ -9,9 +9,6 @@ then move it to **Fixed** with the PR number.
 
 ## Open
 
-Found 2026-12-11 by clicking through a fresh install (Setup, then sample data, then one real refresh)
-at desktop and phone width.
-
 ### Bugs
 
 - **P-018 · bug · M · `doctor` doesn't test that sources are reachable.** SPEC §6.12 asks `doctor` to
@@ -19,30 +16,12 @@ at desktop and phone width.
   Sources page, which shows each source's last run. A real check must not spend API budgets (Adzuna
   allows 15 calls a day), so it should only open a connection to each source's host. See D-085.
 
-- **P-028 · bug · S · Detection reads a BambooHR file host as a company board.** A careers page that
-  loads scripts or images from BambooHR's static host got "Couldn't confirm the board: bamboohr: no
-  careers site for 'staticfe'". Only `<company>.bamboohr.com/careers` links should count; skip
-  BambooHR's asset hosts when looking for board links (`ingest/detect.py`).
-- **P-029 · bug · S · "Run now" shows on a source that needs setup.** USAJOBS with a key but no
-  contact email showed "Needs your contact email" and a Run now button next to it. Hide Run now
-  until the source is ready, as P-015 did for company boards (`partials/source_card.html`).
-
 ### UX
 
 Found 2026-12-11 in a second click-through: a fresh install set up as the copywriter (Copywriting &
 Content, New York and Remote (US), remote or hybrid, default sources), one real refresh (739 jobs in
 under a minute), and 72 real careers pages through the add-company check.
 
-- **P-019 · UX · S–M · The role profile picked in Setup isn't applied to Search.** After Setup, Search
-  showed all 739 jobs, newest first; the first card was an insurance sales job in Canada. With the
-  profile chosen under Filters, 52 jobs, all writing roles. A new user doesn't know to open Filters.
-  Fix: send Setup to `/search?profile=<first profile picked>`, and remember the last profile used
-  (or show "Showing: Copywriting & Content · change" above the results).
-- **P-020 · UX · M · Today, Triage and Saved searches are empty until you save a search.** Setup
-  creates role profiles but no saved search, so Today says "Save a search on the Search page",
-  Triage says "Save a search first" (with no button) and Today's daily goal shows seven days of zeros
-  before any job has been seen. Fix: Setup saves one search per profile picked (Strong and Good jobs,
-  posted in the last 14 days); Triage's empty state offers a one-click "Save a search for <profile>".
 - **P-021 · UX · M · Adding a well-known employer by its careers page usually fails.** Of 72 real
   careers pages, a board was found on 22. The rest build their job list with JavaScript (Anthropic,
   Datadog, ElevenLabs, Kraken, The Farmer's Dog…) or refuse the check (HTTP 403/429: VaynerMedia,
@@ -50,30 +29,26 @@ under a minute), and 72 real careers pages through the add-company check.
   button on the same page. Fix idea: when detection fails, try the company's name (from the domain or
   typed) on each supported system's public API and offer the boards that answer. They are confirmed
   live, never guessed into the database.
-- **P-022 · UX · S · "Back to search" forgets the search.** A job page's "← Back to search" links to
-  `/search`, so the profile and filters are gone and you're back to all jobs. Fix: link to the search
-  you came from (carry its query string).
-- **P-023 · UX · S · The header's "Working" reads as "still busy".** It is a health badge (green dot),
-  but right after Setup it sat next to "Last refresh just now", which never changed while the page
-  was open, so it looked like a refresh that wouldn't finish. Fix: "Up to date" or "All good", and
-  refresh relative times in app.js (or show the clock time).
-- **P-024 · UX · S · Sources repeats one notice eleven times on a fresh install.** With no watched
-  companies, every company-board card (Greenhouse to the careers-page reader) has the same yellow
-  "None of your watched companies use … yet" box. Fix: with no watched companies, one notice above
-  "Company job boards" and compact cards.
-- **P-025 · UX · S · Keyed sources start on, and USAJOBS's email is three steps from its key.** Adzuna
-  and USAJOBS are ticked by default; skipping their keys leaves two "Needs setup" cards. The owner
-  pasted a USAJOBS key in step 3, then had to come back for the contact email in step 6. Fix: tick a
-  keyed source when its key is pasted, and put the email field (or a note pointing to it) under the
-  USAJOBS key.
 - **P-026 · UX · S · Setup's sources step is long and technical.** Step 3 lists 19 sources with terms
   like "true first-published dates" and "schema.org JobPosting", and step 4 is about a plugin that
   isn't installed. The page is about three screens tall. Fix: one line for the 11 company-board systems
   ("Company job boards: used for companies you watch"), with the list in a closed `<details>`; hide
   step 4 when the plugin isn't installed.
-- **P-027 · UX · S · Placeholders look like filled-in values.** Setup's Locations box shows "Remote
-  (US) / New York, NY" and Search shows `copywriter OR "co…` in a pink close to the text colour, so
-  both look already filled in. Fix: start them with "e.g." and dim them further (keeping 4.5:1).
+
+Found 2026-12-16 in a third click-through, after patch round 3: a fresh install set up as the
+copywriter, the scheduler's first refresh (23 s), Search, a job page, Triage, Saved searches, Today
+and Sources at 561 px wide.
+
+- **P-034 · UX · S–M · Saved searches scrolls sideways on narrow screens.** Below about 700 px the table
+  is wider than the page: "Email me" and the row actions are off to the right, and the "New since you
+  last looked" heading wraps over four lines. Fix idea: below the two-column width, show each saved
+  search as a stacked card (name and summary, new count, Email me, actions).
+- **P-035 · UX · M · Starting Triage empties Today.** Opening a saved search's Triage counts as a visit,
+  so after looking at 1 of 54 jobs Today said "Nothing new in your saved searches since you last
+  looked" and the other 53 unopened jobs were gone from the home page (Triage still listed them).
+  Fix idea: Today counts each saved search's jobs not yet opened, as Triage does, and keeps "new
+  since your last visit" for the Saved searches page and the email. Needs a decision (FR-606 defines
+  "new" as found since the last visit; P-013 lined up the two counts' wording).
 
 ### Checked and fine (2026-12-11)
 
@@ -85,7 +60,81 @@ sources merge (FR-407): 10 real jobs were merged across aggregators (for example
 & Response role from We Work Remotely, Jobicy and Himalayas), and no missed duplicates were found by
 company name and title.
 
+Also fine on 2026-12-16: Setup to Search with the profile applied, the saved search Setup made in
+Today and Triage ("Job 1 of 54"), "Back to search" keeping the filters, the header after the
+scheduler's refresh, and no browser-console errors under the strict CSP.
+
 ## Fixed
+
+Fixed in PR #18 (D-093):
+
+- **P-028 · bug · S · Detection reads a BambooHR file host as a company board.** A careers page that
+  loads scripts or images from BambooHR's static host got "Couldn't confirm the board: bamboohr: no
+  careers site for 'staticfe'". Only `<company>.bamboohr.com/careers` links should count; skip
+  BambooHR's asset hosts when looking for board links (`ingest/detect.py`).
+  Fix: BambooHR's own hosts (static*, cdn, assets, images, img, media, resources, fonts, files) never count as a company.
+- **P-029 · bug · S · "Run now" shows on a source that needs setup.** USAJOBS with a key but no
+  contact email showed "Needs your contact email" and a Run now button next to it. Hide Run now
+  until the source is ready, as P-015 did for company boards (`partials/source_card.html`).
+  Fix: Run now shows only once a source has everything it needs.
+- **P-019 · UX · S–M · The role profile picked in Setup isn't applied to Search.** After Setup, Search
+  showed all 739 jobs, newest first; the first card was an insurance sales job in Canada. With the
+  profile chosen under Filters, 52 jobs, all writing roles. A new user doesn't know to open Filters.
+  Fix: send Setup to `/search?profile=<first profile picked>`, and remember the last profile used
+  (or show "Showing: Copywriting & Content · change" above the results).
+  Fix: Setup opens `/search?profile=<first picked profile>` and the welcome note names it; Search remembers the last profile picked (a cookie), so the nav link reopens it; "Any (no profile)" forgets it. "Load sample data" still opens on every sample job (`/search?sort=newest`, FR-102's 20+ results), and leaves the remembered profile alone.
+- **P-020 · UX · M · Today, Triage and Saved searches are empty until you save a search.** Setup
+  creates role profiles but no saved search, so Today says "Save a search on the Search page",
+  Triage says "Save a search first" (with no button) and Today's daily goal shows seven days of zeros
+  before any job has been seen. Fix: Setup saves one search per profile picked (Strong and Good jobs,
+  posted in the last 14 days); Triage's empty state offers a one-click "Save a search for <profile>".
+  Fix: Setup saves one search per picked profile (Strong and Good jobs, past two weeks; never twice, none for the blank profile); Triage's empty state saves one in one click; Today shows a line instead of a week of zeros.
+- **P-022 · UX · S · "Back to search" forgets the search.** A job page's "← Back to search" links to
+  `/search`, so the profile and filters are gone and you're back to all jobs. Fix: link to the search
+  you came from (carry its query string).
+  Fix: the link goes back to the same-site `/search?…` the job was opened from (the Referer; anything else is plain `/search`).
+- **P-023 · UX · S · The header's "Working" reads as "still busy".** It is a health badge (green dot),
+  but right after Setup it sat next to "Last refresh just now", which never changed while the page
+  was open, so it looked like a refresh that wouldn't finish. Fix: "Up to date" or "All good", and
+  refresh relative times in app.js (or show the clock time).
+  Fix: the header badge says "OK" ("Some sources failed" for a partial refresh); its "Last refresh …" keeps counting in app.js, with `aria-live="off"` so it isn't read out each minute.
+- **P-024 · UX · S · Sources repeats one notice eleven times on a fresh install.** With no watched
+  companies, every company-board card (Greenhouse to the careers-page reader) has the same yellow
+  "None of your watched companies use … yet" box. Fix: with no watched companies, one notice above
+  "Company job boards" and compact cards.
+  Fix: with no company watched, one notice above "Company job boards" and the 11 cards folded under "Show the 11 job-board systems it can check"; otherwise a muted one-line note per card.
+- **P-025 · UX · S · Keyed sources start on, and USAJOBS's email is three steps from its key.** Adzuna
+  and USAJOBS are ticked by default; skipping their keys leaves two "Needs setup" cards. The owner
+  pasted a USAJOBS key in step 3, then had to come back for the contact email in step 6. Fix: tick a
+  keyed source when its key is pasted, and put the email field (or a note pointing to it) under the
+  USAJOBS key.
+  Fix: on the first run a source still missing its key starts unticked; pasting every key it needs turns it on; USAJOBS's key says its email goes in step 6, with a link.
+- **P-027 · UX · S · Placeholders look like filled-in values.** Setup's Locations box shows "Remote
+  (US) / New York, NY" and Search shows `copywriter OR "co…` in a pink close to the text colour, so
+  both look already filled in. Fix: start them with "e.g." and dim them further (keeping 4.5:1).
+  Fix: every placeholder starts with "e.g."; the dark themes show them in italic grey (#9a9a9a, at least 6.9:1).
+- **P-031 · UX · S · The README has no update steps for a downloaded copy.** Its update step was
+  `git pull`, for developers. Found while helping a friend get the Mac fix (P-030): a ZIP copy has to be
+  downloaded again, and nothing said so or that the data is kept.
+  Fix: Quick start step 6: download the ZIP again and use the new folder; the data folder (jobs,
+  tracker, settings and keys) is untouched; on a Mac the new copy needs Open Anyway once more.
+- **P-032 · bug · S · The header misses refreshes the scheduler starts.** Found 2026-12-16: the first
+  refresh ran by itself 60 s after Setup (23 s long), and the open Search page still said "Not
+  refreshed yet", although the welcome note says "the status at the top shows how it's going". The
+  idle widget only woke for the "refresh-started" event of a Refresh/Run now click.
+  Fix: idle, the widget asks `/refresh/status?idle=1` once a minute (answered 200, so it keeps asking);
+  if a refresh is running it switches to the 2 s poll and sends "refresh-started", which also wakes the
+  Sources list.
+- **P-033 · UX · S · The job page's Real Job Score comes after the whole description on narrow
+  screens.** The score is in the side column, which drops below the description under the two-column
+  width, so on a phone the app's main signal is a long scroll away.
+  Fix: a "Score 63 · Good" chip first in the job's chips, linking to the reasons.
+- **P-036 · UX · S · Empty Search contradicts the welcome note.** Right after Setup the note says the
+  first refresh starts by itself, and the empty results below it said "press Refresh now".
+  Fix: while the first refresh is under way or about to start, the empty results say so and to reload
+  when the status at the top says it's done.
+- **P-037 · UX · S · Setup shows Adzuna's "Get a free key" link twice** (once under each of its two
+  fields). Fix: one link per source.
 
 Fixed in PR #17 (D-092):
 

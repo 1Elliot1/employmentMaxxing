@@ -17,7 +17,21 @@
 {% else %}
 <div class="empty-state">
   <h2>Save a search first</h2>
-  <p>Triage works through a saved search. Set up a search on the <a href="/search">Search page</a> and press <strong>Save this search</strong>.</p>
+  <p>Triage works through a saved search.{% if starters %} Save one for a role profile here (its Strong and Good jobs from the last two weeks), or set up your own{% else %} Set up a search{% endif %} on the <a href="/search">Search page</a> and press <strong>Save this search</strong>.</p>
+  {% if starters %}
+  <ul class="triage-picks">
+    {% for s in starters %}
+    <li>
+      <form method="post" action="/saved" hx-post="/saved">
+        <input type="hidden" name="name" value="{{ s.name }}">
+        <input type="hidden" name="query" value="{{ s.query }}">
+        <input type="hidden" name="then" value="triage">
+        <button type="submit">Save a search for {{ s.name }}</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
 </div>
 {% endif %}
 {% endblock %}

@@ -22,6 +22,7 @@ from employmentmaxxing.saved_searches import (
     list_saved,
     mark_viewed,
     search_url,
+    starter_query,
     update_saved,
 )
 from employmentmaxxing.scheduler import last_full_refresh
@@ -71,8 +72,9 @@ def save_search(
     name: Annotated[str, Form()] = "",
     query: Annotated[str, Form()] = "",
     notify: Annotated[str, Form()] = "",
+    then: Annotated[str, Form()] = "",
 ) -> Response:
-    """ "Save this search" on the Search page (FR-604)."""
+    """ "Save this search" on the Search page (FR-604), or Triage's one-click starter (P-020)."""
     try:
         with ctx.session_factory() as session, session.begin():
             saved = create_saved(session, name, query, ctx.clock.now(), notify=notify == "on")
@@ -80,6 +82,10 @@ def save_search(
     except InvalidInput as exc:
         problem: dict[str, Any] = {"error": str(exc), "query": query, "name": name}
         return templates.TemplateResponse(request, "partials/save_search.html", problem)
+    if then == "triage":  # Triage's one-click starter: straight back to Triage, now with a search
+        if wants_partial(request):
+            return Response(status_code=204, headers={"HX-Redirect": "/triage"})
+        return RedirectResponse("/triage", status_code=303)
     if not wants_partial(request):
         return RedirectResponse("/saved", status_code=303)
     context: dict[str, Any] = {"saved_id": saved_id, "saved_name": saved_name, "query": query}
@@ -149,8 +155,12 @@ def delete_saved(saved_id: int, request: Request, ctx: ContextDep, templates: Te
 @router.get("/triage", response_class=HTMLResponse)
 def triage_index(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Response:
     """Pick a saved search to triage."""
+    profiles = load_profiles(ctx.paths).profiles
+    starters = [  # P-020: with no saved search yet, offer one per profile in one click
+        {"name": p.name, "query": query} for p in profiles if (query := starter_query(p)) is not None
+    ]
     return templates.TemplateResponse(
-        request, "pages/triage_index.html", _saved_context(ctx) | {"active": "triage"}
+        request, "pages/triage_index.html", _saved_context(ctx) | {"active": "triage", "starters": starters}
     )
 
 

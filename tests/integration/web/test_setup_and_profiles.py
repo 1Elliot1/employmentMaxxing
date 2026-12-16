@@ -75,7 +75,8 @@ def test_wizard_first_run_page(client: TestClient) -> None:
 def test_wizard_saves_everything(client: TestClient, ctx: AppContext) -> None:
     """FR-101/104: profiles, config, secrets and source switches are written and applied live."""
     response = client.post("/setup", data=wizard(), headers=HTMX)
-    assert response.status_code == 204 and response.headers["hx-redirect"] == "/search?welcome=1"
+    assert response.status_code == 204
+    assert response.headers["hx-redirect"] == "/search?welcome=1&profile=copywriting-content"
     profiles = load_profiles(ctx.paths)
     assert profiles.is_user_file and [p.id for p in profiles.profiles] == ["copywriting-content"]
     chosen = profiles.profiles[0]
@@ -160,7 +161,8 @@ def test_wizard_plain_post_redirects(client: TestClient) -> None:
         headers={"Origin": ORIGIN, "X-CSRF-Token": _token(client)},
         follow_redirects=False,
     )
-    assert response.status_code == 303 and response.headers["location"] == "/search?welcome=1"
+    assert response.status_code == 303
+    assert response.headers["location"] == "/search?welcome=1&profile=copywriting-content"
 
 
 # ---------------------------------------------------------------- profile editor

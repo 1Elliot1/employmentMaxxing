@@ -193,6 +193,14 @@ def watched_on(session: Session, ats_type: str) -> int:
     )
 
 
+def any_watched(session: Session) -> bool:
+    """Whether any company is watched at all (P-024: if not, Sources says so once, not per card)."""
+    found = session.scalar(
+        select(Company.id).where(Company.watched.is_(True), Company.ignored.is_(False)).limit(1)
+    )
+    return found is not None
+
+
 def source_cards(
     session: Session, settings: Settings, secrets: dict[str, str], contact_email: str | None, now: datetime
 ) -> list[SourceCard]:

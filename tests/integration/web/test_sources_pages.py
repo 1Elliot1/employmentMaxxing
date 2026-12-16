@@ -73,7 +73,8 @@ def test_sources_page_lists_every_connector(app_client: TestClient) -> None:
     assert "4 of 4 today" in remotive
     adzuna = card(page, "adzuna")
     assert "Needs Adzuna app id and Adzuna app key" in adzuna and "/setup#sources" in adzuna
-    assert "https://developer.adzuna.com/signup" in adzuna and "disabled" in adzuna
+    assert "https://developer.adzuna.com/signup" in adzuna
+    assert 'action="/sources/adzuna/run"' not in adzuna  # P-029: no Run now until it's set up
     assert "Company job boards" in page and "Job feeds" in page
     assert 'id="refresh-status"' in page and "Not refreshed yet" in page
 

@@ -19,11 +19,11 @@ def test_E2E_01_first_run_load_sample_data(page_strict: Page, empty_server: str)
     expect(scraper).to_be_disabled()
     expect(scraper).not_to_be_checked()
     page.get_by_role("button", name="Save and start searching").click()
-    page.wait_for_url(re.compile(r"/search\?welcome=1$"))
+    page.wait_for_url(re.compile(r"/search\?welcome=1&profile=copywriting-content$"))  # P-019
     expect(page.get_by_text("You're set up.")).to_be_visible()
     expect(page.get_by_role("heading", name="No jobs yet")).to_be_visible()
     page.get_by_role("button", name="Load sample data").click()
-    page.wait_for_url(empty_server + "/search")
+    page.wait_for_url(empty_server + "/search?sort=newest")  # every sample job, not just the profile's
     cards = page.locator("article.card")
     expect(cards.first).to_be_visible()
     assert cards.count() >= 20

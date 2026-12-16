@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, tzinfo
 from typing import Annotated
+from urllib.parse import urlencode, urlsplit
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -44,6 +45,8 @@ router = APIRouter()
 ContextDep = Annotated[AppContext, Depends(get_context)]
 TemplatesDep = Annotated[Jinja2Templates, Depends(get_templates)]
 BLOCKLIST_KEY = "company_blocklist"
+LAST_PROFILE_COOKIE = "em_search_profile"  # P-019: the role profile last picked on Search
+LAST_PROFILE_DAYS = 365
 
 POSTED_LABELS = {
     "1d": "Past 24 hours",
@@ -150,11 +153,40 @@ def _welcome(request: Request, session: Session) -> str:
     return "manual"
 
 
+def _remembered_profile(request: Request, profiles: ProfilesResult) -> str | None:
+    """The profile last picked on Search, if it still exists and is on."""
+    wanted = request.cookies.get(LAST_PROFILE_COOKIE)
+    return wanted if wanted and any(p.id == wanted and p.enabled for p in profiles.profiles) else None
+
+
+def _remember_profile(request: Request, response: Response, filters: SearchFilters) -> None:
+    """P-019: picking a profile (or "Any") on Search is remembered for the next plain visit."""
+    if "profile" not in request.query_params:
+        return
+    if filters.profile:
+        response.set_cookie(
+            LAST_PROFILE_COOKIE,
+            filters.profile,
+            max_age=LAST_PROFILE_DAYS * 24 * 3600,
+            path="/search",
+            httponly=True,
+            samesite="strict",
+        )
+    elif request.cookies.get(LAST_PROFILE_COOKIE):
+        response.delete_cookie(LAST_PROFILE_COOKIE, path="/search", httponly=True, samesite="strict")
+
+
 @router.get("/search", response_class=HTMLResponse)
 def search_page(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Response:
-    """Search with filters; HTMX requests get just the results."""
-    filters = parse_filters({key: request.query_params.getlist(key) for key in request.query_params})
+    """Search with filters; HTMX requests get just the results.
+
+    A plain visit (the nav link, no filters at all) opens with the profile last picked here."""
     profiles = load_profiles(ctx.paths)
+    if not request.query_params and not wants_partial(request):
+        remembered = _remembered_profile(request, profiles)
+        if remembered is not None:
+            return RedirectResponse(f"/search?{urlencode({'profile': remembered})}", status_code=303)
+    filters = parse_filters({key: request.query_params.getlist(key) for key in request.query_params})
     now, tz = ctx.clock.now(), timezone_for(ctx)
     with ctx.session_factory() as session:
         result = run_search(session, filters, now=now, tz=tz, profiles=profiles, blocklist=blocklist(ctx))
@@ -204,7 +236,18 @@ def search_page(request: Request, ctx: ContextDep, templates: TemplatesDep) -> R
     template = "partials/results.html" if wants_partial(request) else "pages/search.html"
     response = templates.TemplateResponse(request, template, context)
     response.headers["Vary"] = "HX-Request"
+    _remember_profile(request, response, filters)
     return response
+
+
+def back_link(request: Request) -> str:
+    """P-022: "Back to search" returns to the search the job was opened from, filters and all.
+
+    Only a same-site /search referrer counts; anything else is plain /search."""
+    referrer = urlsplit(request.headers.get("referer") or "")
+    if referrer.netloc != request.url.netloc or referrer.path != "/search" or not referrer.query:
+        return "/search"
+    return f"/search?{referrer.query}"
 
 
 @router.get("/jobs/{job_id}", response_class=HTMLResponse)
@@ -237,6 +280,7 @@ def job_page(job_id: int, request: Request, ctx: ContextDep, templates: Template
             "board_url": detail.board_url,
             "refresh_note": refresh_note(detail.job, now),
             "tracked": application_for_job(session, job_id),
+            "back_to": back_link(request),
         }
         return templates.TemplateResponse(request, "pages/job.html", context)
 
@@ -270,9 +314,10 @@ def job_state(
 
 @router.post("/demo/load")
 def demo_load(request: Request, ctx: ContextDep) -> Response:
-    """'Load sample data' (FR-102)."""
+    """'Load sample data' (FR-102). It opens on every sample job, whatever profile Search remembers:
+    an explicit (default) sort skips the remembered-profile redirect and leaves the memory alone."""
     load_demo(ctx)
-    target = "/search"
+    target = "/search?sort=newest"
     if request.headers.get("hx-request") == "true":
         return Response(status_code=204, headers={"HX-Redirect": target})
     return RedirectResponse(target, status_code=303)

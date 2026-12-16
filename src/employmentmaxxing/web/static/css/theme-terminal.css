@@ -157,9 +157,12 @@
   border-color: var(--control);
 }
 
+/* P-027: placeholders in a plain grey, in italics, so they don't read as typed text (the muted pink
+   was too close to the red text). #9a9a9a keeps at least 6.9:1 on every dark theme's background. */
 :root:not([data-theme="light"]) ::placeholder {
-  color: var(--muted);
-  opacity: 0.8;
+  color: #9a9a9a;
+  font-style: italic;
+  opacity: 1;
 }
 
 /* Links styled as buttons look like the buttons, not like text links. */

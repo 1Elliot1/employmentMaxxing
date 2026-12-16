@@ -12,6 +12,7 @@
   <p class="today-goal"><strong>{{ g.today }} of {{ g.target }}</strong> application{{ "" if g.target == 1 else "s" }} sent today.
     {% if g.met_today %}Goal met. Nice work.{% else %}{{ g.remaining }} to go.{% endif %}</p>
   <p class="today-streak">{% if g.streak_capped %}Goal met every day for a year or more.{% elif g.streak %}Goal met {{ g.streak }} day{{ "" if g.streak == 1 else "s" }} in a row{% if not g.met_today %} up to yesterday: send {{ g.remaining }} today to keep it going{% endif %}.{% else %}No streak yet: meet the goal today to start one.{% endif %}</p>
+  {% if g.week|sum(attribute="count") %}
   <ol class="goal-week" aria-label="Applications sent in the last 7 days">
     {% for d in g.week %}
     <li class="goal-day{% if d.met %} goal-day--met{% endif %}{% if loop.last %} goal-day--today{% endif %}">
@@ -21,6 +22,9 @@
     </li>
     {% endfor %}
   </ol>
+  {% else %}{# P-020: seven zero bars on a fresh install read as a week already missed #}
+  <p class="muted">Your last seven days show here once you've sent an application this week.</p>
+  {% endif %}
   {% else %}
   <p>{{ g.today }} application{{ "" if g.today == 1 else "s" }} sent today. Set a daily goal in <a href="/settings#set-goal">Settings</a> to see a streak here.</p>
   {% endif %}

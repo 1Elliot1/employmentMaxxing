@@ -18,12 +18,24 @@ from sqlalchemy.orm import Session
 
 from employmentmaxxing.db.models import SavedSearch
 from employmentmaxxing.errors import InvalidInput, NotFound
-from employmentmaxxing.profiles import ProfilesResult
+from employmentmaxxing.profiles import ProfilesResult, RoleProfile
 from employmentmaxxing.search.filters import POSTED_WITHIN_DAYS, SearchFilters, parse_filters
 from employmentmaxxing.search.service import matching_ids
 from employmentmaxxing.sources_meta import source_name
 
 NAME_LIMIT = 200
+STARTER_MIN_SCORE = 55  # Strong and Good jobs (SCORING.md buckets), as on the Today page
+
+
+def starter_query(profile: RoleProfile) -> str | None:
+    """P-020: a profile's first saved search, its Strong and Good jobs from the last two weeks.
+
+    None for a profile that is off or has nothing to look for yet (no titles or keywords)."""
+    if not (profile.enabled and (profile.title_any or profile.keywords_any)):
+        return None
+    return urlencode({"profile": profile.id, "min_score": STARTER_MIN_SCORE})
+
+
 _POSTED = {
     "1d": "past day",
     "3d": "past 3 days",
