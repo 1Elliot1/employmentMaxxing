@@ -3,7 +3,30 @@
 Update this file as you work. A milestone is checked only after `milestone-gate` passes, and its gate report is pasted below it.
 
 ## Where to pick up (read this first)
-*Updated 2026-12-11, at the end of the build session.*
+*Updated 2026-12-16. The next steps come first; the history of what merged follows.*
+
+- **Next, in order:**
+  1. **Board finder follow-ups** (problems the first real run turned up; the owner was asked on
+     2026-12-16 whether to fix them and hasn't answered yet):
+     - P-021, what's left: offer "Ask Claude" also when a careers page refuses the check (HTTP 403/429),
+       is gone or links a dead board. 19 of Claude's 23 boards came from the company's name alone.
+     - P-039: a board with no open jobs shouldn't count as found.
+     - P-040: show Ashby boards' names.
+     - P-038: Peloton's careers page is matched to an unrelated BambooHR board by detection.
+
+     Then re-run the measurement (needs the owner's OK: about $1.50) and compare it page by page with
+     `docs/eval/board-finder-2026-12-16.md`.
+  2. **Patch round 4:** P-018, P-026 and P-034. Also P-035, once the owner decides what "new" means on
+     Today.
+  3. **Waiting on the owner:** PR #13 (research for ROADMAP item 3, job sources for the copywriter,
+     docs only, branch `phase2/copywriting-sources`) needs their review before anything is built from it.
+  4. **Then the ROADMAP in order:**
+     - item 2's enterprise systems (iCIMS, Taleo, SuccessFactors)
+     - item 3 (after PR #13)
+     - item 8 (résumé versions)
+     - item 5 (hiring patterns)
+     - C4 (owner-led release)
+     - priority 2: item 1 (add a company by its website), then item 4 (faster alerts)
 
 - **v1 is done and merged into `main`** (PR #1, milestones M0–M8 plus the owner-requested work since:
   terminal/Neon Noir/Synthwave themes, the Oracle source, sample-data removal and bulk add; DECISIONS
@@ -31,8 +54,8 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     with item 5; then companies the sources keep mentioning, funding filings, HN repeat posters, layoff
     notices as a warning; shown as a "Hiring now" tab on Companies). Not scheduled; talk it through
     with the owner first.
-  - **Item 3, sources for the owners' fields:** the owner has no list of copywriting boards like HN's
-    "Who is hiring?" (2026-12-11), so the shortlist needs researching before anything is built.
+  - **Item 3, sources for the owners' fields:** the owner had no list of copywriting boards like HN's
+    "Who is hiring?" (2026-12-11). The research is in PR #13 (docs only), waiting on the owner's review.
   - **Owner request, plainer wording and terminal install docs: merged** (PR #6, D-084). The pages no
     longer talk about the app in the third person; the README explains installing from a terminal.
     CI passed on Linux, Windows and macOS.
@@ -60,6 +83,8 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     on with their own key on 2026-12-16 (limits $5.00 a month, $0.50 a company).
   - **Board finder, first real run (2026-12-16):** `employmentmaxxing find-board --file` on the 72
     careers pages of the P-021 test (71 companies: Zenity was listed twice), with Claude Opus 5.5.
+    The page list is `docs/eval/careers-pages.txt`; each page's result, and how it was checked, is in
+    `docs/eval/board-finder-2026-12-16.md`.
 
     | | Boards found | Share |
     |---|---|---|
@@ -94,7 +119,14 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   - Don't push or open PRs without the owner's go-ahead. `gh` isn't installed; PRs are opened in the
     built-in browser pane, which is signed in to GitHub. To read a CI failure without saving files,
     the run's report zip can be read in the page (or read the "Show gate report" step in the log).
-  - Python's `write_text` on Windows writes CRLF; files here are LF, so write with `write_bytes(s.encode())`.
+  - Line endings: `core.autocrlf=true`, so after a checkout or pull a file can be CRLF in the working
+    tree, and Git Bash's `grep` and `cat` don't show the `\r`. Check with Python (`b"\r\n" in data`),
+    edit as `\n`, and write back the ending the file had with `write_bytes` (Python's `write_text` on
+    Windows turns every `\n` into CRLF).
+  - Board finder runs spend the owner's money: ask first, with the expected cost. The key is in the data
+    folder's `.env` as `ANTHROPIC_API_KEY`; never ask for it, print it or type it anywhere. Settings
+    shows the month's spend; `find-board` prints each run's cost and saves nothing.
+  - The app's PR tools (`bind_pr`) don't recognize this repository: read CI on the PR's checks page.
   - Set `PYTHONUTF8=1` for the fixture recorder, or printing its summary fails on the console.
   - E2E tests use the gitignored `.playwright-browsers` folder in the main checkout. In a separate git
     worktree, set `PLAYWRIGHT_BROWSERS_PATH` to that folder, or every E2E test errors with

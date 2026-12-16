@@ -3,9 +3,11 @@
 You are building **EmploymentMaxxing**, a local job-search platform that pulls postings from company career sites and job feeds, ranks them by how likely they are to be real and recent, and tracks applications. Two people will use it: a technical security engineer, and a non-technical copywriter who will only ever double-click a launcher.
 
 ## Current phase
-v1 (M0–M8) is complete and merged. **Phase 2 is planned in `docs/ROADMAP.md`: start there**, at the first
-unticked item, and read "Where to pick up" at the top of `PROGRESS.md` for the state of things and
-working notes. Known bugs and rough edges wait in `docs/PROBLEMS.md` for patch rounds. The rules below still apply; "build milestone by milestone" now means "one roadmap item
+v1 (M0–M8) is complete and merged. **Start with "Where to pick up" at the top of `PROGRESS.md`**: it
+lists what to do next, in order, then the state of things and working notes. Phase 2 is planned in
+`docs/ROADMAP.md`; known bugs and rough edges wait in `docs/PROBLEMS.md` for patch rounds. The optional
+Claude board finder (D-094) is described in `docs/BOARD_FINDER.md`, and its measurements live in
+`docs/eval/`. The rules below still apply; "build milestone by milestone" now means "one roadmap item
 per branch and pull request, gate before each PR".
 
 ## Read first (in this order)
