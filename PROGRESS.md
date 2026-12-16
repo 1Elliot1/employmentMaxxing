@@ -47,6 +47,9 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   - **C3, faster relevance sorting: merged** (PR #15, D-091; gate report below). The ranked query
     starts from the full-text index and ranks only jobs that pass the filters. On 50,000 synthetic
     jobs the relevance p95 went from 194 ms to 99 ms, level with newest-first.
+  - **P-030, the Mac launcher: merged** (PR #17, D-092; gate report below). A friend couldn't start
+    the app on a Mac: the launchers were stored without the executable bit, and the README's Gatekeeper
+    step was out of date for macOS 15. Not yet confirmed on a real Mac.
   - **Open problems for the next patch round: P-018 to P-029** (`docs/PROBLEMS.md`). P-019 to P-029
     come from a second click-through as the copywriter on 2026-12-11. The two that matter most:
     Setup's role profile isn't applied to Search (P-019), and Today, Triage and Saved searches stay
@@ -84,6 +87,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2: P-030, the Mac launcher (2026-12-16)
+- run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1135 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 94 AT IDs.
+- Changes (D-092): `scripts/start.command` and `start.sh` stored as 100755; the AT-PLAT-05 launcher test runs the file itself on macOS and Linux instead of `bash <file>`; the README's Mac steps cover macOS 15 (Privacy & Security > Open Anyway), earlier versions, and a Terminal fallback.
+- New test: `test_AT_PLAT_05_mac_and_linux_launchers_are_executable` reads the stored modes with `git ls-files -s` (fails on the old 100644 mode, checked on Windows). Gatekeeper on a downloaded copy isn't testable in CI.
 ### Phase 2 C3: faster relevance sorting (2026-12-11)
 - run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1133 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 94 AT IDs. After the gate, one more test was added (`test_C3_relevance_with_profile_keywords`); ruff and the search tests (46) pass with it.
 - Changes (D-091): `search/service.py` builds the whole `FROM … WHERE … ORDER BY …` in `_ordered`. Relevance with a search-box query reads `job_fts CROSS JOIN job` and orders by bm25, without the second index scan, the materialized ranks or the automatic index. The `_Where` collector remembers the text-query clause so the ranked query can leave it out.
