@@ -126,7 +126,7 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
   watch list realistic. It follows the company's own links and never guesses slugs.
 
 ### 12. Claude board finder (M, added 2026-12-16)
-- [x] (Branch `phase2/board-finder`, D-094.) When adding a company by its careers page finds no board, an optional "Ask Claude to look for
+- [x] (PR #19, D-094; measured on 71 careers pages in PROGRESS.md.) When adding a company by its careers page finds no board, an optional "Ask Claude to look for
   the board" runs a small agent on the Anthropic Python SDK: it opens the company's own pages and
   checks candidate board links against the boards' APIs, within hard per-run and monthly spending
   caps. Off by default; needs the owner's own Anthropic API key. D-094, `docs/BOARD_FINDER.md`.

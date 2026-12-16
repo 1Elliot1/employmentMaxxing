@@ -53,16 +53,39 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   - **Patch round 3, P-019 to P-037: merged** (PR #18, D-093; gate report below). Setup now lands on
     Search with the profile applied and saves a search per profile; plus the back link, header, Sources,
     Setup keys, placeholders and BambooHR fixes, and five problems found in a third click-through.
-  - **Item 12, the Claude board finder: on branch `phase2/board-finder`** (D-094; gate report below).
-    Optional and off by default: when a careers page shows no board, Claude (Anthropic Python SDK,
-    a hand-written tool loop) reads the company's pages and checks likely boards, within per-run and
-    monthly dollar caps. Design and threat model in `docs/BOARD_FINDER.md`, tests AT-AGENT-01..10.
-    **Waiting on the owner:** an Anthropic Console account with a little prepaid credit (top-up
-    off), a key saved in Settings, and a go-ahead to spend it on a measured run over the P-021 pages
-    (`employmentmaxxing find-board --file`). The numbers go here, and they decide whether P-021 closes.
+  - **Item 12, the Claude board finder: merged** (PR #19, D-094; gate report below). Optional and
+    off by default: when a careers page shows no board, Claude (Anthropic Python SDK, a hand-written
+    tool loop) reads the company's pages and checks likely boards, within per-run and monthly dollar
+    caps. Design and threat model in `docs/BOARD_FINDER.md`, tests AT-AGENT-01..10. The owner turned it
+    on with their own key on 2026-12-16 (limits $5.00 a month, $0.50 a company).
+  - **Board finder, first real run (2026-12-16):** `employmentmaxxing find-board --file` on the 72
+    careers pages of the P-021 test (71 companies: Zenity was listed twice), with Claude Opus 5.5.
+
+    | | Boards found | Share |
+    |---|---|---|
+    | Earlier test, detection alone (2026-12-11) | 22 of 72 | 31% |
+    | Detection alone, today | 23 of 71 (Peloton's is wrong: P-038) | 32% |
+    | Detection, then Claude where it failed | 46 of 71 (Spotify's has no jobs: P-039) | 65% |
+
+    - Claude was offered on 31 pages (the page loaded but showed no board) and found a board on 23. All 23
+      are the right company: 8 match the boards found by hand for the P-021 test, the rest were checked
+      by the board's own name or by opening it. On Abnormal it beat the hand check: the Greenhouse board
+      found by hand doesn't exist, and Claude found the live Ashby board linked from a job page's code.
+      4 of the 23 boards were linked from the company's pages, 19 were built from its name and confirmed
+      by the board's API. The 8 with no board use systems the app doesn't support (Comeet for Cyera and
+      Zenity, Gem for Function Health) or none Claude could find (Etsy, Onyx, 72andSunny, Bilt, Mischief).
+      For Etsy it turned down two SmartRecruiters boards with 0 jobs as not proof.
+    - The other 17 never reached Claude: 13 pages refused the check (HTTP 403/429), 2 were gone (404),
+      1 host didn't resolve, and Grammarly's page links a Greenhouse board that doesn't exist (P-021).
+    - Cost: $1.47 for 31 runs, by the app's own count (rounded up): 1.5 to 12 cents a company, about
+      5 cents on average, 3.7 model calls a run (115 in all). Prompt caching carried most of the input
+      (413k cache-read and 233k cache-write tokens; 11k output tokens). No run reached a cap.
+    - Checked after the run: no trace of the key in the app's logs (no `sk-ant`, no auth header), and
+      each run logged only its outcome, model and cost.
   - **Open problems for the next patch round:** P-018, P-021 and P-026 (older), and P-034 (Saved
     searches on narrow screens) and P-035 (starting Triage empties Today: needs the owner's call on what
-    "new" means there) from the third click-through (`docs/PROBLEMS.md`).
+    "new" means there) from the third click-through, and P-038 to P-040 from the board finder's first
+    real run (`docs/PROBLEMS.md`).
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
