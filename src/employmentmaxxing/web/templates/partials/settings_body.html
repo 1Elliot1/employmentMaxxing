@@ -101,6 +101,38 @@
           </div>
         </div>
       </fieldset>
+
+      <fieldset id="board-finder">
+        <legend>Claude board finder (optional, paid)</legend>
+        <p class="help">When a careers page doesn't show which job board it uses, Claude can read the company's pages and check likely boards for you. It's off unless you turn it on, runs only when you click "Ask Claude" for one company, and is billed to your own Anthropic account (separate from any Claude.ai plan). Only the careers pages it opens are sent to Anthropic, nothing about you or your jobs. See "Claude board finder" in the README.</p>
+        <label class="inline"><input type="checkbox" name="board_finder_enabled" value="on"{% if s.board_finder_enabled %} checked{% endif %}> Offer "Ask Claude" when a careers page shows no board</label>
+        <div class="form-grid">
+          <div>
+            <label for="set-bf-model">Model</label>
+            <select id="set-bf-model" name="board_finder_model">
+              {% for id, name in finder_models.items() %}<option value="{{ id }}"{% if s.board_finder_model == id %} selected{% endif %}>{{ name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="set-bf-month">Monthly limit (US dollars)</label>
+            <input id="set-bf-month" name="board_finder_monthly_dollars" type="text" inputmode="decimal" value="{{ '%.2f' % (s.board_finder_monthly_cents / 100) }}" aria-describedby="set-bf-spent">
+          </div>
+          <div>
+            <label for="set-bf-run">Limit per company (US dollars)</label>
+            <input id="set-bf-run" name="board_finder_run_dollars" type="text" inputmode="decimal" value="{{ '%.2f' % (s.board_finder_run_cents / 100) }}">
+          </div>
+          <div class="secret-field">
+            <label for="set-bf-key">Anthropic API key</label>
+            <div class="query-row">
+              <input id="set-bf-key" name="anthropic_api_key" type="password" value="" autocomplete="off" aria-describedby="set-bf-key-help">
+              <button type="button" class="secondary small" data-toggle-secret="set-bf-key" aria-pressed="false"><span>Show</span><span class="visually-hidden"> API key</span></button>
+            </div>
+            <p id="set-bf-key-help" class="help">{% if finder_key_set %}Saved. Leave empty to keep it.{% else %}Not set.{% endif %} It's stored in .env, never shown again, never logged.</p>
+            {% if finder_key_set %}<label class="inline"><input type="checkbox" name="remove_anthropic_api_key" value="on"> Remove the saved API key</label>{% endif %}
+          </div>
+        </div>
+        <p id="set-bf-spent" class="help">Spent this month: {{ finder_spent }} of {{ '$%.2f' % (s.board_finder_monthly_cents / 100) }}. A search stops before any step that could pass either limit. For a hard stop, buy a small prepaid amount in the Anthropic Console and leave automatic top-up off.</p>
+      </fieldset>
       <button type="submit">Save preferences</button>
     </form>
   </section>

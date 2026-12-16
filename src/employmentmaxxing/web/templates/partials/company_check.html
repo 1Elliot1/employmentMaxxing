@@ -9,5 +9,11 @@
     <input type="hidden" name="url" value="{{ url }}">
     <button type="submit">Watch {{ result.company_name }}</button>
   </form>
+  {% elif offer_finder %}
+  <form class="board-finder-offer" method="post" action="/companies/find-board" hx-post="/companies/find-board" hx-target="#check-result">
+    <input type="hidden" name="url" value="{{ url }}">
+    <button type="submit" class="secondary">Ask Claude to look for the board</button>
+    <p class="help">Claude reads this company's pages and checks likely job boards. It's billed to your Anthropic account: usually a few cents, never more than {{ finder_cap }} for one company.</p>
+  </form>
   {% endif %}
 </div>

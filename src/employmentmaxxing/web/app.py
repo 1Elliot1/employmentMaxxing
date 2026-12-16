@@ -21,6 +21,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from employmentmaxxing import APP_NAME, __version__
+from employmentmaxxing.agent.manager import BoardFinderManager, ClientFactory, make_client
 from employmentmaxxing.bulk_add import BulkAddManager
 from employmentmaxxing.config import DEFAULT_HOST, DEFAULT_PORT, is_loopback_host
 from employmentmaxxing.demo import is_sample_url
@@ -41,6 +42,7 @@ from employmentmaxxing.web import timefmt
 from employmentmaxxing.web.routes import (
     api,
     api_tracker,
+    board_finder,
     companies,
     health,
     people,
@@ -206,6 +208,7 @@ def create_app(
     scheduler: bool = False,
     http_factory: Callable[[], HttpClient] | None = None,
     resolver: Resolver = default_resolver,
+    finder_client_factory: ClientFactory = make_client,
 ) -> FastAPI:
     """Build the app for a server bound to `host:port` (the Host allowlist depends on both).
 
@@ -247,11 +250,13 @@ def create_app(
     app.state.resolver = resolver
     app.state.refresh_manager = RefreshManager(ctx, app.state.http_factory, resolver)
     app.state.bulk_manager = BulkAddManager(ctx, app.state.http_factory, resolver)
+    app.state.board_finder = BoardFinderManager(ctx, app.state.http_factory, resolver, finder_client_factory)
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.include_router(health.router)
     app.include_router(search.router)
     app.include_router(today.router)
     app.include_router(api.router)
+    app.include_router(board_finder.router)  # before companies: /companies/find-board is its own
     app.include_router(companies.router)
     app.include_router(people.router)
     app.include_router(sources.router)

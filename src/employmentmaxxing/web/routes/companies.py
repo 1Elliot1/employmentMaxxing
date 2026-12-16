@@ -9,6 +9,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
+from employmentmaxxing.agent.manager import finder_ready, limits_for
+from employmentmaxxing.agent.pricing import dollars
 from employmentmaxxing.bulk_add import BulkAddManager, BulkState, parse_links
 from employmentmaxxing.companies import (
     TABS,
@@ -22,6 +24,7 @@ from employmentmaxxing.companies import (
 from employmentmaxxing.contacts import summaries
 from employmentmaxxing.db.models import Company
 from employmentmaxxing.errors import InvalidInput, NotFound
+from employmentmaxxing.ingest.detect import UNKNOWN_HINT
 from employmentmaxxing.ingest.http import HttpClient
 from employmentmaxxing.profiles import load_profiles
 from employmentmaxxing.runtime import AppContext
@@ -136,8 +139,18 @@ async def company_check(
     """Step 1 of "Add company": detect the board and count its jobs; nothing is saved yet."""
     async with http_client(request) as http:
         result = await check_company(ctx, url, http, resolver=request.app.state.resolver)
+    # The page opened but showed no board: that's when the optional Claude finder can help (D-094).
+    offer = finder_ready(ctx) and not result.ok and result.detection.message == UNKNOWN_HINT
     return templates.TemplateResponse(
-        request, "partials/company_check.html", {"result": result, "url": url, "source_info": source_info}
+        request,
+        "partials/company_check.html",
+        {
+            "result": result,
+            "url": url,
+            "source_info": source_info,
+            "offer_finder": offer,
+            "finder_cap": dollars(limits_for(ctx).run_cap_micro_usd),
+        },
     )
 
 

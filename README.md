@@ -86,6 +86,16 @@ EmploymentMaxxing can email you once a day: new jobs scoring 55 or more from sav
    ```
 4. Restart EmploymentMaxxing. Check it with `employmentmaxxing digest` (shows what would be sent) and `employmentmaxxing digest --send`.
 
+## Claude board finder (optional, paid)
+Some careers pages don't show which job board they use, so adding the company by its careers page finds nothing. The board finder asks Claude to read that company's pages, follow its "open positions" links and check likely job boards for you. It's off unless you turn it on, runs only when you click **Ask Claude to look for the board** for one company, and nothing is added until you click **Watch**.
+
+It's billed to your own Anthropic account, which is separate from any Claude.ai plan:
+1. Create an account at <https://platform.claude.com>, buy a small amount of prepaid credit (for example $5) under Billing, and leave automatic top-up off. That amount is then the most it can ever cost.
+2. Create an API key there (API keys) and copy it.
+3. In EmploymentMaxxing, open **Settings > Claude board finder**, paste the key, tick **Offer "Ask Claude"…**, and choose the limits: per company (default $0.50) and per month (default $2.00). A search stops before any step that could pass either limit. Settings shows what it has spent this month.
+
+Expect roughly 5 to 25 cents a company with Claude Opus 5.5 (an estimate until the first real runs are measured); Sonnet 5.5 costs about half as much and Haiku 5.5 much less. Only the careers pages Claude opens are sent to Anthropic, never anything about you, your jobs or your tracker. The key is stored in `.env` like the other keys and never logged. From a terminal, `uv run employmentmaxxing find-board <careers page address>` tries it on one or more pages without saving anything and prints what each search cost. How it's kept safe: `docs/BOARD_FINDER.md`.
+
 ## LinkedIn and Indeed (optional scraper plugin)
 Off unless you install it and turn it on. It reads public, logged-out listings from LinkedIn, Indeed, ZipRecruiter, Glassdoor and Google Jobs. Those sites don't allow automated access and may block your IP address for a while, so the plugin is deliberately slow and small: at most 50 results per search and 200 per site per day, each site at most once every 6 hours, a 24-hour pause after any block, and never any accounts, passwords, cookies or proxies. Its main use is finding jobs whose employer board EmploymentMaxxing can then check directly.
 
@@ -105,6 +115,7 @@ To install it: close EmploymentMaxxing, run `uv sync --extra scrapers` in this f
 - **LinkedIn, Indeed and the other scraper sites** are opt-in, slow on purpose (at most 200 results per site per day), can be blocked by those sites for a while, and give only approximate posting dates.
 - **Workday**, **Oracle Recruiting Cloud**, **BambooHR**, **Teamtailor** and **Jobvite** boards use undocumented endpoints that the vendors may change at any time; when they do, those boards fail with a clear error on the Sources page until the connector is updated.
 - **Posting dates from job boards and feeds** are approximate; only employer systems (and USAJOBS) give exact dates. EmploymentMaxxing shows which is which.
+- **The Claude board finder** can suggest a board that belongs to a different company with a similar name, especially one it guessed from the name (it says so). Check the board's name before you click Watch.
 - **The daily email** is sent only while the app is running (or from a scheduled task with `employmentmaxxing digest --send`).
 - **One person per copy.** It runs on your computer for you; there are no accounts and no sync between computers (export and import your setup instead).
 

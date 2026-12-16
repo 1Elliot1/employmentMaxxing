@@ -28,7 +28,10 @@ under a minute), and 72 real careers pages through the add-company check.
   Coinbase, Zocdoc…). The hint "paste the page's View all jobs link" doesn't help when that link is a
   button on the same page. Fix idea: when detection fails, try the company's name (from the domain or
   typed) on each supported system's public API and offer the boards that answer. They are confirmed
-  live, never guessed into the database.
+  live, never guessed into the database. **2026-12-16:** the optional Claude board finder (D-094,
+  ROADMAP item 12) does this when the owner turns it on, and also follows the page's links. This stays open
+  until `employmentmaxxing find-board --file` has been run on the 50 failing pages with the owner's key
+  and the found/total numbers are in PROGRESS.md. Without the finder, nothing changes.
 - **P-026 · UX · S · Setup's sources step is long and technical.** Step 3 lists 19 sources with terms
   like "true first-published dates" and "schema.org JobPosting", and step 4 is about a plugin that
   isn't installed. The page is about three screens tall. Fix: one line for the 11 company-board systems

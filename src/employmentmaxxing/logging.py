@@ -32,6 +32,8 @@ _SECRET_PATTERNS: Final = (
     re.compile(r"(?i)(authorization-key:\s*)\S+"),
     re.compile(r"(?i)(authorization:\s*(?:bearer|basic)\s+)\S+"),
     re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]{8,}"),
+    re.compile(r"(?i)(x-api-key[\"']?\s*[=:]\s*[\"']?)[^\s&\"',;]+"),
+    re.compile(r"()sk-ant-[A-Za-z0-9_-]{6,}"),  # Anthropic keys, wherever they turn up
 )
 
 # Attributes every LogRecord has; anything else came in through `extra=` and is logged as a field.
@@ -170,7 +172,8 @@ def configure_logging(
     root.setLevel(level)
     # httpx logs full request URLs at INFO, including query-string API keys. Keep it quiet.
     # Alembic logs two INFO lines every time a migration context opens; we log our own summary.
-    for noisy in ("httpx", "httpcore", "hpack", "alembic"):
+    # The Anthropic SDK's client and its HTTP library log request details at DEBUG/INFO.
+    for noisy in ("httpx", "httpcore", "hpack", "alembic", "anthropic", "httpx2", "httpcore2"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
 

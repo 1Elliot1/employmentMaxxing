@@ -125,6 +125,14 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 - **Why:** people know company names, not which job-board system they use; this is what makes a 50-company
   watch list realistic. It follows the company's own links and never guesses slugs.
 
+### 12. Claude board finder (M, added 2026-12-16)
+- [x] (Branch `phase2/board-finder`, D-094.) When adding a company by its careers page finds no board, an optional "Ask Claude to look for
+  the board" runs a small agent on the Anthropic Python SDK: it opens the company's own pages and
+  checks candidate board links against the boards' APIs, within hard per-run and monthly spending
+  caps. Off by default; needs the owner's own Anthropic API key. D-094, `docs/BOARD_FINDER.md`.
+- **Why:** P-021 (most careers pages hide their board), and the owner's own SDK experience. The
+  one exception to "nothing leaves the computer": careers pages go to Anthropic while it's on.
+
 ### 4. Faster alerts for top matches (S)
 - [ ] Optional email within a couple of hours of a refresh finding a Strong match (reuse the digest
   mailer, with its own on/off and a per-day cap).

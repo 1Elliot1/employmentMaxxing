@@ -5,6 +5,7 @@ job export, preferences (time zone, reminder days, theme, refresh, email digest)
 from __future__ import annotations
 
 import json
+import re
 from typing import Annotated, Any, cast
 from zoneinfo import available_timezones
 
@@ -13,6 +14,9 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from starlette.datastructures import UploadFile
 
+from employmentmaxxing.agent.manager import API_KEY as FINDER_KEY
+from employmentmaxxing.agent.pricing import MODELS, dollars
+from employmentmaxxing.agent.spend import month_spent_micro_usd
 from employmentmaxxing.data_admin import (
     CONFIRM_WORDS,
     create_backup,
@@ -76,7 +80,24 @@ TEXT_FIELDS = (
     "smtp_security",
     "smtp_username",
     "smtp_from",
+    "board_finder_model",
 )
+# form field -> (setting, label, lowest and highest cents)
+DOLLAR_FIELDS = {
+    "board_finder_monthly_dollars": ("board_finder_monthly_cents", "the monthly limit", 10, 5000),
+    "board_finder_run_dollars": ("board_finder_run_cents", "the limit per company", 5, 500),
+}
+_DOLLARS = re.compile(r"^\$?(\d{1,4})(?:\.(\d{1,2}))?$")
+_ANTHROPIC_KEY = re.compile(r"^sk-ant-[A-Za-z0-9_-]{20,190}$")
+
+
+def _cents(raw: str, label: str, low: int, high: int) -> int:
+    """ "2", "2.5" or "$2.50" as cents, within [low, high]; ConfigError otherwise."""
+    match = _DOLLARS.match(raw)
+    cents = -1 if match is None else int(match.group(1)) * 100 + int((match.group(2) or "0").ljust(2, "0"))
+    if not low <= cents <= high:
+        raise ConfigError(f"{label} must be an amount from ${low / 100:.2f} to ${high / 100:.2f}, like 2.00")
+    return cents
 
 
 def _manager(request: Request) -> RefreshManager:
@@ -94,6 +115,9 @@ def _context(ctx: AppContext, **extra: Any) -> dict[str, Any]:
         "backups": list_backups(ctx),
         "zones": zones,
         "password_set": bool(ctx.secrets.get(PASSWORD_KEY)),
+        "finder_key_set": bool(ctx.secrets.get(FINDER_KEY)),
+        "finder_models": MODELS,
+        "finder_spent": dollars(month_spent_micro_usd(ctx)),
         "confirm_words": CONFIRM_WORDS,
         "sample_jobs": _sample_jobs(ctx),
         "notice": None,
@@ -136,20 +160,33 @@ async def save_preferences(request: Request, ctx: ContextDep, templates: Templat
         for name in TEXT_FIELDS:
             if name in form:
                 updates[name] = str(form.get(name) or "").strip()
+        for name, (key, label, low, high) in DOLLAR_FIELDS.items():
+            raw = str(form.get(name) or "").strip()
+            if raw:
+                updates[key] = _cents(raw, label, low, high)
         updates["digest_enabled"] = form.get("digest_enabled") == "on"
+        updates["board_finder_enabled"] = form.get("board_finder_enabled") == "on"
         if (
             updates.get("timezone")
             and updates["timezone"] != "local"
             and updates["timezone"] not in available_timezones()
         ):
             raise ConfigError(f"unknown time zone {updates['timezone']!r}")
+        finder_key = str(form.get("anthropic_api_key") or "").strip()
+        if finder_key and not _ANTHROPIC_KEY.match(finder_key):
+            raise ConfigError("that doesn't look like an Anthropic API key (they start with sk-ant-)")
         settings = save_settings(ctx.paths, updates)
         password = str(form.get("smtp_password") or "").replace(" ", "")
-        secrets = None
+        secret_updates: dict[str, str | None] = {}
         if password:
-            secrets = save_secrets(ctx.paths, {PASSWORD_KEY: password})
+            secret_updates[PASSWORD_KEY] = password
         elif form.get("remove_smtp_password"):
-            secrets = save_secrets(ctx.paths, {PASSWORD_KEY: None})
+            secret_updates[PASSWORD_KEY] = None
+        if finder_key:
+            secret_updates[FINDER_KEY] = finder_key
+        elif form.get("remove_anthropic_api_key"):
+            secret_updates[FINDER_KEY] = None
+        secrets = save_secrets(ctx.paths, secret_updates) if secret_updates else None
     except ConfigError as exc:
         return _render(request, templates, ctx, problem=f"Nothing was saved: {exc}.")
     apply_to_context(ctx, settings, secrets)

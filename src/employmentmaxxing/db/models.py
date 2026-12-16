@@ -259,6 +259,30 @@ class Contact(Base):
     updated_at: Mapped[datetime]
 
 
+class AgentRun(Base):
+    """One run of the Claude board finder and what it cost (D-094).
+
+    Spend is written after every model call, so a run that stops midway still counts toward the
+    monthly cap. Money is in millionths of a dollar.
+    """
+
+    __tablename__ = "agent_run"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    started_at: Mapped[datetime] = mapped_column(index=True)
+    finished_at: Mapped[datetime | None]
+    start_url: Mapped[str] = mapped_column(String(500))
+    model: Mapped[str] = mapped_column(String(64))
+    outcome: Mapped[str] = mapped_column(String(16), default="running")
+    calls: Mapped[int] = mapped_column(Integer, default=0)
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cache_write_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cache_read_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cost_micro_usd: Mapped[int] = mapped_column(Integer, default=0)
+    board_url: Mapped[str | None] = mapped_column(String(500))
+
+
 class SourceRun(Base):
     """One connector run against one target (FR-202)."""
 
