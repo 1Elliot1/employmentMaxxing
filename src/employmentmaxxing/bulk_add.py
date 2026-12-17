@@ -87,6 +87,7 @@ class BulkItem:
     company: str | None = None
     source: str | None = None  # the board's display name, e.g. "Greenhouse"
     jobs: int | None = None
+    warning: str | None = None  # P-038: the board's name doesn't look like the careers page's
 
     @property
     def label(self) -> str:
@@ -125,7 +126,9 @@ async def add_one(
     detection = result.detection
     source = REGISTRY[detection.ats_type].policy.display_name if detection.supported else None
     if result.ok:
-        return BulkItem(url, "added", result.message, result.company_name, source, result.job_count)
+        return BulkItem(
+            url, "added", result.message, result.company_name, source, result.job_count, result.name_warning
+        )
     if detection.ats_type.startswith("unsupported:"):
         return BulkItem(url, "unsupported", result.message)
     return BulkItem(url, "failed", result.message, source=source)

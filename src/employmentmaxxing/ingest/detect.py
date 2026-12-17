@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 from employmentmaxxing.clock import Clock
 from employmentmaxxing.connectors.base import FetchContext, FetchTarget
 from employmentmaxxing.connectors.registry import REGISTRY, get_connector
-from employmentmaxxing.errors import BlockedURL, SourceError
+from employmentmaxxing.errors import BlockedURL, LookupFailed, NotFound, RateLimited, SourceError
 from employmentmaxxing.ingest.budget import Budget
 from employmentmaxxing.ingest.html_scan import job_postings, scan_page
 from employmentmaxxing.ingest.http import HttpClient
@@ -26,6 +26,12 @@ from employmentmaxxing.match.ats_urls import UNSUPPORTED_NAMES, parse_ats_board_
 log = get_logger(__name__)
 
 UNKNOWN_HINT = 'No supported job board was found there. Try pasting the page\'s "View all jobs" link.'
+
+# Why detection found no board (`Detection.reason`). The board finder can still help after the first
+# three: it can build likely board links from the company's name (P-021). The rest it can't help with.
+NO_BOARD = "no_board"  # the page opened and showed no supported board
+PAGE_ERROR = "page_error"  # the page answered with an HTTP error (403, 404, 429...)
+UNREACHABLE = "unreachable"  # the host has no address, or the connection failed
 
 
 @dataclass(frozen=True)
@@ -39,6 +45,8 @@ class Detection:
     meta: dict[str, Any] = field(default_factory=dict)
     sample_job_count: int | None = None
     message: str = ""
+    reason: str = ""  # NO_BOARD, PAGE_ERROR or UNREACHABLE when nothing was found; else empty
+    page_title: str = ""  # the careers page's title, when the board was found on it
 
     @property
     def supported(self) -> bool:
@@ -109,15 +117,23 @@ async def detect(url: str, http: HttpClient, *, resolver: Resolver = default_res
         return found
     try:
         page = await safe_fetch(http, target, resolver=resolver)
-    except (BlockedURL, SourceError) as exc:
+    except LookupFailed as exc:
+        return Detection("unknown", message=f"Couldn't open that address: {exc}.", reason=UNREACHABLE)
+    except BlockedURL as exc:
         return Detection("unknown", message=f"Couldn't open that address: {exc}.")
+    except SourceError as exc:
+        return Detection("unknown", message=f"Couldn't open that address: {exc}.", reason=UNREACHABLE)
     if page.status >= 400:
-        return Detection("unknown", message=f"That page answered with an error (HTTP {page.status}).")
+        return Detection(
+            "unknown", message=f"That page answered with an error (HTTP {page.status}).", reason=PAGE_ERROR
+        )
     scan = scan_page(page.text, page.url)
     for candidate in scan.urls:
         board = parse_ats_board_url(candidate)
         if board is not None:
-            return Detection(board.ats, board.slug, board.board_url, "page", dict(board.meta))
+            return Detection(
+                board.ats, board.slug, board.board_url, "page", dict(board.meta), page_title=scan.title
+            )
     postings = job_postings(scan)
     if postings:
         return Detection(
@@ -136,7 +152,7 @@ async def detect(url: str, http: HttpClient, *, resolver: Resolver = default_res
                 confidence="page",
                 message=f"This page uses {UNSUPPORTED_NAMES.get(name, name)}, which isn't supported yet.",
             )
-    return Detection("unknown", message=UNKNOWN_HINT)
+    return Detection("unknown", message=UNKNOWN_HINT, reason=NO_BOARD)
 
 
 async def confirm(
@@ -168,4 +184,9 @@ async def confirm(
                 company = raw.data["company"].get("name") or company
             # A connector without a name to go on repeats the slug: leave that to the caller's tidier name.
             name = str(company) if company and str(company) != detection.slug else None
+    if name is None:  # an empty board, or one whose jobs don't name the company (Ashby: P-040)
+        try:
+            name = await connector.board_name(target, ctx)
+        except (SourceError, RateLimited, NotFound) as exc:
+            log.info("couldn't read the board's name (%s)", type(exc).__name__)
     return max(count, ctx.board_total or 0), name

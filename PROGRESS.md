@@ -6,16 +6,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 *Updated 2026-12-16. The next steps come first; the history of what merged follows.*
 
 - **Next, in order:**
-  1. **Board finder follow-ups** (problems the first real run turned up; the owner said on 2026-12-16
-     to do them after patch round 4, branch `phase2/finder-fixes`):
-     - P-021, what's left: offer "Ask Claude" also when a careers page refuses the check (HTTP 403/429),
-       is gone or links a dead board. 19 of Claude's 23 boards came from the company's name alone.
-     - P-039: a board with no open jobs shouldn't count as found.
-     - P-040: show Ashby boards' names.
-     - P-038: Peloton's careers page is matched to an unrelated BambooHR board by detection.
-
-     Then re-run the measurement (needs the owner's OK: about $1.50) and compare it page by page with
-     `docs/eval/board-finder-2026-12-16.md`.
+  1. **Re-run the board finder measurement** (needs the owner's OK: about $1.50). The follow-ups
+     from the first run are merged (PR #23, D-096): the finder is now also offered on the 17 pages that
+     refused the check, were gone or linked a dead board, empty boards are counted apart, Ashby boards
+     have names, and wrong-company boards from detection are flagged. Run `find-board --file` on the
+     same 71 pages and compare page by page with `docs/eval/board-finder-2026-12-16.md`.
   2. **Waiting on the owner:** P-035, what "new" means on Today (jobs not yet opened, as Triage
      counts, or found since the last visit). And which of the copywriter's sources to build: PR #13's
      research (merged) recommends only Superpath's RSS feed.
@@ -113,9 +108,13 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     request (no API budget spent). Setup's sources step folds the 11 company-board systems into one
     line, and the plugin notice while the plugin isn't installed. Saved searches is a list of cards
     below 48rem.
-  - **Open problems:** P-021 and P-038 to P-040, the board finder's follow-ups (next), and P-035
-    (starting Triage empties Today: needs the owner's call on what "new" means there)
-    (`docs/PROBLEMS.md`).
+  - **Board finder follow-ups, P-021 and P-038 to P-040: merged** (PR #23, D-096; gate report below).
+    The finder is offered also when the page answers with an HTTP error, can't be reached or links a
+    dead board, and Claude gets the app's own note on which; a board with no open jobs is
+    `empty_board` ("Watch it anyway"); Ashby boards are named from their board page; a board in a
+    page's code whose name looks unlike the site's gets a warning. Not yet measured on real pages.
+  - **Open problems:** only P-035 (starting Triage empties Today: needs the owner's call on what
+    "new" means there) (`docs/PROBLEMS.md`).
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
@@ -156,6 +155,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2: board finder follow-ups, P-021 and P-038 to P-040 (2026-12-16)
+- run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1273 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 104 AT IDs.
+- Changes (D-096): `Detection.reason` and `LookupFailed`, with `AddResult.finder_reason` deciding the offer (`no_board`, `page_error`, `unreachable`, `dead_board`); `board_finder.START_NOTES` and the `why` form field; the `empty_board` outcome; the connectors' `board_name` hook and Ashby's board-page reader; `PageScan.title` and `match/board_names.py` for the name warning on the check, in bulk add, `add-company` and `find-board`.
+- New tests (33 cases): `tests/integration/test_board_finder_fixes.py` (28) and `tests/integration/web/test_board_finder_fixes_pages.py` (5). The Ashby board page is a synthetic fixture (`ashby/board_page`): the real page carries the company's account IDs.
+- Checked by eye on a throwaway copy of the app with mocked pages and a scripted Claude (no key, no cost): the name warning on the check and in bulk add, and the empty-board result with "Watch it anyway". Not yet measured on real pages (needs a paid run).
 ### Phase 2: patch round 4, P-018, P-026 and P-034 (2026-12-16)
 - run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1240 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 104 AT IDs.
 - Changes (D-095): `reachability.py` and `doctor`'s "Sources reachable" row (a TLS handshake per ready source's host, no request sent; per-company systems tested on a watched company's board; a source that doesn't answer is a warning); Setup's company-board fold and the folded plugin notice; Saved searches as cards below 48rem, with the summary wrapping at every width.

@@ -189,6 +189,8 @@ def add_company_command(
         async with HttpClient(user_agent=ctx.user_agent, clock=ctx.clock) as http:
             result = await add_company(ctx, parsed.urls[0], http)
         typer.echo(result.message)
+        if result.name_warning:
+            typer.echo(f"Check this: {result.name_warning}")
         return result.ok
 
     async def many() -> bool:
@@ -200,6 +202,8 @@ def add_company_command(
                 item = await add_one(ctx, url, http)
                 counts[item.status] = counts.get(item.status, 0) + 1
                 typer.echo(f"  {item.label:18} {url}\n  {'':18} {item.message}")
+                if item.warning:
+                    typer.echo(f"  {'':18} Check this: {item.warning}")
         typer.echo(
             f"\nDone: {counts.get('added', 0)} now watched, {counts.get('already', 0)} already watched, "
             f"{counts.get('unsupported', 0)} not supported yet, {counts.get('failed', 0)} not added."

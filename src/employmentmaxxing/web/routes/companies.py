@@ -24,7 +24,6 @@ from employmentmaxxing.companies import (
 from employmentmaxxing.contacts import summaries
 from employmentmaxxing.db.models import Company
 from employmentmaxxing.errors import InvalidInput, NotFound
-from employmentmaxxing.ingest.detect import UNKNOWN_HINT
 from employmentmaxxing.ingest.http import HttpClient
 from employmentmaxxing.profiles import load_profiles
 from employmentmaxxing.runtime import AppContext
@@ -139,8 +138,8 @@ async def company_check(
     """Step 1 of "Add company": detect the board and count its jobs; nothing is saved yet."""
     async with http_client(request) as http:
         result = await check_company(ctx, url, http, resolver=request.app.state.resolver)
-    # The page opened but showed no board: that's when the optional Claude finder can help (D-094).
-    offer = finder_ready(ctx) and not result.ok and result.detection.message == UNKNOWN_HINT
+    # Detection found nothing the user can watch, for a reason Claude can work around (D-094, P-021).
+    offer = finder_ready(ctx) and not result.ok and result.finder_reason is not None
     return templates.TemplateResponse(
         request,
         "partials/company_check.html",

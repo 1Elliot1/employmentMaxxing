@@ -45,3 +45,7 @@ class InvalidInput(EmploymentMaxxingError):
 
 class BlockedURL(EmploymentMaxxingError):
     """A user-supplied URL (or a redirect target) is not safe to fetch (NFR-SEC-5)."""
+
+
+class LookupFailed(BlockedURL):
+    """The URL's host name has no address. Not a safety block: the site may just not exist (P-021)."""

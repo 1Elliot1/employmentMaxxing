@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "source": "ashby",
+    "case": "board_page",
+    "url": "https://jobs.ashbyhq.com/acme",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-17T00:56:40+00:00",
+    "trimmed": null,
+    "replacements": [
+      "https://acme.example/",
+      "acme",
+      "Acme"
+    ],
+    "scrubbed": true,
+    "synthetic": true,
+    "derived_from": "a recording of a real board page on 2026-12-17 (not kept)",
+    "why": "The real page is 40 KB of styles and scripts and carries the company's account IDs. Kept: its title tags and the organization block of window.__appData, with the jobs list emptied and a fictional ID."
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body_format": "html",
+  "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\">\n    <title>Acme Jobs</title>\n    <meta name=\"description\" content=\"Acme Jobs\" />\n    <meta property=\"og:url\" content=\"https://jobs.ashbyhq.com/acme\" />\n    <meta property=\"og:title\" content=\"Acme Jobs\" />\n  </head>\n  <body>\n    <div id=\"root\"></div>\n    <script>\n      window.__appData = {\"environment\":\"production\",\"organization\":{\"__typename\":\"Organization\",\"name\":\"Acme\",\"publicWebsite\":\"https://acme.example/\",\"customJobsPageUrl\":null,\"hostedJobsPageSlug\":\"acme\",\"allowJobPostIndexing\":true,\"isDemoOrg\":false,\"organizationId\":\"00000000-0000-4000-8000-000000000001\"},\"jobBoard\":{\"__typename\":\"JobBoard\",\"teams\":[],\"jobPostings\":[]}};\n    </script>\n  </body>\n</html>\n"
+}

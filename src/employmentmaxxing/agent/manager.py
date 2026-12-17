@@ -100,8 +100,10 @@ async def run_once(
     client_factory: ClientFactory = make_client,
     resolver: Resolver = default_resolver,
     on_progress: Callable[[ToolBox, Usage], None] | None = None,
+    start_note: str | None = None,
 ) -> FinderResult:
-    """One whole run: refuse unless ready, record it, run the agent within the caps, record the end."""
+    """One whole run: refuse unless ready, record it, run the agent within the caps, record the end.
+    `start_note` says why detection failed (a key of `board_finder.START_NOTES`)."""
     if not finder_ready(ctx):
         raise InvalidInput("Turn on the Claude board finder and save an API key in Settings first.", "url")
     start = clean_start_url(url)
@@ -136,6 +138,7 @@ async def run_once(
             month_spent=lambda: month_spent_micro_usd(ctx),
             record=record,
             on_step=step,
+            start_note=start_note,
         )
         outcome = result.outcome
         board_url = result.board.detection.board_url if result.board else None
@@ -183,9 +186,10 @@ class BoardFinderManager:
         self._state = FinderState()
         self._thread: threading.Thread | None = None
 
-    def start(self, url: str) -> bool:
+    def start(self, url: str, start_note: str | None = None) -> bool:
         """Begin a run for this careers page. False when one is already running. Raises
-        InvalidInput when the finder isn't ready or the address isn't one."""
+        InvalidInput when the finder isn't ready or the address isn't one. `start_note` says why
+        detection failed; only the keys of `board_finder.START_NOTES` have any effect."""
         if not finder_ready(self.ctx):
             raise InvalidInput(
                 "Turn on the Claude board finder and save an API key in Settings first.", "url"
@@ -196,7 +200,10 @@ class BoardFinderManager:
                 return False
             self._state = FinderState(running=True, url=start, started_at=self.ctx.clock.now())
             self._thread = threading.Thread(
-                target=self._run, args=(start,), name="employmentmaxxing-board-finder", daemon=True
+                target=self._run,
+                args=(start, start_note),
+                name="employmentmaxxing-board-finder",
+                daemon=True,
             )
             self._thread.start()
         return True
@@ -223,11 +230,11 @@ class BoardFinderManager:
             self._state.steps = list(toolbox.steps)
             self._state.cost_micro_usd = usage.cost_micro_usd
 
-    def _run(self, url: str) -> None:
+    def _run(self, url: str, start_note: str | None = None) -> None:
         result: FinderResult | None = None
         error: str | None = None
         try:
-            result = asyncio.run(self._search(url))
+            result = asyncio.run(self._search(url, start_note))
         except InvalidInput as exc:
             error = str(exc)
         except Exception as exc:  # the thread must always report back, whatever went wrong
@@ -242,7 +249,7 @@ class BoardFinderManager:
                 self._state.steps = list(result.steps)
                 self._state.cost_micro_usd = result.usage.cost_micro_usd
 
-    async def _search(self, url: str) -> FinderResult:
+    async def _search(self, url: str, start_note: str | None = None) -> FinderResult:
         http = self.http_factory()
         try:
             return await run_once(
@@ -252,6 +259,7 @@ class BoardFinderManager:
                 client_factory=self.client_factory,
                 resolver=self.resolver,
                 on_progress=self._progress,
+                start_note=start_note,
             )
         finally:
             await http.aclose()

@@ -87,7 +87,7 @@ EmploymentMaxxing can email you once a day: new jobs scoring 55 or more from sav
 4. Restart EmploymentMaxxing. Check it with `employmentmaxxing digest` (shows what would be sent) and `employmentmaxxing digest --send`.
 
 ## Claude board finder (optional, paid)
-Some careers pages don't show which job board they use, so adding the company by its careers page finds nothing. The board finder asks Claude to read that company's pages, follow its "open positions" links and check likely job boards for you. It's off unless you turn it on, runs only when you click **Ask Claude to look for the board** for one company, and nothing is added until you click **Watch**.
+Some careers pages don't show which job board they use, so adding the company by its careers page finds nothing. The board finder asks Claude to read that company's pages, follow its "open positions" links and check likely job boards for you. It's offered when the check finds no board, when the careers page refuses the check or can't be reached, and when the page links a board that no longer exists. It's off unless you turn it on, runs only when you click **Ask Claude to look for the board** for one company, and nothing is added until you click **Watch**. A board with no open jobs is shown as such, since it's often one the company stopped using.
 
 It's billed to your own Anthropic account, which is separate from any Claude.ai plan:
 1. Create an account at <https://platform.claude.com>, buy a small amount of prepaid credit (for example $5) under Billing, and leave automatic top-up off. That amount is then the most it can ever cost.
@@ -116,6 +116,7 @@ To install it: close EmploymentMaxxing, run `uv sync --extra scrapers` in this f
 - **Workday**, **Oracle Recruiting Cloud**, **BambooHR**, **Teamtailor** and **Jobvite** boards use undocumented endpoints that the vendors may change at any time; when they do, those boards fail with a clear error on the Sources page until the connector is updated.
 - **Posting dates from job boards and feeds** are approximate; only employer systems (and USAJOBS) give exact dates. EmploymentMaxxing shows which is which.
 - **The Claude board finder** can suggest a board that belongs to a different company with a similar name, especially one it guessed from the name (it says so). Check the board's name before you click Watch.
+- **A careers page can link another company's board.** When the board's name doesn't look like the company's, the check says so; it can't catch a wrong board with a similar name.
 - **The daily email** is sent only while the app is running (or from a scheduled task with `employmentmaxxing digest --send`).
 - **One person per copy.** It runs on your computer for you; there are no accounts and no sync between computers (export and import your setup instead).
 

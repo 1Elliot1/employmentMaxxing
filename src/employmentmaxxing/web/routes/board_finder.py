@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
+from employmentmaxxing.agent.board_finder import START_NOTES
 from employmentmaxxing.agent.manager import BoardFinderManager, FinderState, finder_ready, limits_for
 from employmentmaxxing.agent.pricing import dollars
 from employmentmaxxing.errors import InvalidInput
@@ -45,9 +46,14 @@ def _context(ctx: AppContext, state: FinderState, notice: str | None = None) -> 
 
 @router.post("/companies/find-board", response_class=HTMLResponse)
 def find_board_start(
-    request: Request, ctx: ContextDep, templates: TemplatesDep, url: Annotated[str, Form()] = ""
+    request: Request,
+    ctx: ContextDep,
+    templates: TemplatesDep,
+    url: Annotated[str, Form()] = "",
+    why: Annotated[str, Form()] = "",
 ) -> Response:
-    """Start a Claude search for the job board behind one careers page."""
+    """Start a Claude search for the job board behind one careers page. `why` is the reason the
+    check found nothing; only the app's own reason keys mean anything (P-021)."""
     manager = _manager(request)
     notice = None
     status = 200
@@ -55,7 +61,7 @@ def find_board_start(
         notice, status = NOT_READY, 400
     else:
         try:
-            if not manager.start(url):
+            if not manager.start(url, why if why in START_NOTES else None):
                 notice = "Claude is already looking at another page. Here is that search."
         except InvalidInput as exc:
             notice, status = str(exc), 400

@@ -22,6 +22,10 @@ v1.0.0 will be tagged once CI passes on Linux and macOS and the owner signs off 
 - The README's Quick start also explains installing and starting from a terminal (uv, `git clone`, `uv run employmentmaxxing serve --open`) and how to update.
 
 ### Fixed (phase 2)
+- The Claude board finder is also offered when the careers page refuses the check (HTTP 403 or 429), can't be reached, or links a job board that no longer exists, and Claude is told which of these happened. Before, it was offered only when the page opened and showed no board.
+- When Claude finds a board with no open jobs, it now says "found a job board, but it lists no open jobs right now" (often a board the company stopped using) and offers "Watch it anyway", instead of reporting it as found.
+- Ashby boards show the company's name, read from the board's public page (Ashby's job data leaves it out).
+- When a careers page links a job board whose name doesn't look like the company's (one page linked an unrelated clinic's board), the check says so and suggests opening the board before relying on it. This also shows in bulk add and from the terminal.
 - `employmentmaxxing doctor` now checks that each job source answers. It only opens a connection to each source's server, so it uses none of a source's daily allowance; `--offline` skips it. A source that doesn't answer is named with the reason ("timed out", "address not found").
 - Setup's sources step is shorter: the 11 company job-board systems are one line ("used for the companies you watch", with how many are on) that opens to the list, the technical descriptions are gone, and the scraper plugin's notice is folded away while the plugin isn't installed.
 - Saved searches fits a phone: below tablet width each search is a card with its new count, Email me and its buttons on screen, and long search summaries wrap instead of widening the table.

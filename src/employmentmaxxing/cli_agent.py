@@ -1,8 +1,9 @@
 """`employmentmaxxing find-board`: try the Claude board finder on careers pages (D-094).
 
-Normal detection runs first; Claude is asked only where it finds nothing. It prints each result
-and what it cost, and saves no companies, so it doubles as the way to measure the finder on a
-list of real careers pages (docs/BOARD_FINDER.md, "Trying it on real pages").
+Normal detection runs first; Claude is asked only where it finds nothing it could work around (the
+page showed no board, refused the check, couldn't be reached or linked a dead board: P-021). It
+prints each result and what it cost, and saves no companies, so it doubles as the way to measure
+the finder on a list of real careers pages (docs/BOARD_FINDER.md, "Trying it on real pages").
 """
 
 from __future__ import annotations
@@ -34,7 +35,6 @@ def find_board_command(
     from employmentmaxxing.agent.spend import month_spent_micro_usd
     from employmentmaxxing.bulk_add import parse_links
     from employmentmaxxing.companies import check_company
-    from employmentmaxxing.ingest.detect import UNKNOWN_HINT
     from employmentmaxxing.ingest.http import HttpClient
     from employmentmaxxing.runtime import open_context
 
@@ -77,7 +77,15 @@ def find_board_command(
             raise typer.Exit(code=1)
 
         async def go() -> dict[str, int]:
-            counts = {"detected": 0, "found": 0, "not_found": 0, "skipped": 0, "stopped": 0, "cost": 0}
+            counts = {
+                "detected": 0,
+                "found": 0,
+                "empty": 0,
+                "not_found": 0,
+                "skipped": 0,
+                "stopped": 0,
+                "cost": 0,
+            }
             async with HttpClient(user_agent=ctx.user_agent, clock=ctx.clock) as http:
                 for url in parsed.urls:
                     typer.echo(f"\n{url}")
@@ -85,22 +93,33 @@ def find_board_command(
                     if check.ok:
                         counts["detected"] += 1
                         typer.echo(f"  detected without Claude: {check.message}")
+                        if check.name_warning:
+                            typer.echo(f"  NAME DIFFERS: {check.name_warning}")
                         continue
-                    if check.detection.message != UNKNOWN_HINT:
+                    if check.finder_reason is None:
                         counts["skipped"] += 1
                         typer.echo(f"  skipped: {check.message}")
                         continue
-                    result = await run_once(ctx, url, http=http, client_factory=manager.make_client)
+                    if check.finder_reason != "no_board":
+                        typer.echo(f"  detection: {check.message} Asking Claude anyway.")
+                    result = await run_once(
+                        ctx,
+                        url,
+                        http=http,
+                        client_factory=manager.make_client,
+                        start_note=check.finder_reason,
+                    )
                     counts["cost"] += result.usage.cost_micro_usd
                     cost = f"{dollars(result.usage.cost_micro_usd)}, {result.calls} call(s)"
                     if result.board is not None:
-                        counts["found"] += 1
+                        empty = result.outcome == "empty_board"  # P-039: not counted as found
+                        counts["empty" if empty else "found"] += 1
                         board = result.board
                         seen = "seen on the company's pages" if board.seen_on_page else "GUESSED: check it"
                         name = board.board_name or "no name given"
                         typer.echo(
-                            f"  found: {board.system} {board.detection.board_url} "
-                            f"({name}, {board.job_count} jobs; {seen}) [{cost}]"
+                            f"  {'EMPTY BOARD' if empty else 'found'}: {board.system} "
+                            f"{board.detection.board_url} ({name}, {board.job_count} jobs; {seen}) [{cost}]"
                         )
                     elif result.outcome == "not_found":
                         counts["not_found"] += 1
@@ -119,10 +138,11 @@ def find_board_command(
             return counts
 
         counts = asyncio.run(go())
-        asked = counts["found"] + counts["not_found"] + counts["stopped"]
+        asked = counts["found"] + counts["empty"] + counts["not_found"] + counts["stopped"]
+        empty = f" ({counts['empty']} more had no open jobs)" if counts["empty"] else ""
         typer.echo(
             f"\nDone: {counts['detected']} detected without Claude, {counts['found']} of {asked} found by "
-            f"Claude, {counts['skipped']} skipped. Claude cost {dollars(counts['cost'])} in all."
+            f"Claude{empty}, {counts['skipped']} skipped. Claude cost {dollars(counts['cost'])} in all."
         )
     finally:
         ctx.close()
