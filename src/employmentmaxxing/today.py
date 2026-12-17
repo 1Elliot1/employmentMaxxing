@@ -17,14 +17,13 @@ from sqlalchemy.orm import Session
 
 from employmentmaxxing.db.models import Application, Job, SavedSearch
 from employmentmaxxing.profiles import ProfilesResult
-from employmentmaxxing.saved_searches import new_job_ids
 from employmentmaxxing.scoring.engine import bucket
 from employmentmaxxing.search.filters import parse_filters
 from employmentmaxxing.search.service import matching_ids
 from employmentmaxxing.tracker.service import TrackerConfig
 from employmentmaxxing.tracker.statuses import CLOSED_STATUSES
 from employmentmaxxing.tracker.views import AppView, attention, load_views
-from employmentmaxxing.triage import unseen_ids
+from employmentmaxxing.triage import QUEUE_LIMIT, unseen_ids
 
 WEEK = 7
 STREAK_LOOKBACK_DAYS = 366  # a streak longer than this shows as "a year or more"
@@ -70,15 +69,16 @@ class Goal:
 
 @dataclass(frozen=True)
 class TriagePick:
-    """A saved search with jobs found since it was last opened."""
+    """A saved search with new jobs: matches not opened or triaged yet, the jobs its Triage goes
+    through (P-035). The Saved searches page and the email count jobs found since the last visit."""
 
     saved_id: int
     name: str
     new: int
     strong: int
     good: int
-    older: int = 0
-    """Unseen matches from before the last visit, which Triage shows after the new ones (P-013)."""
+    capped: bool = False
+    """`new` reached Triage's limit, so there may be more."""
 
 
 @dataclass
@@ -136,13 +136,14 @@ def triage_picks(
     profiles: ProfilesResult | None,
     blocklist: tuple[str, ...] = (),
 ) -> list[TriagePick]:
-    """Saved searches with new jobs since their last visit, with how many are Strong or Good.
+    """Saved searches with jobs not opened yet, with how many are Strong or Good.
 
+    "New" here is what Triage goes through, so starting Triage doesn't empty Today (P-035).
     Most Strong, then most Good, then most new first.
     """
     picks = []
     for saved in session.scalars(select(SavedSearch).order_by(SavedSearch.name, SavedSearch.id)):
-        ids = new_job_ids(session, saved, now=now, tz=tz, profiles=profiles, blocklist=blocklist)
+        ids = unseen_ids(session, saved, now=now, tz=tz, profiles=profiles, blocklist=blocklist)
         if not ids:
             continue
         bands = Counter(
@@ -150,13 +151,11 @@ def triage_picks(
             for score in session.scalars(select(Job.score).where(Job.id.in_(ids)))
             if score is not None
         )
-        fresh = set(ids)
-        older = sum(
-            1
-            for job_id in unseen_ids(session, saved, now=now, tz=tz, profiles=profiles, blocklist=blocklist)
-            if job_id not in fresh
+        picks.append(
+            TriagePick(
+                saved.id, saved.name, len(ids), bands["strong"], bands["good"], len(ids) >= QUEUE_LIMIT
+            )
         )
-        picks.append(TriagePick(saved.id, saved.name, len(ids), bands["strong"], bands["good"], older))
     return sorted(picks, key=lambda p: (-p.strong, -p.good, -p.new, p.name.lower()))
 
 

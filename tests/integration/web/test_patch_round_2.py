@@ -144,7 +144,8 @@ def _jobs(ctx: AppContext, count: int, title: str) -> list[int]:
 def test_P013_today_and_triage_count_the_same_jobs(
     ctx: AppContext, web: TestClient, frozen_clock: FrozenClock
 ) -> None:
-    """Today says how many older unseen jobs follow the new ones, and Triage starts with the new ones."""
+    """Today counts every job Triage will go through (P-035), and Triage starts with the ones found since
+    the last visit."""
     frozen_clock.set(NOW - timedelta(hours=1))
     older = _jobs(ctx, 3, "Writer old")
     with ctx.session_factory() as session, session.begin():
@@ -152,8 +153,7 @@ def test_P013_today_and_triage_count_the_same_jobs(
     frozen_clock.set(NOW + timedelta(hours=3))
     new = _jobs(ctx, 2, "Writer new")
     triage = _text(_section(web.get("/today").text, 'id="triage-heading"'))
-    assert "<strong>Writers</strong>: 2 new" in triage
-    assert "Triage starts with these, then 3 older jobs you haven't opened." in triage
+    assert "<strong>Writers</strong>: 5 new" in triage and "older" not in triage
     started = web.post(f"/triage/{saved_id}/start", headers=HTMX)
     assert started.status_code == 204
     with ctx.session_factory() as session:

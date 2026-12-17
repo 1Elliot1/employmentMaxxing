@@ -251,8 +251,8 @@ def test_today_page_empty_and_goal_off(ctx: AppContext, web: TestClient) -> None
 
 
 def test_today_page_with_saved_searches_and_nothing_new(ctx: AppContext, web: TestClient) -> None:
-    """Saved searches with nothing new since the last visit: say so and link to them."""
+    """Saved searches with every job seen: say so and link to them."""
     with ctx.session_factory() as session, session.begin():
         create_saved(session, "Writers", QUERY, NOW)
     html = web.get("/today").text
-    assert "Nothing new in your saved searches since you last looked." in html
+    assert "Nothing new: you've seen every job in your saved searches." in html

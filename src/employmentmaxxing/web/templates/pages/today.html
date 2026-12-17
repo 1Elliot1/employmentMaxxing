@@ -37,15 +37,16 @@
   <ul class="today-list">
     {% for p in t.picks %}
     <li class="today-pick">
-      <span><strong>{{ p.name }}</strong>: {{ p.new }} new{% if p.strong %} · <span class="score score--strong">{{ p.strong }} Strong</span>{% endif %}{% if p.good %} · <span class="score score--good">{{ p.good }} Good</span>{% endif %}{% if p.older %}<br><span class="muted">Triage starts with these, then {{ p.older }} older job{{ "" if p.older == 1 else "s" }} you haven't opened.</span>{% endif %}</span>
+      <span><strong>{{ p.name }}</strong>: {{ p.new }}{{ "+" if p.capped }} new{% if p.strong %} · <span class="score score--strong">{{ p.strong }} Strong</span>{% endif %}{% if p.good %} · <span class="score score--good">{{ p.good }} Good</span>{% endif %}</span>
       <form method="post" action="/triage/{{ p.saved_id }}/start" hx-post="/triage/{{ p.saved_id }}/start">
         <button type="submit" class="small">Triage<span class="visually-hidden"> {{ p.name }}</span></button>
       </form>
     </li>
     {% endfor %}
   </ul>
+  <p class="help">New means you haven't opened it or seen it in Triage yet.</p>
   {% elif t.saved_searches %}
-  <p>Nothing new in your saved searches since you last looked. <a href="/saved">See your saved searches</a> or <a href="/search">search all jobs</a>.</p>
+  <p>Nothing new: you've seen every job in your saved searches. <a href="/saved">See your saved searches</a> or <a href="/search">search all jobs</a>.</p>
   {% else %}
   <p>{% if t.unsaved_matches %}<a href="/search?min_score=55">{{ t.unsaved_matches }} Strong or Good job{{ "" if t.unsaved_matches == 1 else "s" }}</a> you haven't seen yet.{% else %}No Strong or Good jobs you haven't seen yet.{% endif %}
     Save a search on the <a href="/search">Search page</a> to triage its new jobs from here, one at a time.</p>
