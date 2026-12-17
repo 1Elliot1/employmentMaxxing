@@ -13,11 +13,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
      - item 5 (hiring patterns)
      - C4 (owner-led release)
      - priority 2: item 1 (add a company by its website), then item 4 (faster alerts)
-  - **Checks before each merge (D-102):** the full gate on Windows, plugged in, and Linux in CI.
-    The owner made the repository public on 2026-12-17, so GitHub's standard runners are free and
-    CI runs again. Before that, December's allowance had run out; `linux_gate.sh` in WSL Ubuntu
-    (milestone-gate skill, "On Linux"; uv and PowerShell are installed there) stays the fallback
-    for when CI can't run. Run #65 (started by hand, all three systems) passed on `main` at 0c6b637,
+  - **Checks before each merge (D-104):** the full gate on Windows, plugged in, and CI green on
+    Linux, Windows and macOS. The owner made the repository public on 2026-12-17, so GitHub's
+    standard runners are free and PRs run all three systems again. Before that, December's
+    allowance had run out (D-102); `linux_gate.sh` in WSL Ubuntu (milestone-gate skill, "On
+    Linux"; uv and PowerShell are installed there) stays the fallback for when CI can't run. Run #65 (started by hand, all three systems) passed on `main` at 0c6b637,
     covering PRs #27 to #29: Linux, Windows, and macOS on its second try (the first never got a
     machine, GitHub's capacity).
 
@@ -163,7 +163,9 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     runs Linux for PRs and pushes to `main`, and Windows or macOS only from "Run workflow". Before
     a merge the full gate runs on the owner's Windows machine, and `linux_gate.sh` runs Linux in
     WSL when CI can't.
-  - **Open problems:** none (`docs/PROBLEMS.md`).
+  - **Open problems:** P-046 to P-049 (`docs/PROBLEMS.md`), from a click-through as the security
+    engineer on 2026-12-17; the biggest is P-046 (a newly watched company's jobs wait for the next
+    refresh, unannounced). A good next patch round.
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
@@ -213,6 +215,9 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### CI on all three systems again, D-104; P-046 to P-049 recorded (2026-12-17)
+- Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1341 tests (0 skipped), coverage 95.8% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
+- Changes: `.github/workflows/ci.yml` (pull requests run Linux, Windows and macOS; pushes to `main` Linux and Windows; "Run workflow" defaults to all three); ACCEPTANCE §1 and §5, ROADMAP step 6, CLAUDE.md, the ship-roadmap-item and milestone-gate skills; `docs/PROBLEMS.md` gains P-046 to P-049 from a click-through as the security engineer. No app code changed.
 ### Branch coverage, D-103 (2026-12-17)
 - Windows, run_gate.py --milestone 8 (on battery): Q1 to Q11 **PASS**, 1341 tests (0 skipped), coverage **95.8% counting lines and branches** (97.1% by lines alone; 3,114 of 3,418 branches taken), E2E and axe pass, perf within budget, 104 AT IDs.
 - The 95% areas with branches counted: `normalize/` 99.5%, `match/` 98.4%, `scoring/` 99.1%, `search/query_parser.py` 99.0%, `ingest/liveness.py` 95.8%.

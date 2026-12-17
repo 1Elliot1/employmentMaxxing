@@ -22,7 +22,7 @@ The single command `uv run python .claude/skills/milestone-gate/scripts/run_gate
 | Q10 | E2E (from M2 on) | `uv run pytest -m e2e` (Playwright, headless Chromium) all pass |
 | Q11 | Perf (from M8, or earlier if cheap) | `uv run pytest -m perf` meets NFR-PRF-1/2 |
 
-CI runs Q1–Q10 with Python 3.12 on **ubuntu-latest** for every pull request and push to `main`. Windows and macOS run in CI only when started by hand (D-102, to stay inside the free Actions allowance); before each merge the full gate (Q1–Q11) also runs on the reference Windows machine, and Q1–Q9 on Linux there through WSL when CI can't run. The final gate (§5) needs all three green.
+CI runs Q1–Q10 with Python 3.12 on **ubuntu-latest, windows-latest and macos-latest** for every pull request, and on Linux and Windows for each push to `main` (D-104; the repository is public, so the standard runners are free). Before each merge the full gate (Q1–Q11) also runs on the reference Windows machine; when CI can't run, Q1–Q9 run on Linux there through WSL (D-102). The final gate needs all three green.
 
 ## 2. Test layers and conventions
 
@@ -202,7 +202,7 @@ A milestone is complete when **(a)** §1 quality gates pass, **(b)** its accepta
 All of the following must be true, with evidence in `PROGRESS.md`:
 
 1. **Every MUST requirement** in SPEC.md is implemented. Every SHOULD is implemented **or** explicitly deferred in `docs/DECISIONS.md` with a reason.
-2. **Every AT in §3 passes**, and the final `run_gate.py --milestone 8` exits 0 on all 3 OS runners in CI (Windows and macOS started by hand from the Actions tab, D-102).
+2. **Every AT in §3 passes**, and the final `run_gate.py --milestone 8` exits 0 on all 3 OS runners in CI.
 3. **Live source check** (`uv run pytest -m live`, run manually once by the agent with real network and the user's keys if they've provided them): each enabled connector fetches ≥ 1 real posting, and the results are logged in `docs/LIVE_CHECK.md` (date, source, count, any deviations from SOURCES.md, and how they were fixed). Sources needing keys that weren't provided are marked "not checked: no key".
 4. **Usefulness smoke test** (live, recorded in `docs/LIVE_CHECK.md`). With all free no-key sources plus ATS discovery enabled (scraper off):
    - The **Copywriting & Content** profile with `posted_within=7d`, remote US, returns **≥ 15 jobs from ≥ 3 distinct sources**.
