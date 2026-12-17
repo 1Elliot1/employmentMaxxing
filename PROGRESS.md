@@ -6,11 +6,9 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 *Updated 2026-12-16. The next steps come first; the history of what merged follows.*
 
 - **Next, in order:**
-  1. **Re-run the board finder measurement** (needs the owner's OK: about $1.50). The follow-ups
-     from the first run are merged (PR #23, D-096): the finder is now also offered on the 17 pages that
-     refused the check, were gone or linked a dead board, empty boards are counted apart, Ashby boards
-     have names, and wrong-company boards from detection are flagged. Run `find-board --file` on the
-     same 71 pages and compare page by page with `docs/eval/board-finder-2026-12-16.md`.
+  1. **P-041: SmartRecruiters "confirms" any company name** (found by the board finder's second run;
+     `docs/PROBLEMS.md` has the fix idea). Small: an empty SmartRecruiters list must prove the company
+     exists, through `careers.smartrecruiters.com/{company}`, which also gives the board's name.
   2. **Waiting on the owner:** P-035, what "new" means on Today (jobs not yet opened, as Triage
      counts, or found since the last visit). And which of the copywriter's sources to build: PR #13's
      research (merged) recommends only Superpath's RSS feed.
@@ -112,9 +110,34 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     The finder is offered also when the page answers with an HTTP error, can't be reached or links a
     dead board, and Claude gets the app's own note on which; a board with no open jobs is
     `empty_board` ("Watch it anyway"); Ashby boards are named from their board page; a board in a
-    page's code whose name looks unlike the site's gets a warning. Not yet measured on real pages.
-  - **Open problems:** only P-035 (starting Triage empties Today: needs the owner's call on what
-    "new" means there) (`docs/PROBLEMS.md`).
+    page's code whose name looks unlike the site's gets a warning. Measured in the second run (below).
+  - **Board finder, second run (2026-12-16, after PR #23, with the owner's OK):** the same command on
+    the same 71 pages. Each page's result, what changed and how it was checked are in
+    `docs/eval/board-finder-2026-12-16-rerun.md`.
+
+    | | Boards with open jobs | Share |
+    |---|---|---|
+    | Detection alone | 23 of 71 (Peloton's is wrong, and now flagged) | 32% |
+    | Detection, then Claude (first run) | 46 of 71 | 65% |
+    | Detection, then Claude (second run) | 55 of 71 | 77% |
+
+    - Claude was asked on 48 pages (31 as before, plus the 17 that refused the check, were gone or
+      linked a dead board) and found a board with open jobs on 32: 11 of the 17 new pages (Drata, Fora,
+      VaynerMedia, Zocdoc, Code and Theory, Momentum, Hims & Hers, Chime, Robinhood, Coinbase, Away),
+      each checked by its name or its jobs' links. Nothing on SafetyWing or Grammarly (now Superhuman).
+    - Of the first run's 23, it found 21 again. Abnormal was lost (the first run found its Ashby board
+      in a job page's code; this time Claude didn't open a job page), and Spotify's 0-job Lever board
+      was turned down instead of counted. Every Ashby board now has its name (P-040), and Peloton's
+      wrong board carries the name warning (P-038), with no warning on any of the other 22.
+    - 7 boards had no open jobs. Only 3 are real (Function Health on Ashby, VML and Warby Parker on
+      SmartRecruiters). The other 4 are SmartRecruiters names that it "confirms" with 0 jobs whatever
+      the name: 3 don't exist and Etsy's is another company's (P-041).
+    - Cost: $1.93 for 48 runs by the app's count (about 4 cents a company, at most 11 cents; 195 model
+      calls, 603k cache-read and 285k cache-write input tokens, 19k output). The 17 new pages cost 2 to
+      7 cents each. This month's spend is now $3.39 of the owner's $5.00. No run reached a cap, and
+      the output has no trace of the key.
+  - **Open problems:** P-041 (SmartRecruiters "confirms" any name: next), and P-035 (starting Triage
+    empties Today: needs the owner's call on what "new" means there) (`docs/PROBLEMS.md`).
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want

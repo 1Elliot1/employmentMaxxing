@@ -87,5 +87,10 @@ First real run (2026-12-16, Claude Opus 5.5): on 71 companies' careers pages, de
 boards and detection plus Claude 46. Claude found a board on 23 of the 31 pages it was offered, all the
 right company, for $1.47 in all (about 5 cents a company). Details in PROGRESS.md; problems it showed are
 P-021 (blocked pages never got the finder), P-038 (a wrong board found by detection), P-039 and P-040,
-all fixed in D-096. A second run, to measure the finder on the pages it now reaches, waits for the
-owner's OK (about $1.50).
+all fixed in D-096.
+
+Second run (2026-12-16, after D-096, same pages): Claude was asked on 48 pages and found a board with
+open jobs on 32, 11 of them among the 17 pages it now reaches (blocked, gone or linking a dead board).
+Detection plus Claude found 55 of 71 (77%, from 65%), for $1.93 (about 4 cents a company). It showed
+P-041: SmartRecruiters answers "0 jobs" for any name, so most "no open jobs" results there prove
+nothing. Page by page: `docs/eval/board-finder-2026-12-16-rerun.md`.

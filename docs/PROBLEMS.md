@@ -11,7 +11,15 @@ then move it to **Fixed** with the PR number.
 
 ### Bugs
 
-None open.
+- **P-041 · bug · S · SmartRecruiters "confirms" any company name.** Its postings API answers 200 with
+  0 jobs for a name no company has (checked with a made-up one), where the other systems answer 404,
+  so checking a SmartRecruiters link never fails. In the board finder's second run (2026-12-16), 6 of
+  the 7 "no open jobs" boards were on SmartRecruiters: 3 don't exist (Dataminr, 72andSunny,
+  Headspace), Etsy's name there belongs to another company ("Careers at desm"), and only VML's and
+  Warby Parker's are real. A mistyped SmartRecruiters link in Add a company is accepted the same way,
+  with 0 jobs. Fix idea: when the list is empty, open `careers.smartrecruiters.com/{company}`: a name
+  no company has redirects to `jobs.smartrecruiters.com`, a real one shows "Careers at <Name>", which
+  also gives the board's name (as P-040 did for Ashby).
 
 ### UX
 
