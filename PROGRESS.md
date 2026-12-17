@@ -14,9 +14,12 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
      - C4 (owner-led release)
      - priority 2: item 1 (add a company by its website), then item 4 (faster alerts)
   - **Checks before each merge (D-102):** the full gate on Windows, plugged in, and Linux in CI.
-    December's free Actions allowance is used up, so GitHub won't start jobs until January 1; until
-    then run `linux_gate.sh` in WSL Ubuntu (milestone-gate skill, "On Linux"; uv and PowerShell are
-    installed there).
+    The owner made the repository public on 2026-12-17, so GitHub's standard runners are free and
+    CI runs again. Before that, December's allowance had run out; `linux_gate.sh` in WSL Ubuntu
+    (milestone-gate skill, "On Linux"; uv and PowerShell are installed there) stays the fallback
+    for when CI can't run. Run #65 (started by hand, all three systems) passed on `main` at 0c6b637,
+    covering PRs #27 to #29: Linux, Windows, and macOS on its second try (the first never got a
+    machine, GitHub's capacity).
 
 - **v1 is done and merged into `main`** (PR #1, milestones M0–M8 plus the owner-requested work since:
   terminal/Neon Noir/Synthwave themes, the Oracle source, sample-data removal and bulk add; DECISIONS
@@ -165,6 +168,15 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
   them.
+- **Due eventually, when the owner has the tokens for it** (the owner asked on 2026-12-17 how to tell
+  the testing is good enough; start each one only when they ask):
+  - **An independent code review** with `/code-review`: a fresh look at the code and the tests by a
+    session that didn't write them, aimed at weak assertions and bugs the tests pass over (the
+    click-through found P-042 to P-044 with 1,341 tests green).
+  - **Mutation testing** on `scoring/`, `match/` and `normalize/`: a tool plants small deliberate
+    bugs and counts how many the tests catch, which says how well the tests catch bugs rather
+    than how much code they run. Run it in WSL Ubuntu, where mutation tools work best.
+  - (Done the same day: coverage now counts branches, D-103.)
 - **Working notes from the build session** (Windows dev machine):
   - Don't push or open PRs without the owner's go-ahead. `gh` isn't installed; PRs are opened in the
     built-in browser pane, which is signed in to GitHub. To read a CI failure without saving files,
@@ -201,6 +213,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Branch coverage, D-103 (2026-12-17)
+- Windows, run_gate.py --milestone 8 (on battery): Q1 to Q11 **PASS**, 1341 tests (0 skipped), coverage **95.8% counting lines and branches** (97.1% by lines alone; 3,114 of 3,418 branches taken), E2E and axe pass, perf within budget, 104 AT IDs.
+- The 95% areas with branches counted: `normalize/` 99.5%, `match/` 98.4%, `scoring/` 99.1%, `search/query_parser.py` 99.0%, `ingest/liveness.py` 95.8%.
+- Changes: `pyproject.toml` `branch = true`; `run_gate.py`'s per-area check adds branches; ACCEPTANCE Q5's wording. No app code changed. Also in this PR: PROGRESS's reminder of the `/code-review` and mutation testing for later, and CI run #65's pass on all three systems.
 ### CI on Linux only, D-102 (2026-12-17)
 - Windows, run_gate.py --milestone 8 on f973113 (mains power): Q1 to Q11 **PASS**, 1341 tests (0 skipped), coverage 97.1%, E2E and axe pass, perf within budget, 104 AT IDs. The app code is the same as PR #28's, so this also settles #28's Q11, which had failed on battery (and on `main` too).
 - Linux, `linux_gate.sh` in WSL Ubuntu (`--ci --e2e-elsewhere`) on dff210c (#27), c49e27c (#28) and f973113 (#29): Q1-Q3 and Q5-Q9 **PASS**, the AT and TODO checks pass, Q10 left to Windows; Q4 failed on all three only because `tests/unit/test_launchers.py`'s two `start.ps1` tests skipped ("PowerShell not found"). With PowerShell 7.7.1 for Linux installed in Ubuntu's home folder (the owner's OK), the rerun on dff210c, c49e27c and ac422df **PASS**: 1325, 1341 and 1341 tests, 0 skipped, coverage 97.0%, 97.1% and 97.1%.

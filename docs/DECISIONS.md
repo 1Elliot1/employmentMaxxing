@@ -10,6 +10,11 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-103: Coverage counts branches (2026-12-17)
+Context: The owner asked how to tell whether the testing is good enough. Line coverage counts an `if` as covered once its line runs, even when the other way through it never does, so the 97.1% overstated what the tests exercise.
+Decision: `pyproject.toml` turns on branch coverage, and Q5 counts lines and branches together, overall and for the 95% areas (the gate's per-area check now adds branches the way coverage.py's own total does). The thresholds stay as they were.
+Consequence: Coverage reads 95.8% instead of 97.1%: 304 of 3,418 branches are never taken by a test. Every 95% area still passes (`ingest/liveness.py` is closest at 95.8%). Coverage still shows only what runs, not what's checked; mutation testing, which measures that, is listed in PROGRESS for when the owner asks.
+
 ## D-102: GitHub CI runs Linux only; Windows and Linux are also gated on the owner's machine (2026-12-17)
 Context: The repository is private, so Actions minutes come out of the free plan's monthly allowance ($12). December's PRs used all of it by the 17th (Windows $5.67, macOS $4.82, Linux $1.51; about 75 cents a PR), after which GitHub stopped starting jobs ("recent account payments have failed or your spending limit needs to be increased") and PRs #27 and #28 got no CI. The owner doesn't want to pay for CI.
 Decision: The workflow runs the gate on Linux only, for pull requests and pushes to `main`; Windows and macOS run in CI only when started by hand (Actions tab, "Run workflow"), as for the release (ACCEPTANCE §5). Before each merge the full gate runs on the owner's Windows machine (with E2E and Q11, the latter on mains power), and when CI can't run, `linux_gate.sh` runs Q1–Q9 on Linux in WSL Ubuntu, in a separate clone. Its E2E is left to Windows (`--e2e-elsewhere`), because Chromium can't start in WSL without system packages that need the owner's password.

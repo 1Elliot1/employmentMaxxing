@@ -121,7 +121,7 @@ filterwarnings = [
 # ---------------------------------------------------------------- coverage
 [tool.coverage.run]
 source = ["employmentmaxxing"]
-branch = false
+branch = true  # D-103: count both ways through each `if`, not just the lines run
 
 [tool.coverage.report]
 exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "@overload"]
