@@ -93,4 +93,7 @@ Second run (2026-12-16, after D-096, same pages): Claude was asked on 48 pages a
 open jobs on 32, 11 of them among the 17 pages it now reaches (blocked, gone or linking a dead board).
 Detection plus Claude found 55 of 71 (77%, from 65%), for $1.93 (about 4 cents a company). It showed
 P-041: SmartRecruiters answers "0 jobs" for any name, so most "no open jobs" results there prove
-nothing. Page by page: `docs/eval/board-finder-2026-12-16-rerun.md`.
+nothing (fixed in D-097: an empty SmartRecruiters board now has to prove the company exists, so 3 of
+that run's 7 "no open jobs" boards would now be "no board there", and Etsy's would show the name of
+the company it belongs to, "desm"). Page by page:
+`docs/eval/board-finder-2026-12-16-rerun.md`.

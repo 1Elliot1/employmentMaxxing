@@ -186,7 +186,9 @@ class BaseConnector(ABC):
 
     async def board_name(self, target: FetchTarget, ctx: FetchContext) -> str | None:
         """The company's name as its board shows it, for boards whose job data leaves it out (one
-        request at most). Checking a board calls this only when the jobs didn't name the company."""
+        request at most). Checking a board calls this only when the jobs didn't name the company.
+        Raise NotFound when the answer proves there is no such board: checking an empty board then
+        fails, for systems whose job list can't tell an empty board from a missing one."""
         return None
 
     def query_targets(self, profiles: Sequence[RoleProfile]) -> list[FetchTarget]:

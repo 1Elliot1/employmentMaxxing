@@ -1,0 +1,25 @@
+{
+  "_meta": {
+    "source": "smartrecruiters",
+    "case": "careers_page",
+    "url": "https://careers.smartrecruiters.com/Acme",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-17T02:41:25+00:00",
+    "trimmed": null,
+    "replacements": [
+      "Acme"
+    ],
+    "scrubbed": true,
+    "synthetic": true,
+    "derived_from": "recordings of two real companies' careers pages on 2026-12-17 (not kept)",
+    "why": "The real page is about 100 KB of scripts and styles with an error-tracking token. Kept: its title and og:title, which name the company."
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body_format": "html",
+  "body": "<!DOCTYPE html><html lang=\"en\" class=\"no-js\"><head><title>Careers at Acme</title>\n<meta property=\"og:title\" content=\"Careers at Acme\">\n<meta property=\"og:url\" content=\"https://careers.smartrecruiters.com/Acme\">\n</head><body><div id=\"app\"></div></body></html>\n"
+}

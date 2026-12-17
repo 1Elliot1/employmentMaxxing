@@ -2,15 +2,18 @@
 
 The list endpoint pages with offset/limit/totalFound. Descriptions live on the detail endpoint,
 fetched only for titles that match an enabled profile (cost control). `releasedDate` is exact.
+The list answers "0 jobs" for any name, even one no company has, so checking an empty board asks the
+public careers page whether the company exists (`board_name`, P-041).
 """
 
 from __future__ import annotations
 
 import html
+import re
 from collections.abc import AsyncIterator, Mapping
 from datetime import datetime
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urljoin, urlsplit
 
 from employmentmaxxing.connectors.base import (
     BaseConnector,
@@ -26,7 +29,12 @@ from employmentmaxxing.errors import BudgetExhausted, NotFound, RateLimited, Sou
 from employmentmaxxing.normalize.dates import parse_iso
 
 API = "https://api.smartrecruiters.com/v1/companies/{company}/postings"
+CAREERS = "https://careers.smartrecruiters.com/{company}"
+# Where the careers page sends a name no company has: SmartRecruiters' own job search (P-041).
+NO_SUCH_COMPANY = "jobs.smartrecruiters.com"
 PAGE_SIZE = 100
+NAME_CHARS = 120
+_TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
 _SECTIONS = ("companyDescription", "jobDescription", "qualifications", "additionalInformation")
 
 
@@ -42,12 +50,30 @@ class SmartRecruitersConnector(BaseConnector):
         per_host_concurrency=2,
         min_spacing_s=0.25,
         good_for="Large employers and agencies on SmartRecruiters, with exact release dates.",
-        hosts=("api.smartrecruiters.com",),
+        hosts=("api.smartrecruiters.com", "careers.smartrecruiters.com"),
     )
 
     def board_url(self, slug: str, meta: Mapping[str, Any]) -> str | None:
         """Public board page."""
         return f"https://jobs.smartrecruiters.com/{quote(slug)}"
+
+    async def board_name(self, target: FetchTarget, ctx: FetchContext) -> str | None:
+        """For an empty list only: a list with jobs proves the company exists, and its jobs name it.
+        The public careers page tells a company with no open jobs from a name no company has (P-041):
+        the second redirects to SmartRecruiters' own job search (NotFound), the first shows "Careers
+        at <Name>". A redirect anywhere else is the company's own careers site, so the company exists."""
+        if not target.slug or ctx.board_total:
+            return None
+        url = CAREERS.format(company=quote(target.slug, safe=""))
+        response = await ctx.http.request("GET", url)
+        if 300 <= response.status_code < 400:
+            location = urlsplit(urljoin(url, response.headers.get("location", "")))
+            if location.hostname == NO_SUCH_COMPANY and location.path in ("", "/"):
+                raise NotFound(f"smartrecruiters: no company named {target.slug!r}")
+            return None
+        if response.status_code != 200:
+            return None
+        return careers_page_name(response.text)
 
     async def fetch(self, target: FetchTarget, ctx: FetchContext) -> AsyncIterator[RawPosting]:
         """Page through the list; fetch details for profile-matching titles."""
@@ -116,6 +142,14 @@ class SmartRecruitersConnector(BaseConnector):
             department=(item.get("department") or {}).get("label"),
             raw={k: v for k, v in item.items() if not k.startswith("_company")},
         )
+
+
+def careers_page_name(page: str) -> str | None:
+    """The company's name from a SmartRecruiters careers page title: "Careers at Acme" -> "Acme"."""
+    match = _TITLE.search(page)
+    title = " ".join(html.unescape(match.group(1)).split()) if match else ""
+    name = title.removeprefix("Careers at ").strip() if title.startswith("Careers at ") else ""
+    return name[:NAME_CHARS] or None
 
 
 async def _detail(ctx: FetchContext, url: str) -> dict[str, Any]:

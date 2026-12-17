@@ -187,6 +187,10 @@ async def confirm(
     if name is None:  # an empty board, or one whose jobs don't name the company (Ashby: P-040)
         try:
             name = await connector.board_name(target, ctx)
-        except (SourceError, RateLimited, NotFound) as exc:
+        except NotFound:
+            if count == 0:
+                raise  # an empty list that proves nothing, and no such company (SmartRecruiters: P-041)
+            log.info("couldn't read the board's name (NotFound)")
+        except (SourceError, RateLimited) as exc:
             log.info("couldn't read the board's name (%s)", type(exc).__name__)
     return max(count, ctx.board_total or 0), name

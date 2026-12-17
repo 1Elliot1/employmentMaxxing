@@ -50,6 +50,7 @@ General rules for every connector:
 - **Key list fields:** `id`, `name` (title), `refNumber`, `releasedDate`, `location.{city, region, country, remote, hybrid, fullLocation}` (confirmed 2026-12-09), `typeOfEmployment.label`, `experienceLevel.label`, `department`, `function`.
 - **Dates:** `releasedDate` → `exact`.
 - **Observed 2026-12-09:** an unknown company id returns HTTP 200 with `totalFound: 0` (not 404). The detail document has `postingUrl`, `applyUrl` and a `creator` (a recruiter's name: strip it from fixtures).
+- **Checking an empty board (observed 2026-12-17, D-097):** `GET https://careers.smartrecruiters.com/{company_id}` (not followed) answers 302 to `https://jobs.smartrecruiters.com` for an id no company has, and 200 with the title "Careers at <Name>" for a real one (any letter case; the API ignores case too). Some big employers redirect it to their own careers site, which also means the company exists. Asked only when the list is empty.
 - **Cost control:** list endpoint first, then fetch detail **only** for postings that match at least one enabled profile's title rules (or that are saved), to avoid an N+1 storm on big boards.
 - **Slug detection:** `jobs.smartrecruiters.com/{company_id}`, `careers.smartrecruiters.com/{company_id}`. Company IDs are case-sensitive.
 - Ref: <https://developers.smartrecruiters.com/docs/posting-api>
