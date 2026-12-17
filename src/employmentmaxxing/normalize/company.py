@@ -22,6 +22,20 @@ _SUFFIXES = frozenset(
     }
 )
 _NON_WORD = re.compile(r"[^a-z0-9]+")
+_PLACEHOLDER = re.compile(
+    r"^(?:unknown|confidential|undisclosed)\b"
+    r"|^stealth(?: mode)?(?: \w+)?(?: startup| company)?$"  # not "Stealth Health Partners"
+    r"|^(?:n a|tbd)$"
+)
+
+
+def is_placeholder(name: str) -> bool:
+    """A stand-in for an undisclosed employer: "<UNKNOWN>", "Confidential", "[Stealth Mode Startup]".
+
+    It says nothing about whose board a job links to, so discovery doesn't name a company after it
+    (P-044)."""
+    words = " ".join(w for w in _NON_WORD.split(name.lower()) if w)
+    return not words or bool(_PLACEHOLDER.match(words))
 
 
 def company_key(name: str) -> str:

@@ -19,7 +19,7 @@ from employmentmaxxing.db.models import Company, Job, JobEvent, Posting
 from employmentmaxxing.domain import Location, NormalizedPosting, PostedConfidence
 from employmentmaxxing.match.ats_urls import AtsBoard, parse_ats_board_url, parse_ats_job_url
 from employmentmaxxing.match.dedup import MatchCandidate, choose_match
-from employmentmaxxing.normalize.company import company_key
+from employmentmaxxing.normalize.company import company_key, is_placeholder
 from employmentmaxxing.normalize.dates import PostedClaim, best_posted
 from employmentmaxxing.normalize.posting import DerivedFields, derive_fields
 
@@ -229,8 +229,9 @@ class Ingestor:
         company = company or self._company_for(derived)
         job = self._find_job(source, posting, derived, company)
         board = linked_board(source, posting)
-        if board is not None:
-            stats.discovered.append((board, derived.company_name))
+        if board is not None:  # a placeholder name falls back to the board's own (P-044)
+            name = "" if is_placeholder(derived.company_name) else derived.company_name
+            stats.discovered.append((board, name))
         if job is None:
             job = self._new_job(company, derived)
             stats.new_jobs += 1

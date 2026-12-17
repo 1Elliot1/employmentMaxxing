@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from urllib.parse import urlsplit
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -11,6 +12,7 @@ from sqlalchemy.orm import Session
 from employmentmaxxing.connectors.registry import REGISTRY, tier_of
 from employmentmaxxing.db.models import Company, Job, JobEvent, Posting, UserJobState
 from employmentmaxxing.errors import NotFound
+from employmentmaxxing.sources_meta import source_info
 from employmentmaxxing.tracker.service import TrackerConfig, application_for_job, on_job_state, track_job
 
 STATES = ("new", "seen", "saved", "dismissed")
@@ -47,15 +49,40 @@ class JobDetail:
             return cls().board_url(company.ats_slug, company.ats_meta) or company.board_url
         return company.board_url
 
-    @property
-    def apply_url(self) -> str | None:
-        """FR-702: the tier-1 (employer) URL when there is one, else the best available URL."""
+    def _apply_link(self) -> tuple[Posting, str] | None:
         ranked = sorted(self.postings, key=lambda p: (tier_of(p.source), p.closed_at is not None))
         for posting in ranked:
             url = posting.apply_url or posting.direct_url or posting.url
             if url:
-                return url
+                return posting, url
         return None
+
+    @property
+    def apply_url(self) -> str | None:
+        """FR-702: the tier-1 (employer) URL when there is one, else the best available URL."""
+        link = self._apply_link()
+        return link[1] if link else None
+
+    @property
+    def apply_via(self) -> str | None:
+        """The job board's name when the apply link opens that board's own page (P-043), so the
+        button can say so; None when it goes to the employer (a company board system, or a job
+        board's link out to the employer's site)."""
+        link = self._apply_link()
+        if link is None or tier_of(link[0].source) == 1:
+            return None
+        posting, url = link
+        info = source_info(posting.source)
+        cls = REGISTRY.get(posting.source)
+        hosts = cls.policy.hosts if cls is not None else ()
+        sites = {_site(info.url), *(_site(f"https://{host}") for host in hosts)} - {""}
+        return info.name if _site(url) in sites else None
+
+
+def _site(url: str) -> str:
+    """ "https://jobs.superpath.co/x" -> "superpath.co": the last two parts of the host."""
+    host = (urlsplit(url).hostname or "").lower()
+    return ".".join(host.split(".")[-2:])
 
 
 def get_state(session: Session, job_id: int) -> UserJobState | None:

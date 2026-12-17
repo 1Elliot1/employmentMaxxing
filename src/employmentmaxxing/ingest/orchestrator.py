@@ -441,13 +441,18 @@ class Orchestrator:
                     )
                     to_fetch[company.id] = (company.ats_type, target)
         tasks = []
+        planned: dict[str, int] = {}
         for ats, target in to_fetch.values():
             cls = self.connectors.get(ats)
             if cls is None or ats in self._stopped:
                 continue
             per_day, per_month = effective_budget(cls, self.ctx.settings)
             budget = budgets.setdefault(cls.id, Budget(cls.id, per_day=per_day, per_month=per_month))
+            planned[cls.id] = planned.get(cls.id, 0) + 1
             tasks.append(asyncio.create_task(self._run_target(cls(), target, budget)))
+        if self.listener is not None:  # P-042: the status counts these boards before they finish
+            for source_id, count in planned.items():
+                self.listener.planned(source_id, count)
         log.info("discovered companies", extra={"boards": len(found), "fetching": len(tasks)})
         return list(await asyncio.gather(*tasks))
 

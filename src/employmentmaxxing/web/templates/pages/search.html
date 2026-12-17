@@ -5,11 +5,11 @@
 {% set shown_profile = profiles.profiles|selectattr("id", "equalto", filters.profile)|first if filters.profile else none %}
 {% set showing %}{% if shown_profile %} Showing jobs for your <strong>{{ shown_profile.name }}</strong> profile; pick another under Filters.{% endif %}{% endset %}
 {% if welcome == "running" %}
-<p class="notice" role="status">You're set up. Your first refresh is fetching jobs now; it takes a minute or two, and the status at the top shows how it's going. To look around meanwhile, load sample data.{{ showing }}</p>
+<p class="notice" role="status">You're set up. Your first refresh is fetching jobs now; it takes a few minutes, and the status at the top shows how it's going. To look around meanwhile, load sample data.{{ showing }}</p>
 {% elif welcome == "soon" %}
-<p class="notice" role="status">You're set up. Your first refresh starts by itself within a minute and takes a minute or two; the status at the top shows how it's going. To look around meanwhile, load sample data.{{ showing }}</p>
+<p class="notice" role="status">You're set up. Your first refresh starts by itself within a minute and takes a few minutes; the status at the top shows how it's going. To look around meanwhile, load sample data.{{ showing }}</p>
 {% elif welcome %}
-<p class="notice" role="status">You're set up. Press "Refresh now" at the top to fetch jobs from your sources (it takes a minute or two), or load sample data to look around first.{{ showing }}</p>
+<p class="notice" role="status">You're set up. Press "Refresh now" at the top to fetch jobs from your sources (it takes a few minutes), or load sample data to look around first.{{ showing }}</p>
 {% endif %}
 {% if saved_view %}
 <p class="notice notice--saved" role="status">Saved search <strong>{{ saved_view.name }}</strong>{% if saved_view.new_count is not none %}: {{ saved_view.new_count }} new since your last visit, marked “New”{% endif %}. <a href="/triage">Triage them one at a time</a> · <a href="/saved">All saved searches</a></p>

@@ -6,6 +6,11 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 
 v1.0.0 will be tagged once CI passes on Linux and macOS and the owner signs off (ACCEPTANCE §6).
 
+### Fixed (patch round 5)
+- While a refresh checks the company boards it has just found, the status at the top counts them, instead of saying every check is done.
+- A job's button says "Open on Superpath" (or Himalayas, ProBlogger…) when the link opens that job board's page, and "Apply on company site" only when it goes to the employer.
+- Jobs from an undisclosed employer ("<UNKNOWN>", "Stealth Mode Startup") no longer give their name to the company board they link to; the board is named from its address instead.
+
 ### Added (phase 2)
 - Superpath as a job source for copywriting: its hand-picked content marketing jobs (writers, content leads, SEO, social), with the company, location, job type and often the salary, and a link to the employer's own posting. It's on for the copywriting profile; other profiles can turn it on in the profile editor ("Search Superpath's content marketing jobs feed").
 - An optional Claude board finder (off by default, needs your own Anthropic API key): when adding a company by its careers page finds no job board, **Ask Claude to look for the board** has Claude read the company's pages and check likely boards, then shows what it found, how, and what it cost; you still click Watch. Spending is capped per company and per month (defaults $0.50 and $2.00) and checked before every step. Only the careers pages it opens are sent to Anthropic. Set it up under Settings > Claude board finder; `employmentmaxxing find-board` tries it from a terminal.

@@ -31,7 +31,57 @@ Also fine on 2026-12-16: Setup to Search with the profile applied, the saved sea
 Today and Triage ("Job 1 of 54"), "Back to search" keeping the filters, the header after the
 scheduler's refresh, and no browser-console errors under the strict CSP.
 
+Also fine on 2026-12-17 (a fresh copywriter install with Superpath, PR #27): Setup lists Superpath
+and ticks it; Search with the profile (70 of about 5,000 jobs); Today, Saved searches and Triage
+agree (67, the saved search's score floor of 55 taking 3); the profile editor's Superpath box;
+Sources' Superpath card (161 read); Add a company without a Claude key ("No supported job board was
+found there", no finder offered); a Superpath job's page (its Location, Type and Salary lines, the
+salary scored as structured, the approximate date). 89 of Superpath's 161 jobs merged with the
+employer's posting, and where the board's date is newer the job says "Date refreshed".
+
 ## Fixed
+
+Kept as is, by the owner's decision on 2026-12-17 (D-101):
+
+- **P-045 · UX · S · Superpath's links auto-watch every employer they point to.**
+  Discovery watches each company board an aggregator's job links to (FR-303, on by default, up to
+  300 companies), and Superpath is the first source whose links mostly go to employer boards. On a
+  fresh copywriter install (2026-12-17) the first refresh watched 91 companies and added their 4,136
+  open jobs (Anthropic's 660, Snowflake's 339…); only 15 of the 91 have a job matching the profile.
+  The gain is real: 89 of Superpath's 161 jobs were matched to the employer's own posting, and 86
+  are confirmed live there. The cost is every refresh checking those boards (the first took about
+  3 minutes instead of 25 s), and at about 40 new jobs a week the 300 cap is reached in a few months,
+  after which new boards only go to the Discovered tab. The owner's own copy watches no companies
+  yet, so its first refresh after Superpath does the same. Options: keep it; auto-watch only boards
+  whose linked job matches a profile, and list the rest under Discovered; or keep the one check in
+  the same refresh (FR-304) but list every board under Discovered. **Decided:** keep it. The extra
+  boards are useful for now, and the copywriter will add their own keywords later; the owner may
+  revisit it if refreshes feel slow.
+
+Fixed in PR #28 (patch round 5, D-100):
+
+Found 2026-12-17 in a fourth click-through, of what changed since the third (the board finder's
+screens, Superpath, Today's new count): a fresh install set up as the copywriter, its first refresh
+with Superpath on, Search, Today, Saved searches, Triage, Companies, Sources, a job page and the
+profile editor.
+
+- **P-042 · bug · S · The refresh status says every check is done while dozens still run.** Boards
+  found mid-refresh (FR-304) were checked without being added to the planned count, so the header
+  read "Refreshing: 39 of 39 checks done" for about two minutes while 40 more boards were checked.
+  The setup notice also promised "a minute or two" for a first refresh that took about three.
+  Fixed: the found boards are planned before they run, and the notices say "a few minutes".
+- **P-043 · UX · S · "Apply on company site" opens a job board.** The job page's button had one
+  label, so a job known only from a job board (Superpath's own page, Himalayas, ProBlogger…) promised
+  the employer's site and opened the board. Fixed: a link on the board's own site says "Open on
+  Superpath" (or Himalayas…); a company board system's link, or a board's link out to the employer,
+  still says "Apply on company site".
+- **P-044 · bug · S · Placeholder names name discovered companies.** A job from an undisclosed
+  employer named the board it linked to: Companies listed "<UNKNOWN>" (a recruiter's Greenhouse
+  board), "[Stealth Mode Startup]" (a recruiting firm's Ashby board with 166 open jobs) and
+  "Unknown (Superpath)" (Superpath's own stand-in, given to another company's board). Fixed: a
+  placeholder ("Unknown…", "Confidential", "Stealth Startup", "N/A", brackets included) doesn't name a
+  board, which is then named from its address until a real name turns up; Superpath reads
+  "<UNKNOWN>" as unknown and drops the brackets round "[Stealth Mode Startup]" on the job itself.
 
 Fixed in PR #26 (D-098; the owner decided that "new" on Today means not opened yet):
 
