@@ -11,50 +11,14 @@ then move it to **Fixed** with the PR number.
 
 ### Bugs
 
-None open apart from P-038 (below).
+None open.
 
 ### UX
 
-Found 2026-12-11 in a second click-through: a fresh install set up as the copywriter (Copywriting &
-Content, New York and Remote (US), remote or hybrid, default sources), one real refresh (739 jobs in
-under a minute), and 72 real careers pages through the add-company check.
-
-- **P-021 · UX · M · Adding a well-known employer by its careers page usually fails.** Of 72 real
-  careers pages, a board was found on 22. The rest build their job list with JavaScript (Anthropic,
-  Datadog, ElevenLabs, Kraken, The Farmer's Dog…) or refuse the check (HTTP 403/429: VaynerMedia,
-  Coinbase, Zocdoc…). The hint "paste the page's View all jobs link" doesn't help when that link is a
-  button on the same page. Fix idea: when detection fails, try the company's name (from the domain or
-  typed) on each supported system's public API and offer the boards that answer. They are confirmed
-  live, never guessed into the database. **Measured 2026-12-16 with the Claude board finder on**
-  (D-094; details in PROGRESS.md): on the same list (71 companies; Zenity was listed twice), detection
-  alone found 23 boards and detection plus Claude found 46. Claude was offered on 31 pages and found a
-  board on 23, every one the right company; one of them (Spotify) has no open jobs (P-039). **Still
-  open:** the finder is offered only when a page loads and shows no board, so the 17 pages that refuse
-  the check (13 × HTTP 403/429), are gone (2 × 404, 1 unknown host) or link a dead board (Grammarly)
-  never get it. 19 of Claude's 23 boards were built from the company's name and needed nothing from the
-  page, so offering the finder on those failures too would likely reach most of them. Without the
-  finder, nothing changes.
 Found 2026-12-16 in a third click-through, after patch round 3: a fresh install set up as the
 copywriter, the scheduler's first refresh (23 s), Search, a job page, Triage, Saved searches, Today
 and Sources at 561 px wide.
 
-Found 2026-12-16 in the board finder's first real run (71 careers pages; PROGRESS.md):
-
-- **P-038 · bug · S · Peloton's careers page is matched to an unrelated BambooHR board.** Detection
-  (without Claude) found `pelotonwellfocused.bamboohr.com` in peloton.com's careers page, a board with
-  one internship in Katy, Texas; the earlier test matched another wrong one (`staticfe`). A BambooHR
-  link in a page's code doesn't prove the board is the company's. Fix idea: when the board's own name
-  doesn't resemble the company's (domain or page title), say so, as the finder does with "guessed".
-- **P-039 · UX · S · The finder counts a board with no open jobs as found.** For Spotify it confirmed
-  `jobs.lever.co/spotify`, which is Spotify's but says "No job postings currently open" (its jobs
-  are on its own site), and reported "found" with 0 jobs. For Etsy, Claude itself turned down two
-  0-job boards. Fix idea: a confirmed board with no open jobs is reported as "found a board, but it
-  lists no open jobs", not as found.
-- **P-040 · UX · S · Ashby boards show "no name given".** 9 of the finder's 23 boards were on Ashby
-  and none showed the board's name, though each Ashby board page is titled "<Company> Jobs" (checked
-  for Modal, Perplexity, NerdWallet and TENEX.AI). The name is what lets a person check a guessed board
-  at a glance. Fix idea: find where Ashby's public API (or the board page) gives the name, record a
-  fixture, and show it.
 - **P-035 · UX · M · Starting Triage empties Today.** Opening a saved search's Triage counts as a visit,
   so after looking at 1 of 54 jobs Today said "Nothing new in your saved searches since you last
   looked" and the other 53 unopened jobs were gone from the home page (Triage still listed them).
@@ -77,6 +41,51 @@ Today and Triage ("Job 1 of 54"), "Back to search" keeping the filters, the head
 scheduler's refresh, and no browser-console errors under the strict CSP.
 
 ## Fixed
+
+Fixed in PR #23 (D-096):
+
+- **P-021 · UX · M · Adding a well-known employer by its careers page usually fails.** Of 72 real
+  careers pages, a board was found on 22. The rest build their job list with JavaScript (Anthropic,
+  Datadog, ElevenLabs, Kraken, The Farmer's Dog…) or refuse the check (HTTP 403/429: VaynerMedia,
+  Coinbase, Zocdoc…). The hint "paste the page's View all jobs link" doesn't help when that link is a
+  button on the same page. Fix idea: when detection fails, try the company's name (from the domain or
+  typed) on each supported system's public API and offer the boards that answer. They are confirmed
+  live, never guessed into the database. **Measured 2026-12-16 with the Claude board finder on**
+  (D-094; details in PROGRESS.md): on the same list (71 companies; Zenity was listed twice), detection
+  alone found 23 boards and detection plus Claude found 46. Claude was offered on 31 pages and found a
+  board on 23, every one the right company; one of them (Spotify) has no open jobs (P-039). **Still
+  open:** the finder is offered only when a page loads and shows no board, so the 17 pages that refuse
+  the check (13 × HTTP 403/429), are gone (2 × 404, 1 unknown host) or link a dead board (Grammarly)
+  never get it. 19 of Claude's 23 boards were built from the company's name and needed nothing from the
+  page, so offering the finder on those failures too would likely reach most of them. Without the
+  finder, nothing changes.
+  Found 2026-12-11 in the second click-through (72 real careers pages through the add-company check).
+  Fix (with the finder on): it is also offered when the page answers with an HTTP error, can't be
+  reached or links a board that doesn't exist, and Claude is told which, in the app's own words.
+  Measuring it on the 17 pages it now reaches needs a second paid run (about $1.50, the owner's OK).
+- **P-038 · bug · S · Peloton's careers page is matched to an unrelated BambooHR board.** Detection
+  (without Claude) found `pelotonwellfocused.bamboohr.com` in peloton.com's careers page, a board with
+  one internship in Katy, Texas; the earlier test matched another wrong one (`staticfe`). A BambooHR
+  link in a page's code doesn't prove the board is the company's. Fix idea: when the board's own name
+  doesn't resemble the company's (domain or page title), say so, as the finder does with "guessed".
+  Found in the board finder's first real run. Fix: a board found in a page's code whose slug and name
+  both look unlike the page's domain and title gets a warning on the check, in bulk add and in the
+  CLI (`match/board_names.py`); it never blocks.
+- **P-039 · UX · S · The finder counts a board with no open jobs as found.** For Spotify it confirmed
+  `jobs.lever.co/spotify`, which is Spotify's but says "No job postings currently open" (its jobs
+  are on its own site), and reported "found" with 0 jobs. For Etsy, Claude itself turned down two
+  0-job boards. Fix idea: a confirmed board with no open jobs is reported as "found a board, but it
+  lists no open jobs", not as found.
+  Fix: the run ends as `empty_board`: "found a job board, but it lists no open jobs right now", with
+  "Watch it anyway". `find-board` counts these apart, and the prompt tells Claude to keep looking.
+- **P-040 · UX · S · Ashby boards show "no name given".** 9 of the finder's 23 boards were on Ashby
+  and none showed the board's name, though each Ashby board page is titled "<Company> Jobs" (checked
+  for Modal, Perplexity, NerdWallet and TENEX.AI). The name is what lets a person check a guessed board
+  at a glance. Fix idea: find where Ashby's public API (or the board page) gives the name, record a
+  fixture, and show it.
+  Fix: Ashby's API has no company name, so checking a board reads it from the board page's
+  `window.__appData` (`organization.name`), else the title without " Jobs". A synthetic fixture
+  stands in for the page, which carries the company's account IDs.
 
 Fixed in PR #22 (D-095):
 

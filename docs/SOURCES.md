@@ -41,6 +41,7 @@ General rules for every connector:
 - **Dates:** `publishedAt` → `exact`.
 - **Salary:** `compensation` (structured) when the employer exposes it.
 - **Slug detection:** `jobs.ashbyhq.com/{board_name}` (also `/embed`), `api.ashbyhq.com/posting-api/job-board/{board_name}`.
+- **Company name:** not in the API. Checking a board fetches `GET https://jobs.ashbyhq.com/{board_name}` once and reads `organization.name` from the page's `window.__appData` JSON, else the `<title>` without " Jobs" (confirmed 2026-12-16; fixture `ashby/board_page`, synthetic). Read as data, never run; a failure only loses the name (D-096).
 - Ref: <https://developers.ashbyhq.com/docs/public-job-posting-api>
 
 ### SmartRecruiters: Posting API
@@ -122,8 +123,8 @@ General rules for every connector:
 1. URL pattern match (the patterns above).
 2. Fetch the page (SSRF-guarded) and look for ATS hosts in `href`/`src`/`iframe` attributes and inline config (`boards.greenhouse.io`, `jobs.lever.co`, `jobs.ashbyhq.com`, `myworkdayjobs.com`, `smartrecruiters.com`, `apply.workable.com`, `*.bamboohr.com`, `*.teamtailor.com`, `jobs.jobvite.com`).
 3. JSON-LD `JobPosting` present → `jsonld`.
-4. Not detected → return `unknown`, with a suggestion to paste the "View all jobs" link.
-5. Confirm with one live API call and report the job count.
+4. Not detected → return `unknown`, with a suggestion to paste the "View all jobs" link, and the reason (`no_board`, `page_error` for an HTTP error, `unreachable` for no address or a failed connection) that decides whether the board finder is offered (D-096).
+5. Confirm with one live API call and report the job count. A board found in the page (step 2) whose slug and name look unlike the page's domain and title gets a warning (`match/board_names.py`).
 - **Not yet supported** (show as "detected but unsupported" so the user knows): iCIMS (`*.icims.com`), Recruitee (`*.recruitee.com`), Rippling (`ats.rippling.com`), Paylocity, UKG, Oracle Taleo (`*.taleo.net`), SAP SuccessFactors (`*.successfactors.com`/`.eu`, `*.sapsf.com`/`.eu`), Eightfold (`*.eightfold.ai`).
 
 ---

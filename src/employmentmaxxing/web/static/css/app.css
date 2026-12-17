@@ -756,6 +756,7 @@ table {
   min-width: 12rem;
 }
 
+.bulk-row__warning { margin: 0.35rem 0 0; }
 .bulk-table code {
   overflow-wrap: anywhere;
 }

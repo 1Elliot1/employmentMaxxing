@@ -184,6 +184,11 @@ class BaseConnector(ABC):
         """The public board link for a company (shown on the company card)."""
         return None
 
+    async def board_name(self, target: FetchTarget, ctx: FetchContext) -> str | None:
+        """The company's name as its board shows it, for boards whose job data leaves it out (one
+        request at most). Checking a board calls this only when the jobs didn't name the company."""
+        return None
+
     def query_targets(self, profiles: Sequence[RoleProfile]) -> list[FetchTarget]:
         """Keyword targets for API, feed and scraper sources (FR-205). ATS boards return none."""
         return []

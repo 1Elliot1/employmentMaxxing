@@ -16,7 +16,7 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
-from employmentmaxxing.errors import BlockedURL, SourceError
+from employmentmaxxing.errors import BlockedURL, LookupFailed, SourceError
 from employmentmaxxing.ingest.http import HttpClient, SourceHttp
 
 ALLOWED_SCHEMES = frozenset({"http", "https"})
@@ -78,9 +78,9 @@ def check_url(
     try:
         addresses = list(resolver(host, port))
     except OSError as exc:
-        raise BlockedURL(f"couldn't look up {host}") from exc
+        raise LookupFailed(f"couldn't look up {host}") from exc
     if not addresses:
-        raise BlockedURL(f"{host} has no addresses")
+        raise LookupFailed(f"{host} has no addresses")
     for address in addresses:
         ip = ipaddress.ip_address(address.split("%", 1)[0])
         if not _is_public(ip):

@@ -1,11 +1,14 @@
 """Ashby public job posting API connector (docs/SOURCES.md -> "Ashby").
 
 One GET per board. Only `isListed` jobs are kept. `publishedAt` is exact; compensation is
-structured when the employer exposes it.
+structured when the employer exposes it. The API doesn't name the company, so checking a board reads
+the name from the public board page (`board_name`, P-040).
 """
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import AsyncIterator, Mapping
 from datetime import datetime
 from typing import Any
@@ -26,6 +29,10 @@ from employmentmaxxing.errors import NotFound, SourceError
 from employmentmaxxing.normalize.dates import parse_iso
 
 API = "https://api.ashbyhq.com/posting-api/job-board/{board}"
+BOARD_PAGE = "https://jobs.ashbyhq.com/{board}"
+NAME_CHARS = 120
+_APP_DATA = re.compile(r"window\.__appData\s*=\s*")
+_TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
 _WORKPLACE = {"remote": RemoteType.REMOTE, "hybrid": RemoteType.HYBRID, "onsite": RemoteType.ONSITE}
 
 
@@ -42,12 +49,22 @@ class AshbyConnector(BaseConnector):
         min_spacing_s=0.25,
         provides_full_description=True,
         good_for="Fast-growing startups on Ashby, with exact publish dates and often salary ranges.",
-        hosts=("api.ashbyhq.com",),
+        hosts=("api.ashbyhq.com", "jobs.ashbyhq.com"),
     )
 
     def board_url(self, slug: str, meta: Mapping[str, Any]) -> str | None:
         """Public board page."""
         return f"https://jobs.ashbyhq.com/{quote(slug)}"
+
+    async def board_name(self, target: FetchTarget, ctx: FetchContext) -> str | None:
+        """The organization's name from the public board page (P-040). None when it can't be read."""
+        if not target.slug:
+            return None
+        url = BOARD_PAGE.format(board=quote(target.slug, safe=""))
+        response = await ctx.http.request("GET", url)
+        if response.status_code != 200:
+            return None
+        return board_page_name(response.text)
 
     async def fetch(self, target: FetchTarget, ctx: FetchContext) -> AsyncIterator[RawPosting]:
         """Whole board in one request, compensation included."""
@@ -106,6 +123,28 @@ class AshbyConnector(BaseConnector):
             department=job.get("department") or job.get("team"),
             raw={k: v for k, v in job.items() if k != "_company_hint"},
         )
+
+
+def board_page_name(html: str) -> str | None:
+    """The organization's name on an Ashby board page: `window.__appData.organization.name`, else
+    the page title without " Jobs" ("Acme Jobs" -> "Acme"). The page is only read, never run."""
+    name: Any = None
+    match = _APP_DATA.search(html)
+    if match:
+        try:
+            data, _ = json.JSONDecoder().raw_decode(html, match.end())
+        except ValueError:
+            data = None
+        organization = data.get("organization") if isinstance(data, dict) else None
+        name = organization.get("name") if isinstance(organization, dict) else None
+    if not (isinstance(name, str) and name.strip()):
+        title = _TITLE.search(html)
+        text = " ".join(title.group(1).split()) if title else ""
+        name = text.removesuffix(" Jobs") if text.endswith(" Jobs") and len(text) > len(" Jobs") else None
+    if not isinstance(name, str):
+        return None
+    cleaned = " ".join(name.split())
+    return cleaned[:NAME_CHARS] or None
 
 
 def _salary(compensation: Any) -> dict[str, Any]:

@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -13,14 +14,31 @@ from employmentmaxxing.config import Settings
 from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.db.models import Application, Company, Job
 from employmentmaxxing.errors import BlockedURL, InvalidInput, NotFound, RateLimited, SourceError
-from employmentmaxxing.ingest.detect import Detection, confirm, detect
+from employmentmaxxing.ingest.detect import (
+    NO_BOARD,
+    PAGE_ERROR,
+    UNREACHABLE,
+    Detection,
+    confirm,
+    detect,
+    normalize_input,
+)
 from employmentmaxxing.ingest.http import HttpClient
 from employmentmaxxing.ingest.ssrf import Resolver, default_resolver
 from employmentmaxxing.match.ats_urls import AtsBoard
+from employmentmaxxing.match.board_names import looks_like, site_names
 from employmentmaxxing.normalize.company import company_key
 from employmentmaxxing.runtime import AppContext
 
 TABS = ("watched", "discovered", "ignored")
+
+
+# When the Claude board finder can still help after detection failed (P-021): the page showed no
+# board, refused the check, couldn't be reached, or linked a board that doesn't exist. Claude can
+# then build likely board links from the company's name. Not for blocked (private) addresses,
+# unsupported systems, boards that are only busy, or a board link the user pasted themselves.
+DEAD_BOARD = "dead_board"
+FINDER_REASONS = frozenset({NO_BOARD, PAGE_ERROR, UNREACHABLE, DEAD_BOARD})
 
 
 @dataclass
@@ -33,6 +51,8 @@ class AddResult:
     company_id: int | None = None
     job_count: int | None = None
     company_name: str | None = None
+    finder_reason: str | None = None  # one of FINDER_REASONS when the board finder could still help
+    name_warning: str | None = None  # P-038: the board's name doesn't look like the careers page's
 
 
 def _display_name(slug: str) -> str:
@@ -47,7 +67,9 @@ async def check_company(
     """Detect the board and confirm it with one API call, without saving anything."""
     detection = await detect(url, http, resolver=resolver)
     if not detection.supported:
-        return AddResult(False, detection, detection.message or "No supported job board was found there.")
+        reason = detection.reason if detection.reason in FINDER_REASONS else None
+        message = detection.message or "No supported job board was found there."
+        return AddResult(False, detection, message, finder_reason=reason)
     try:
         count, name = await confirm(detection, http, ctx.clock, resolver=resolver)
     except NotFound:
@@ -56,6 +78,8 @@ async def check_company(
             detection,
             f"{REGISTRY[detection.ats_type].policy.display_name} has no job board at that address. "
             "Check the link and try again.",
+            # A dead board linked from the company's page (Grammarly): another may be one step away.
+            finder_reason=DEAD_BOARD if detection.confidence == "page" else None,
         )
     except (RateLimited, SourceError, BlockedURL) as exc:
         return AddResult(False, detection, f"Couldn't reach the job board right now: {exc}")
@@ -67,6 +91,22 @@ async def check_company(
         f"with {count} open job(s).",
         job_count=count,
         company_name=company_name,
+        name_warning=_name_warning(detection, url, name),
+    )
+
+
+def _name_warning(detection: Detection, url: str, name: str | None) -> str | None:
+    """P-038: a board found in a careers page's code whose slug and name both look unlike the site's
+    domain and page title may belong to someone else (Peloton's page linked a clinic's board)."""
+    if detection.confidence != "page":
+        return None  # a pasted board link, or a page's own job data: the user's choice either way
+    if looks_like([detection.slug, name], site_names(normalize_input(url), detection.page_title)):
+        return None
+    host = (urlsplit(normalize_input(url)).hostname or url).removeprefix("www.")
+    shown = name or _display_name(str(detection.slug))
+    return (
+        f"This board is called “{shown}”, which doesn't look like {host}. The page may link "
+        "another company's board: open it and check it's the right company."
     )
 
 

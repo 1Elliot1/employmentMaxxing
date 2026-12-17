@@ -24,6 +24,7 @@ class PageScan:
     urls: list[str] = field(default_factory=list)
     links: list[str] = field(default_factory=list)
     json_ld: list[Any] = field(default_factory=list)
+    title: str = ""  # the page's <title>, whitespace collapsed (P-038 compares it with a board's name)
 
 
 class _Scanner(HTMLParser):
@@ -33,6 +34,8 @@ class _Scanner(HTMLParser):
         self.scan = PageScan()
         self._in_json_ld = False
         self._in_script = False
+        self._in_title = False
+        self._title: list[str] = []
         self._buffer: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -44,12 +47,17 @@ class _Scanner(HTMLParser):
                 self.scan.urls.append(absolute)
                 if tag == "a" and name == "href":
                     self.scan.links.append(absolute)
+        if tag == "title" and not self.scan.title:
+            self._in_title = True
         if tag == "script":
             self._in_script = True
             self._in_json_ld = (values.get("type") or "").strip().lower() == "application/ld+json"
             self._buffer = []
 
     def handle_endtag(self, tag: str) -> None:
+        if tag == "title" and self._in_title:
+            self._in_title = False
+            self.scan.title = " ".join("".join(self._title).split())[:300]
         if tag == "script":
             text = "".join(self._buffer)
             if self._in_json_ld:
@@ -62,6 +70,8 @@ class _Scanner(HTMLParser):
     def handle_data(self, data: str) -> None:
         if self._in_script:
             self._buffer.append(data)
+        elif self._in_title:
+            self._title.append(data)
 
     def _add_json_ld(self, text: str) -> None:
         cleaned = text.strip().removeprefix("<!--").removesuffix("-->").strip()
