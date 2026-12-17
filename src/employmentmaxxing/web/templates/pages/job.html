@@ -30,7 +30,7 @@
 
   <div class="detail-actions">
     {% if detail.apply_url and is_sample_url(detail.apply_url) %}<span class="muted sample-note">Sample job: nowhere to apply</span>
-    {% elif detail.apply_url %}<a class="button-link button-link--primary" href="{{ detail.apply_url }}" target="_blank" rel="noopener noreferrer">Apply on company site<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+    {% elif detail.apply_url %}<a class="button-link button-link--primary" href="{{ detail.apply_url }}" target="_blank" rel="noopener noreferrer">{% if detail.apply_via %}Open on {{ detail.apply_via }}{% else %}Apply on company site{% endif %}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
     {% with job_id=job.id, state=detail.state, reason=detail.dismissed_reason, open_url=None, where="page" %}{% include "partials/job_actions.html" %}{% endwith %}
   </div>
 

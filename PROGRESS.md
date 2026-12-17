@@ -6,8 +6,15 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 *Updated 2026-12-17. The next steps come first; the history of what merged follows.*
 
 - **Next, in order:**
-  1. **A click-through as the copywriter** of what changed since the third one (the board finder's
-     screens, the name warning, Superpath's jobs, Today's new count); fix what it finds as a patch round.
+  1. **The owner's calls** (2026-12-17):
+     - GitHub didn't start CI for PR #27 (Superpath) or PR #28 (patch round 5): "recent account
+       payments have failed or your spending limit needs to be increased" (the account's Billing &
+       plans). #27 passed the full gate locally on Windows; #28 passed all but the speed check,
+       which failed on battery power for `main` as well (see its gate report). Merge #27 then #28
+       once CI runs, or on the local gate (with the speed check rerun on mains power) if the owner
+       says so.
+     - P-045: keep auto-watching every board Superpath links to, or watch only those whose job
+       matches a profile (`docs/PROBLEMS.md`).
   2. **Then the ROADMAP in order** (the owner confirmed the enterprise systems on 2026-12-17):
      - item 2's enterprise systems (iCIMS, Taleo, SuccessFactors)
      - item 3's Hacker News "Who is hiring?" (Superpath, its other half, is done)
@@ -146,7 +153,12 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     160 linking the employer's own posting, which feeds discovery). It runs for profiles with
     `sources.superpath: true`, and for older profiles that read ProBlogger. The owner's own copy has
     such a profile, so it starts with the next refresh after updating.
-  - **Open problems:** none (`docs/PROBLEMS.md`).
+  - **Patch round 5** (PR #28, D-100), from a fourth click-through as the copywriter: the refresh
+    status counts the boards it finds mid-refresh (P-042), the job page's button says "Open on
+    Superpath" when the link opens a job board's page (P-043), and placeholder employer names such as
+    "<UNKNOWN>" no longer name the boards they link to (P-044). The board finder's screens without a
+    key, Superpath's jobs and Today's new count checked out.
+  - **Open problems:** P-045, waiting for the owner's decision (`docs/PROBLEMS.md`).
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
@@ -187,6 +199,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Patch round 5: P-042 to P-044 (2026-12-17)
+- run_gate.py --milestone 8: Q1 to Q10 **PASS**, 1341 tests (0 skipped), coverage 97.1%, E2E and axe pass, 104 AT IDs. **Q11 FAIL:** AT-PERF-01's API p95 was 315 ms against 300 (Search page 377 ms of 600). Not this change: nothing here touches search, and `main` (b38fd67, checked out separately) failed the same test minutes later at 312 ms. The laptop was on battery (18%), which slows it; earlier full gates that day passed Q11. **To do:** rerun `uv run pytest -m perf` on mains power before merging.
+- Changes (D-100): the orchestrator plans the boards discovery fetches (P-042); `JobDetail.apply_via` and the job page's "Open on <board>" (P-043); `normalize.company.is_placeholder`, used by the store before recording a discovered board and by Superpath's title split (P-044); the setup notices say a first refresh takes "a few minutes".
+- New tests (16): `tests/integration/web/test_patch_round_5.py` (P-042 with a recording progress listener; P-043 on the job page after a Superpath refresh and for Himalayas, Adzuna, LinkedIn and Greenhouse links; P-044's placeholder names, Superpath's brackets, and a refresh whose undisclosed employers link boards). Each P test fails with its fix removed.
 ### Phase 2 item 3: Superpath's job feed (2026-12-17)
 - run_gate.py --milestone 8: Q1 to Q11 **PASS** on the third run, 1325 tests (0 skipped), coverage 97.1%, E2E and axe pass, perf within budget, 104 AT IDs. The first run stopped at lint (three en dashes in the new test file; now written as escapes). The second failed only Q11: AT-PERF-01's API p95 was 350 ms against 300 (Search page 442 ms of 600); search code is unchanged, the perf tests then passed alone, and the full gate passed after.
 - Changes (D-099): `connectors/feeds/superpath.py` (title split on " @ ", the Location/Type/Salary lines, places split at each country, the employer link as `direct_url`, `wants_superpath` with the ProBlogger fallback); registry, `sources_meta`, the profile editor's box, `superpath: true` on the bundled copywriting profile; SOURCES, ACCEPTANCE (connector list), ROADMAP item 3.

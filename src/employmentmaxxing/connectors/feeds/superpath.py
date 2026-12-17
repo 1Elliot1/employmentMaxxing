@@ -65,11 +65,12 @@ def item_fields(text: str) -> dict[str, str]:
 
 
 def split_title(title: str) -> tuple[str, str]:
-    """ "Senior Writer @ Acme" -> ("Senior Writer", "Acme"); an undisclosed company is "Unknown"."""
+    """ "Senior Writer @ Acme" -> ("Senior Writer", "Acme"); an undisclosed company ("Unknown",
+    "<UNKNOWN>") is "Unknown (Superpath)", and brackets round a name ("[Stealth Mode Startup]") go."""
     role, sep, company = title.rpartition(" @ ")
     if not sep:
         return title.strip(), UNKNOWN_COMPANY
-    company = company.strip()
+    company = company.strip().strip("[]<>{}").strip()
     if not company or company.lower().startswith("unknown"):
         company = UNKNOWN_COMPANY
     return role.strip(), company
