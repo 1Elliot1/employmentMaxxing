@@ -10,7 +10,7 @@ answer key for the finder from now on.
 - Claude asked: 48 (the first run's 31, plus 17 pages that refused the check, were gone or linked a
   dead board)
 - Found by Claude, a board with open jobs: 32 (21 of the 31, and 11 of the 17 new)
-- A board with no open jobs: 7 (only 3 are real boards; see P-041)
+- A board with no open jobs: 7 (only 3 are real boards; see P-041, since fixed in D-097)
 - Claude found no supported board: 9
 - Cost: $1.93 for 48 runs by the app's count (about 4 cents a company, at most 11 cents)
 

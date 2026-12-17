@@ -3,16 +3,13 @@
 Update this file as you work. A milestone is checked only after `milestone-gate` passes, and its gate report is pasted below it.
 
 ## Where to pick up (read this first)
-*Updated 2026-12-16. The next steps come first; the history of what merged follows.*
+*Updated 2026-12-17. The next steps come first; the history of what merged follows.*
 
 - **Next, in order:**
-  1. **P-041: SmartRecruiters "confirms" any company name** (found by the board finder's second run;
-     `docs/PROBLEMS.md` has the fix idea). Small: an empty SmartRecruiters list must prove the company
-     exists, through `careers.smartrecruiters.com/{company}`, which also gives the board's name.
-  2. **Waiting on the owner:** P-035, what "new" means on Today (jobs not yet opened, as Triage
+  1. **Waiting on the owner:** P-035, what "new" means on Today (jobs not yet opened, as Triage
      counts, or found since the last visit). And which of the copywriter's sources to build: PR #13's
      research (merged) recommends only Superpath's RSS feed.
-  3. **Then the ROADMAP in order:**
+  2. **Then the ROADMAP in order:**
      - item 2's enterprise systems (iCIMS, Taleo, SuccessFactors)
      - item 3 (once the owner picks from `docs/research/copywriting-sources.md`)
      - item 8 (résumé versions)
@@ -132,12 +129,18 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     - 7 boards had no open jobs. Only 3 are real (Function Health on Ashby, VML and Warby Parker on
       SmartRecruiters). The other 4 are SmartRecruiters names that it "confirms" with 0 jobs whatever
       the name: 3 don't exist and Etsy's is another company's (P-041).
+  - **P-041 fixed** (PR #25, D-097): an empty SmartRecruiters board now has to prove the company
+    exists. The public page `careers.smartrecruiters.com/{company}` redirects to SmartRecruiters' own
+    job search for a name no company has (now "no board there", for Add a company, bulk add and the
+    finder's link check) and shows "Careers at <Name>" for a real one (now the board's name). Of the
+    second run's 7 "no open jobs" boards, 3 would now be refused and Etsy's would be named "desm".
+    None of the owner's watched companies is on SmartRecruiters, so nothing saved needed fixing.
     - Cost: $1.93 for 48 runs by the app's count (about 4 cents a company, at most 11 cents; 195 model
       calls, 603k cache-read and 285k cache-write input tokens, 19k output). The 17 new pages cost 2 to
       7 cents each. This month's spend is now $3.39 of the owner's $5.00. No run reached a cap, and
       the output has no trace of the key.
-  - **Open problems:** P-041 (SmartRecruiters "confirms" any name: next), and P-035 (starting Triage
-    empties Today: needs the owner's call on what "new" means there) (`docs/PROBLEMS.md`).
+  - **Open problems:** P-035 (starting Triage empties Today: needs the owner's call on what "new"
+    means there) (`docs/PROBLEMS.md`).
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
@@ -178,6 +181,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2: P-041, SmartRecruiters empty boards (2026-12-17)
+- run_gate.py --milestone 8: Q1 to Q11 **PASS** on the second run, 1290 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 104 AT IDs. The first run failed only Q1 and Q2 (one long line and the formatting of the new test file); the second ran after `ruff format`.
+- Changes (D-097): SmartRecruiters' `board_name` opens `careers.smartrecruiters.com/{company}` (not followed) when the list is empty: the redirect to `jobs.smartrecruiters.com` raises NotFound, "Careers at <Name>" gives the name (`careers_page_name`), anything else keeps the board. `confirm` passes NotFound on for an empty board only. `careers.smartrecruiters.com` added to the connector's hosts.
+- New tests (17): `tests/integration/test_smartrecruiters_check.py`, with two fixtures checked on 2026-12-17: `smartrecruiters/careers_page` (synthetic: the real page is about 100 KB of scripts with an error-tracking token) and `smartrecruiters/careers_page_unknown` (the real redirect, without its cookie and trace headers). With the `raise` in `confirm` taken out, 3 of them fail.
 ### Phase 2: board finder follow-ups, P-021 and P-038 to P-040 (2026-12-16)
 - run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1273 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 104 AT IDs.
 - Changes (D-096): `Detection.reason` and `LookupFailed`, with `AddResult.finder_reason` deciding the offer (`no_board`, `page_error`, `unreachable`, `dead_board`); `board_finder.START_NOTES` and the `why` form field; the `empty_board` outcome; the connectors' `board_name` hook and Ashby's board-page reader; `PageScan.title` and `match/board_names.py` for the name warning on the check, in bulk add, `add-company` and `find-board`.

@@ -1,0 +1,25 @@
+{
+  "_meta": {
+    "source": "smartrecruiters",
+    "case": "careers_page_unknown",
+    "url": "https://careers.smartrecruiters.com/Acme",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-17T02:41:25+00:00",
+    "trimmed": null,
+    "replacements": [
+      "Acme"
+    ],
+    "scrubbed": true,
+    "synthetic": false,
+    "why": "A name no SmartRecruiters company has: the careers page redirects to SmartRecruiters' own job search (P-041). Kept the status, location and body; dropped the load balancer's cookie and trace headers."
+  },
+  "status": 302,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8",
+    "location": "https://jobs.smartrecruiters.com"
+  },
+  "body_format": "text",
+  "body": "Found. Redirecting to https://jobs.smartrecruiters.com"
+}
