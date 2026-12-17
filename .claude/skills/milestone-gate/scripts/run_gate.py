@@ -205,8 +205,10 @@ def check_coverage(cov_json: Path, milestone: int) -> CheckResult:
         matched = {k: v for k, v in files.items() if k.replace("\\", "/").startswith(prefix)}
         if not matched:
             continue
-        stmts = sum(v["summary"]["num_statements"] for v in matched.values())
-        covered = sum(v["summary"]["covered_lines"] for v in matched.values())
+        # Lines and branches together, as coverage.py's own percent_covered counts them (D-103);
+        # the branch counts are absent when branch coverage is off.
+        stmts = sum(v["summary"]["num_statements"] + v["summary"].get("num_branches", 0) for v in matched.values())
+        covered = sum(v["summary"]["covered_lines"] + v["summary"].get("covered_branches", 0) for v in matched.values())
         pct = 100.0 * covered / stmts if stmts else 100.0
         if pct < threshold:
             problems.append(f"{prefix} {pct:.1f}% < {threshold}%")

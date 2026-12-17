@@ -14,7 +14,7 @@ The single command `uv run python .claude/skills/milestone-gate/scripts/run_gate
 | Q2 | `uv run ruff format --check .` | no files would change |
 | Q3 | `uv run mypy --strict src/` (or pyright strict, per DECISIONS) | 0 errors |
 | Q4 | `uv run pytest -m "not e2e and not live and not perf" --cov=employmentmaxxing --cov-report=json` | 0 failures, 0 errors, **no unexpected skips** (every skip carries a reason that names a later milestone) |
-| Q5 | Coverage | ≥ 85% lines overall (from M1 on). ≥ 95% for `normalize/`, `match/`, `scoring/`, `search/query_parser.py` and `ingest/liveness.py` once those exist |
+| Q5 | Coverage | ≥ 85% overall (from M1 on), counting lines and branches (D-103). ≥ 95% for `normalize/`, `match/`, `scoring/`, `search/query_parser.py` and `ingest/liveness.py` once those exist |
 | Q6 | Network isolation | unit and integration tests run with `pytest-socket` (`--disable-socket --allow-unix-socket`); any real network call fails the test |
 | Q7 | Fixture hygiene | `scrub_check.py` finds no secrets or PII patterns in `tests/fixtures/` |
 | Q8 | Dependency audit | `pip-audit` (or equivalent): no known high or critical vulnerabilities |
