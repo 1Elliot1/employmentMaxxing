@@ -22,6 +22,9 @@ v1.0.0 will be tagged once CI passes on Linux and macOS and the owner signs off 
 - The README's Quick start also explains installing and starting from a terminal (uv, `git clone`, `uv run employmentmaxxing serve --open`) and how to update.
 
 ### Fixed (phase 2)
+- `employmentmaxxing doctor` now checks that each job source answers. It only opens a connection to each source's server, so it uses none of a source's daily allowance; `--offline` skips it. A source that doesn't answer is named with the reason ("timed out", "address not found").
+- Setup's sources step is shorter: the 11 company job-board systems are one line ("used for the companies you watch", with how many are on) that opens to the list, the technical descriptions are gone, and the scraper plugin's notice is folded away while the plugin isn't installed.
+- Saved searches fits a phone: below tablet width each search is a card with its new count, Email me and its buttons on screen, and long search summaries wrap instead of widening the table.
 - After Setup, Search opens with your first role profile applied (and remembers the last profile you pick), and each profile gets a saved search of its Strong and Good jobs, so Today and Triage have something to show straight away. Triage's empty page can save one in one click.
 - "Back to search" on a job page keeps your search and filters; the job page shows the Real Job Score at the top, with a link to the reasons.
 - The header says "OK" after a good refresh (not "Working", which read as still busy), its "Last refresh" time keeps counting, and it notices refreshes that start by themselves.

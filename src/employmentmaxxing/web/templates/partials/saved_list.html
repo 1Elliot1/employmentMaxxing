@@ -18,7 +18,7 @@
           <br><span class="muted">{{ row.summary }}</span>
         </th>
         <td>{% if row.new_count %}<span class="badge badge--new">{{ row.new_count }} new</span>{% else %}None{% endif %}<br><span class="muted">Last opened {{ time_tag(s.last_viewed_at) }}</span></td>
-        <td>
+        <td class="saved-table__notify" data-label="Email me">
           <form method="post" action="/saved/{{ s.id }}" hx-post="/saved/{{ s.id }}" hx-target="#saved-list" hx-swap="outerHTML">
             <input type="hidden" name="notify" value="{{ '' if s.notify else 'on' }}">
             <button type="submit" class="secondary small" aria-pressed="{{ 'true' if s.notify else 'false' }}">{{ "On" if s.notify else "Off" }}<span class="visually-hidden">: email me new jobs from {{ s.name }}</span></button>

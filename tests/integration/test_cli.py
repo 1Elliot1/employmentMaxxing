@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import socket
 from pathlib import Path
 from typing import Any
 
@@ -12,13 +13,15 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from typer.testing import CliRunner
 
-from employmentmaxxing import __version__, cli
+from employmentmaxxing import __version__, cli, reachability
 from employmentmaxxing.config import ENV_DB_URL
 from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.db.migrate import head_revision
 from employmentmaxxing.db.session import create_db_engine
-from employmentmaxxing.doctor import Status, check_python, source_switches, sources_check
+from employmentmaxxing.doctor import Status, check_python, run_doctor, source_switches, sources_check
 from employmentmaxxing.ingest.orchestrator import set_source_enabled
+from employmentmaxxing.runtime import AppContext
+from emx_testing import watch
 
 runner = CliRunner()
 
@@ -44,6 +47,14 @@ def fake_server(monkeypatch: pytest.MonkeyPatch) -> type[FakeServer]:
     monkeypatch.setattr(cli.uvicorn, "Server", FakeServer)
     monkeypatch.setattr(cli, "_something_listening", lambda url, port: False)
     return FakeServer
+
+
+@pytest.fixture(autouse=True)
+def tested_hosts(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """`doctor` without --offline opens connections: record the hosts instead (no network in tests)."""
+    hosts: list[str] = []
+    monkeypatch.setattr(reachability, "tls_connect", hosts.append)
+    return hosts
 
 
 def _doctor_json(*args: str) -> tuple[int, dict[str, Any]]:
@@ -175,11 +186,71 @@ def test_status_page_shows_the_version(client: TestClient) -> None:
     assert "no job sources installed yet" not in page
 
 
-def test_doctor_offline_flag_skips_reachability() -> None:
+def test_doctor_offline_flag_skips_reachability(tested_hosts: list[str]) -> None:
     _, report = _doctor_json("--offline")
     reachable = next(c for c in report["checks"] if c["id"] == "reachable")
     assert reachable["status"] == "skip"
     assert "Sources page" in reachable["detail"]  # points to each source's last run instead
+    assert tested_hosts == []
+
+
+def test_doctor_tests_each_ready_source_host(tested_hosts: list[str]) -> None:
+    """PROBLEMS P-018: one connection per ready source; sources needing a key aren't tested."""
+    code, report = _doctor_json()
+    assert code == 0
+    reachable = next(c for c in report["checks"] if c["id"] == "reachable")
+    assert reachable["status"] == "ok"
+    assert {"boards-api.greenhouse.io", "api.lever.co", "remotive.com", "problogger.com"} <= set(tested_hosts)
+    assert "api.adzuna.com" not in tested_hosts  # needs keys: never contacted
+    assert "data.usajobs.gov" not in tested_hosts
+    assert not any(host.endswith(("linkedin.com", "indeed.com")) for host in tested_hosts)
+    assert len(tested_hosts) == len(set(tested_hosts))
+    assert reachable["detail"] == f"{len(tested_hosts)} of {len(tested_hosts)} answered"
+    assert not (Path(report["data_dir"]) / "employmentmaxxing.db").exists()
+
+
+def test_doctor_names_sources_that_dont_answer_but_still_exits_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """PROBLEMS P-018: a source that doesn't answer is a warning, not a failure."""
+
+    def connect(host: str) -> None:
+        if host == "remotive.com":
+            raise TimeoutError
+        if host == "problogger.com":
+            raise socket.gaierror
+
+    monkeypatch.setattr(reachability, "tls_connect", connect)
+    code, report = _doctor_json()
+    assert code == 0
+    reachable = next(c for c in report["checks"] if c["id"] == "reachable")
+    assert reachable["status"] == "warn"
+    assert "Remotive (remotive.com: timed out)" in reachable["detail"]
+    assert "ProBlogger (problogger.com: address not found)" in reachable["detail"]
+    assert " answered; no answer from " in reachable["detail"]
+
+
+def test_doctor_tests_a_watched_company_board_for_per_company_systems(
+    ctx: AppContext, tested_hosts: list[str]
+) -> None:
+    """PROBLEMS P-018: Workday has a host per company, so a watched company's board is tested."""
+    watch(ctx, "workday", slug="initech/External", name="Initech", meta={"wd_host": "wd5"})
+    watch(ctx, "jsonld", slug="https://careers.example.com/jobs", name="Globex")
+    with ctx.session_factory() as session:
+        set_source_enabled(session, "jsonld", True)
+        session.commit()
+    report = run_doctor(ctx.paths.data_dir, connect=tested_hosts.append)
+    assert "initech.wd5.myworkdayjobs.com" in tested_hosts
+    assert "careers.example.com" not in tested_hosts  # any site: not tested here
+    assert next(c for c in report.checks if c.id == "reachable").status is Status.OK
+
+
+def test_doctor_has_nothing_to_test_when_every_source_is_off(ctx: AppContext) -> None:
+    with ctx.session_factory() as session:
+        for source_id in REGISTRY:
+            set_source_enabled(session, source_id, False)
+        session.commit()
+    report = run_doctor(ctx.paths.data_dir, connect=lambda host: None)
+    reachable = next(c for c in report.checks if c.id == "reachable")
+    assert (reachable.status, reachable.detail) == (Status.SKIP, "no source to test")
 
 
 def test_python_check_rejects_old_versions() -> None:

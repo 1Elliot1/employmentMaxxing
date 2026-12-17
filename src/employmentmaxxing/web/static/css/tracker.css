@@ -411,11 +411,72 @@ kbd {
   width: 100%;
 }
 
+/* P-034: the search's filter summary wraps (row headers don't, elsewhere), so the table fits. */
+.saved-table tbody th {
+  min-width: 12rem;
+  white-space: normal;
+}
+
 .saved-table .row-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 0.35rem;
+}
+
+/* P-034: below 48rem each saved search is a stacked card (name and summary, new count, Email me,
+   actions) instead of a table row that runs off the right of the screen. */
+@media (max-width: 47.99rem) {
+  .saved-table,
+  .saved-table tbody,
+  .saved-table tr,
+  .saved-table th,
+  .saved-table td {
+    display: block;
+  }
+
+  .saved-table {
+    background: none;
+    border: 0;
+  }
+
+  .saved-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .saved-table tr {
+    margin-bottom: 0.75rem;
+    padding: 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .saved-table th,
+  .saved-table td {
+    padding: 0.25rem 0;
+    border: 0;
+    overflow-wrap: anywhere; /* a long filter summary wraps instead of widening the card */
+  }
+
+  .saved-table__notify form {
+    display: inline;
+  }
+
+  .saved-table__notify::before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+  }
+}
+
+.saved-table .rename {
+  margin-top: 0; /* level with the buttons beside it */
+  padding-top: 0.3rem;
 }
 
 .saved-table .rename summary,
