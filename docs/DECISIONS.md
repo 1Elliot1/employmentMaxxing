@@ -10,6 +10,11 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-104: CI runs on all three systems again (2026-12-17)
+Context: D-102 cut CI to Linux to stay inside a private repository's free Actions minutes. The owner then made the repository public, which makes GitHub's standard runners free, and CI run #65 passed on `main` on Linux, Windows and macOS.
+Decision: Pull requests run the gate on Linux, Windows and macOS again, and pushes to `main` run Linux and Windows, as before D-102. "Run workflow" now defaults to all three. The local full gate on the owner's Windows machine still comes first (it's the only one that runs Q11), and `linux_gate.sh` stays as the fallback if CI can't run.
+Consequence: Each PR is checked on every system it ships to before it merges, macOS included. A macOS job that gets no machine is re-run; the owner still pays nothing for Actions.
+
 ## D-103: Coverage counts branches (2026-12-17)
 Context: The owner asked how to tell whether the testing is good enough. Line coverage counts an `if` as covered once its line runs, even when the other way through it never does, so the 97.1% overstated what the tests exercise.
 Decision: `pyproject.toml` turns on branch coverage, and Q5 counts lines and branches together, overall and for the 95% areas (the gate's per-area check now adds branches the way coverage.py's own total does). The thresholds stay as they were.

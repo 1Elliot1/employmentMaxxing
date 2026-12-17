@@ -203,8 +203,8 @@ over the network (would open the local app to the network).
    (the `ship-roadmap-item` skill walks through steps 3 to 7). The
    GitHub CLI isn't installed on the owner's machine: PRs are opened in the browser (the built-in
    browser pane is signed in to GitHub).
-6. CI runs on the PR on Linux (`--ci`, so Q1–Q10; D-102 keeps it inside the free Actions allowance).
-   Windows is covered by step 4's gate on the owner's machine, and macOS runs by hand before a
-   release. When CI can't run (the month's allowance is used up), run the Linux gate in WSL:
+6. CI runs on the PR on Linux, Windows and macOS (`--ci`, so Q1–Q10; free, as the repository is
+   public: D-104). GitHub's macOS runners are sometimes unavailable ("job was not acquired"): that's
+   capacity, not code; re-run the job later. If CI can't run at all, run the Linux gate in WSL:
    `wsl -d Ubuntu -- bash <repo>/.claude/skills/milestone-gate/scripts/linux_gate.sh <branch>`.
 7. Tick the item here, merge, and start the next branch from `main`.

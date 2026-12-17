@@ -19,7 +19,7 @@ Useful flags:
 - `--report-only`: rebuild the markdown report from the last run's JSON without rerunning.
 - `--e2e-elsewhere`: Q10 is recorded as a SKIP that doesn't fail the gate, because the same commit's E2E runs on another machine. Only for the Linux check below (D-102); say in PROGRESS where E2E ran.
 
-**On Linux, from the owner's Windows machine** (D-102; GitHub CI runs Linux only, and not at all once the month's free Actions allowance is used up): commit first, then from PowerShell
+**On Linux, from the owner's Windows machine**, for when GitHub CI can't run (D-102; it couldn't in December 2026, while the repository was private and its free minutes ran out): commit first, then from PowerShell
 
 ```powershell
 wsl -d Ubuntu -- bash /mnt/c/Users/dingo/Downloads/employmentmaxxing-spec/employmentmaxxing/.claude/skills/milestone-gate/scripts/linux_gate.sh <branch>

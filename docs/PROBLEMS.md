@@ -9,13 +9,48 @@ then move it to **Fixed** with the PR number.
 
 ## Open
 
+Found 2026-12-17 in a fifth click-through, the first as the security engineer (P1): a fresh install
+with both security profiles, New York and Remote (US), a 24-hour refresh; six careers pages through
+"Add several companies at once"; Refresh now; Search; a Chainguard job's page; Mark applied; the
+Tracker; Insights; Sources; People.
+
 ### Bugs
 
-None open.
+- **P-048 · Bug · S · Insights' source yield counts a new install's first refresh as a week's new
+  jobs.** "New jobs a week" is the jobs first seen in the last 28 days divided by four
+  (`insights.py`, `YieldRow.per_week`), however long the app has been collecting. An hour after
+  setup it showed Himalayas 67.8 and Ashby 52.0 a week: all of it listings that were already up,
+  read by the first refresh. Fix: divide by the time since the first refresh when that's under 28
+  days, and leave the first refresh's backlog out of "new" (or say "since <date>").
 
 ### UX
 
-None open.
+- **P-046 · UX · M · Watching a company doesn't bring in its jobs, and nothing says when they'll
+  come.** Adding Chainguard, Vanta and Ramp said "Watching · Chainguard on Greenhouse, 96 open jobs";
+  the Watched list said "Last check: ok, 1 minute ago" and "Open jobs: 0 (96 on the board)"; Search
+  found none of them. They arrived only with "Refresh now". The next scheduled refresh was 24 hours
+  away (6 by default), so a new user's companies look empty. Fix: fetch the company's board right
+  after it's watched (the check has just read it), or at least say "Its jobs come in with the next
+  refresh" with a Refresh now button, and explain the "0 (96 on the board)" column.
+- **P-047 · UX · S · Search's examples and Setup's source notes speak only to the copywriter.** The
+  search box says `e.g. copywriter OR "content writer" -senior` and the tips end with `copywrit*`
+  on every profile, the security ones included (`pages/search.html`). Setup describes Remotive as
+  "writing and marketing categories" and Jobicy as "Content & Editorial and Marketing", so the
+  security engineer can't tell which sources carry their jobs. Fix: examples from the profile on show (`"security engineer" OR
+  "detection engineer" -manager`), and source notes that name both fields.
+- **P-049 · UX · S · Two status lines out of step.** After "Add several companies at once" says
+  "Done: 3 now watched", the list right under it still says "Watched (0)" and "No watched companies
+  yet" until the page is reloaded. And a refresh starts by showing "Refreshing: 0 of 0 checks done"
+  for a moment before it has planned its checks. Fix: swap in the updated list when the bulk add
+  finishes; say "Starting…" until there's something to count.
+
+Also fine on 2026-12-17 (security engineer): Setup with two profiles, New York and Remote; the
+scheduler's first refresh within a minute (23 s), shown in the header after a reload (it looks
+once a minute); bulk add (3 watched, 3 "No supported job board": Datadog, Cyera and Abnormal, as the board
+finder runs found); 66 security jobs after Refresh now, Chainguard's 96 postings merged into 60 by
+location; the job page (exact Greenhouse date, pay compared with the usual range, "On company
+site", the referral prompt, the score's reasons); Mark applied to the Tracker with a follow-up a
+week out; Insights' funnel and pay ranges; Sources; People with the referral date filled in.
 
 ### Checked and fine (2026-12-11)
 

@@ -1,11 +1,10 @@
 # Runs the milestone gate (docs/ACCEPTANCE.md §1).
 # Bump GATE_MILESTONE when a milestone is completed (see PROGRESS.md).
 #
-# Linux only, to stay inside the free Actions allowance of this private repo (D-102): Windows is
-# gated on the owner's machine before each merge, and macOS (whose minutes cost the most) runs only
-# when started by hand from the Actions tab ("Run workflow"), as before a release (ACCEPTANCE §6).
-# Pushes to other branches run only through their pull request, and a newer push cancels the older
-# run of the same branch.
+# The repository is public, so GitHub's standard runners are free (D-104): pull requests run
+# Linux, Windows and macOS, and pushes to main run Linux and Windows. "Run workflow" on the Actions
+# tab runs one system or all three by hand. Pushes to other branches run only through their pull
+# request, and a newer push cancels the older run of the same branch.
 name: CI
 
 on:
@@ -17,8 +16,8 @@ on:
       os:
         description: "Operating systems to run the gate on"
         type: choice
-        default: macos-latest
-        options: [macos-latest, windows-latest, all]
+        default: all
+        options: [all, ubuntu-latest, windows-latest, macos-latest]
 
 permissions:
   contents: read
@@ -37,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ github.event_name != 'workflow_dispatch' && fromJSON('["ubuntu-latest"]') || inputs.os == 'all' && fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]') || fromJSON(format('["{0}"]', inputs.os)) }}
+        os: ${{ (github.event_name == 'pull_request' || inputs.os == 'all') && fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]') || github.event_name == 'push' && fromJSON('["ubuntu-latest", "windows-latest"]') || fromJSON(format('["{0}"]', inputs.os)) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
