@@ -10,6 +10,11 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-102: GitHub CI runs Linux only; Windows and Linux are also gated on the owner's machine (2026-12-17)
+Context: The repository is private, so Actions minutes come out of the free plan's monthly allowance ($12). December's PRs used all of it by the 17th (Windows $5.67, macOS $4.82, Linux $1.51; about 75 cents a PR), after which GitHub stopped starting jobs ("recent account payments have failed or your spending limit needs to be increased") and PRs #27 and #28 got no CI. The owner doesn't want to pay for CI.
+Decision: The workflow runs the gate on Linux only, for pull requests and pushes to `main`; Windows and macOS run in CI only when started by hand (Actions tab, "Run workflow"), as for the release (ACCEPTANCE §5). Before each merge the full gate runs on the owner's Windows machine (with E2E and Q11, the latter on mains power), and when CI can't run, `linux_gate.sh` runs Q1–Q9 on Linux in WSL Ubuntu, in a separate clone. Its E2E is left to Windows (`--e2e-elsewhere`), because Chromium can't start in WSL without system packages that need the owner's password.
+Consequence: CI should stay free (Linux used $1.51 in a busy month). macOS is checked only before a release, so a macOS-only problem would show up late; the code has no macOS-specific paths besides `start.command`. If the owner installs the WSL browser packages, `EMX_LINUX_E2E=1` adds E2E on Linux.
+
 ## D-101: Keep auto-watching the boards Superpath links to (2026-12-17, P-045)
 Context: Discovery auto-watches every company board an aggregator's job links to (FR-303), and Superpath's links mostly go to employer boards: a fresh copywriter install watched 91 companies (4,136 jobs, 15 of the companies with a job matching the profile) after one refresh, which took about 3 minutes instead of 25 s.
 Decision: The owner chose to keep FR-303 as it is: the extra boards are useful for now, and the copywriter will add their own keywords to the profile later.

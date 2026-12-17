@@ -17,6 +17,15 @@ Useful flags:
 - `--quick`: only Q1–Q4 (lint, format, types, unit/integration tests). Use while iterating. **A quick run never counts as a gate pass.**
 - `--skip-e2e`: only when Playwright browsers truly can't run in the current environment. The report marks it `SKIP (flag)`, so it isn't a pass for M2+.
 - `--report-only`: rebuild the markdown report from the last run's JSON without rerunning.
+- `--e2e-elsewhere`: Q10 is recorded as a SKIP that doesn't fail the gate, because the same commit's E2E runs on another machine. Only for the Linux check below (D-102); say in PROGRESS where E2E ran.
+
+**On Linux, from the owner's Windows machine** (D-102; GitHub CI runs Linux only, and not at all once the month's free Actions allowance is used up): commit first, then from PowerShell
+
+```powershell
+wsl -d Ubuntu -- bash /mnt/c/Users/dingo/Downloads/employmentmaxxing-spec/employmentmaxxing/.claude/skills/milestone-gate/scripts/linux_gate.sh <branch>
+```
+
+It checks the branch's last commit out in a separate clone inside Ubuntu (`~/emx-check`, so the Windows `.venv` is untouched), runs `run_gate.py --ci --e2e-elsewhere` there with this checkout's runner, and copies the report to `.gate/report-M8-linux.md`. Call `wsl` from PowerShell: Git Bash rewrites the `/mnt/c/...` path. E2E stays on Windows because Chromium can't start in WSL without system packages that need the owner's password; `EMX_LINUX_E2E=1` runs it once they're installed.
 
 Exit code `0` means every required check passed for that milestone. The script writes `.gate/report-M<N>.md` (markdown summary) and `.gate/result-M<N>.json`.
 

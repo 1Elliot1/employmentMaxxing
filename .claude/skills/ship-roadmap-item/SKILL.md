@@ -46,8 +46,8 @@ it (`read_bytes`/`write_bytes`; Python's `write_text` on Windows turns every `\n
   `git add <paths> -u` stages only files git already tracks, so new files are silently left out.
 - Message: a short title naming the item (`Add the Today page (phase 2 item 6)`), then a paragraph
   on what changed for the user.
-- CI-only or docs-only follow-up commits can carry `[skip ci]` to save Actions minutes (macOS
-  minutes cost 10x on this private repo). The commit that CI needs to check must not.
+- CI-only or docs-only follow-up commits can carry `[skip ci]` to save Actions minutes (the free
+  allowance is about $12 a month on this private repo, D-102). The commit that CI needs to check must not.
 
 ## 3. Push and open the pull request
 
@@ -71,20 +71,24 @@ GitHub as the repository owner:
 
 ## 4. CI
 
-The workflow runs `run_gate.py --ci` on Linux and Windows, plus macOS for pull requests. Linux takes
-about 4 minutes and Windows about 13. macOS often waits a long time for a runner, or never gets one.
+The owner doesn't want to pay for Actions (D-102), so the workflow runs `run_gate.py --ci` on Linux
+only (about 6 minutes, inside the free allowance). Windows is covered by the full gate you ran on the
+owner's machine; macOS runs only when started by hand (Actions tab, "Run workflow"), as before a release.
 
 - Check `https://github.com/1Elliot1/employmentMaxxing/pull/<n>/checks` now and then, between other
   work (exploring or building the next item). Don't set up polling loops. The app's PR-watching
   tools don't recognize this repository, so these manual checks are the way.
 - On failure, read the job's "Show gate report" step, or the report artifact, in the page.
-- A macOS job that never starts is GitHub's capacity, not the code (ROADMAP "How to work", step 6).
-  Linux and Windows green is enough to merge; say in PROGRESS that macOS didn't run.
+- **When the job never starts** ("recent account payments have failed or your spending limit needs
+  to be increased": the month's free allowance is used up; it resets on the 1st), run the Linux gate
+  in WSL instead (milestone-gate skill, "On Linux") and paste its result into the PR's gate notes.
+  Don't raise the spending limit or ask to: that's the owner's money, and they've said no.
 
 ## 5. Merge and sync
 
-Only with the owner's go-ahead for this PR, and only once Linux and Windows are green. The checks
-aren't required by branch protection, so GitHub will let you merge a red PR. Check before clicking.
+Only once Windows and Linux are green: the full gate on the owner's machine (Q11 on mains power;
+on battery it runs slow), and Linux in CI or, when CI can't run, in WSL. The checks aren't required
+by branch protection, so GitHub will let you merge a red PR. Check before clicking.
 
 1. On the PR page, scroll to "Merge pull request" and click it. The repository uses merge commits
    (`Merge pull request #<n> from 1Elliot1/<branch>`).
@@ -99,5 +103,5 @@ aren't required by branch protection, so GitHub will let you merge a red PR. Che
 
 ## 6. Hand-off
 
-Tell the owner: the PR link, what CI showed (and whether macOS ran), the merge commit, and what's
+Tell the owner: the PR link, where Linux ran (CI or WSL), the merge commit, and what's
 next on the ROADMAP. The next item's push and PR need their own go-ahead.

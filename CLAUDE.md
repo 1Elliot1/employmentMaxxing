@@ -46,6 +46,7 @@ uv run pytest -m perf                     # performance budgets
 uv run pytest -m live                     # REAL network; manual only, never in CI gate
 uv run ruff check . && uv run ruff format --check . && uv run mypy --strict src/
 uv run python .claude/skills/milestone-gate/scripts/run_gate.py --milestone <N>
+wsl -d Ubuntu -- bash <repo>/.claude/skills/milestone-gate/scripts/linux_gate.sh <branch>   # Linux, when CI can't run (D-102)
 ```
 
 ## M0 wiring the gate depends on
