@@ -29,6 +29,10 @@ git checkout -q --detach FETCH_HEAD
 git clean -qfdx -e .venv
 echo "linux_gate: $(git log --oneline -1) on $(uname -sr)"
 uv sync --locked -q
+if ! command -v pwsh >/dev/null; then
+    echo "linux_gate: no PowerShell (pwsh) here, so the two start.ps1 tests skip and Q4 fails;" \
+        "see the milestone-gate skill's one-time setup" >&2
+fi
 
 e2e_flag="--e2e-elsewhere"
 if [ "${EMX_LINUX_E2E:-0}" = "1" ]; then

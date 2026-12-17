@@ -25,6 +25,8 @@ Useful flags:
 wsl -d Ubuntu -- bash /mnt/c/Users/dingo/Downloads/employmentmaxxing-spec/employmentmaxxing/.claude/skills/milestone-gate/scripts/linux_gate.sh <branch>
 ```
 
+One-time setup in Ubuntu, without sudo: `uv` (`curl -LsSf https://astral.sh/uv/install.sh | sh`) and PowerShell for Linux (the release tarball unpacked under `~/.local/opt/powershell`, with `~/.local/bin/pwsh` linking to it), since two launcher tests need `pwsh` and skip without it, which fails Q4. Ask the owner before installing either.
+
 It checks the branch's last commit out in a separate clone inside Ubuntu (`~/emx-check`, so the Windows `.venv` is untouched), runs `run_gate.py --ci --e2e-elsewhere` there with this checkout's runner, and copies the report to `.gate/report-M8-linux.md`. Call `wsl` from PowerShell: Git Bash rewrites the `/mnt/c/...` path. E2E stays on Windows because Chromium can't start in WSL without system packages that need the owner's password; `EMX_LINUX_E2E=1` runs it once they're installed.
 
 Exit code `0` means every required check passed for that milestone. The script writes `.gate/report-M<N>.md` (markdown summary) and `.gate/result-M<N>.json`.
