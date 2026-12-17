@@ -6,15 +6,13 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 *Updated 2026-12-17. The next steps come first; the history of what merged follows.*
 
 - **Next, in order:**
-  1. **The owner's calls** (2026-12-17):
+  1. **The owner's call on merging** (2026-12-17):
      - GitHub didn't start CI for PR #27 (Superpath) or PR #28 (patch round 5): "recent account
        payments have failed or your spending limit needs to be increased" (the account's Billing &
        plans). #27 passed the full gate locally on Windows; #28 passed all but the speed check,
        which failed on battery power for `main` as well (see its gate report). Merge #27 then #28
        once CI runs, or on the local gate (with the speed check rerun on mains power) if the owner
        says so.
-     - P-045: keep auto-watching every board Superpath links to, or watch only those whose job
-       matches a profile (`docs/PROBLEMS.md`).
   2. **Then the ROADMAP in order** (the owner confirmed the enterprise systems on 2026-12-17):
      - item 2's enterprise systems (iCIMS, Taleo, SuccessFactors)
      - item 3's Hacker News "Who is hiring?" (Superpath, its other half, is done)
@@ -158,7 +156,9 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     Superpath" when the link opens a job board's page (P-043), and placeholder employer names such as
     "<UNKNOWN>" no longer name the boards they link to (P-044). The board finder's screens without a
     key, Superpath's jobs and Today's new count checked out.
-  - **Open problems:** P-045, waiting for the owner's decision (`docs/PROBLEMS.md`).
+  - **P-045 kept as is** (D-101): the owner decided that boards Superpath links to stay
+    auto-watched (FR-303); they may revisit it if refreshes feel slow.
+  - **Open problems:** none (`docs/PROBLEMS.md`).
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want

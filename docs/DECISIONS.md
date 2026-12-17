@@ -10,6 +10,11 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-101: Keep auto-watching the boards Superpath links to (2026-12-17, P-045)
+Context: Discovery auto-watches every company board an aggregator's job links to (FR-303), and Superpath's links mostly go to employer boards: a fresh copywriter install watched 91 companies (4,136 jobs, 15 of the companies with a job matching the profile) after one refresh, which took about 3 minutes instead of 25 s.
+Decision: The owner chose to keep FR-303 as it is: the extra boards are useful for now, and the copywriter will add their own keywords to the profile later.
+Consequence: Refreshes check more boards and the watched list grows by roughly 40 a week until the 300 cap, after which new boards go to the Discovered tab. If refreshes feel slow, the owner may revisit it; the alternatives (watch only boards whose job matches a profile, or list them all under Discovered) are in PROBLEMS.md under P-045.
+
 ## D-100: Where the apply button goes, and placeholder company names (2026-12-17, patch round 5)
 Context: FR-702 names the job page's button "Apply on company site", but it links to the best URL there is, which for a job known only from a job board is that board's page (P-043). And discovery named a newly found board after the job that linked it, even when that name was a stand-in such as "<UNKNOWN>" or "[Stealth Mode Startup]" (P-044).
 Decision: The button keeps FR-702's label when the link is a company board system's (tier 1) or leaves the job board's own site; when it stays on the board's site (the board's attribution address or API hosts, compared by their last two name parts) it says "Open on <board>". `is_placeholder` in `normalize/company.py` spots stand-in names (Unknown…, Confidential, Undisclosed, Stealth [Mode] [Word] [Startup/Company], N/A, TBD, brackets ignored); discovery passes no name for those, so the board is named from its address (`register_discovered`'s existing fallback).
