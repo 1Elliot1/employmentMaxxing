@@ -37,6 +37,7 @@ _KNOWN: dict[str, tuple[str, str]] = {
     "remoteok": ("RemoteOK", "https://remoteok.com"),
     "wwr": ("We Work Remotely", "https://weworkremotely.com"),
     "problogger": ("ProBlogger", "https://problogger.com/jobs/"),
+    "superpath": ("Superpath", "https://jobs.superpath.co"),
     "linkedin": ("LinkedIn", "https://www.linkedin.com/jobs/"),
     "indeed": ("Indeed", "https://www.indeed.com"),
     "ziprecruiter": ("ZipRecruiter", "https://www.ziprecruiter.com"),

@@ -238,6 +238,7 @@ def _from_form(form: FormData) -> tuple[dict[str, Any], list[str]]:
         sources["adzuna_category"] = str(form.get("sources.adzuna_category") or "").strip() or None
     if form.get("sources.shown"):  # an unticked checkbox sends nothing, so the form says it was shown
         sources["problogger"] = form.get("sources.problogger") == "on"
+        sources["superpath"] = form.get("sources.superpath") == "on"
     data: dict[str, Any] = {
         "id": str(form.get("id") or "").strip(),
         "name": str(form.get("name") or "").strip(),

@@ -78,8 +78,8 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 - [ ] Hacker News "Who is hiring?" (monthly thread, free public API): posts usually come straight from
   founders and hiring managers. Parse company, role, location, remote and links from each top-level
   comment; the comment time is the posted date.
-- [ ] Writing and content boards for the copywriter: shortlist with the owner, then add only those
-  with a public feed or API and terms that allow it.
+- [x] Writing and content boards for the copywriter: shortlist with the owner, then add only those
+  with a public feed or API and terms that allow it. Superpath added (PR #27, D-099).
   - Shortlist researched 2026-12-11: `docs/research/copywriting-sources.md`. Superpath's job-board
     RSS feed is the one strong candidate. The owner chose it on 2026-12-17: build Superpath only.
 - [ ] USAJOBS and Adzuna are already built: the owners only need free keys (Setup page).

@@ -21,6 +21,7 @@ from employmentmaxxing.connectors.ats.workable import WorkableConnector
 from employmentmaxxing.connectors.ats.workday import WorkdayConnector
 from employmentmaxxing.connectors.base import BaseConnector
 from employmentmaxxing.connectors.feeds.problogger import ProBloggerConnector
+from employmentmaxxing.connectors.feeds.superpath import SuperpathConnector
 from employmentmaxxing.connectors.feeds.wwr import WeWorkRemotelyConnector
 from employmentmaxxing.connectors.plugins.jobspy_adapter import SCRAPER_CONNECTORS
 from employmentmaxxing.errors import NotFound
@@ -45,6 +46,7 @@ REGISTRY: dict[str, type[BaseConnector]] = {
     RemoteOkConnector.id: RemoteOkConnector,
     WeWorkRemotelyConnector.id: WeWorkRemotelyConnector,
     ProBloggerConnector.id: ProBloggerConnector,
+    SuperpathConnector.id: SuperpathConnector,
     # The scraper plugin's sites: registered always, off by default, and inert until the optional
     # package is installed and the user has acknowledged the notice (SPEC section 11).
     **{cls.id: cls for cls in SCRAPER_CONNECTORS},
@@ -69,6 +71,7 @@ KNOWN_TIERS: dict[str, int] = {
     "remoteok": 2,
     "wwr": 3,
     "problogger": 3,
+    "superpath": 3,
 }
 
 

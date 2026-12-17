@@ -77,6 +77,7 @@ profiles:
       jobicy_industries: [copywriting, marketing]
       wwr_categories: [sales-and-marketing, all-other]
       problogger: true
+      superpath: true
       himalayas_queries: [copywriter, "content writer"]
       usajobs_category_codes: ["1082", "1035", "1083"]   # Writer-Editor, Public Affairs, Technical Writing
       workday_search_terms: [copywriter, content]
@@ -125,6 +126,7 @@ profiles:
       jobicy_industries: [marketing]
       wwr_categories: [sales-and-marketing]
       problogger: false
+      superpath: false
       himalayas_queries: [marketing, "social media"]
       usajobs_category_codes: ["1035"]
       workday_search_terms: [marketing, communications, social media]
@@ -170,6 +172,7 @@ profiles:
       jobicy_industries: [cybersecurity]
       wwr_categories: [devops-sysadmin]
       problogger: false
+      superpath: false
       himalayas_queries: ["security engineer", "detection engineer"]
       usajobs_category_codes: ["2210"]
       workday_search_terms: [security engineer, detection, security automation]
@@ -204,6 +207,7 @@ profiles:
       jobicy_industries: [cybersecurity]
       wwr_categories: [programming]
       problogger: false
+      superpath: false
       himalayas_queries: ["data scientist", "machine learning engineer"]
       usajobs_category_codes: ["1560", "2210"]
       workday_search_terms: [data scientist, machine learning, security data]

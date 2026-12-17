@@ -35,6 +35,7 @@ DEFAULT_MILESTONE = {  # SPEC §12 build plan
     "remoteok": 4,
     "wwr": 4,
     "problogger": 4,
+    "superpath": 4,
     "jobspy": 7,
 }
 

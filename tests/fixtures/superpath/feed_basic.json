@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "source": "superpath",
+    "case": "feed_basic",
+    "url": "https://jobs.superpath.co/api/rss.xml",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-17T03:47:25+00:00",
+    "trimmed": "161 items -> 6",
+    "replacements": [],
+    "scrubbed": true,
+    "synthetic": true,
+    "derived_from": "the live feed on 2026-12-17 (not kept)",
+    "why": "Real structure, separators (en dash in salaries, em dash in locations) and field lines; companies, links, ids and the summaries (Superpath's own writing) replaced with fictional ones. The six items cover a link back to Superpath, an undisclosed company, several cities, a non-US region, no category with only a location, a CAD salary and a location with no place."
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/rss+xml; charset=utf-8"
+  },
+  "body_format": "xml",
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\">\n  <channel>\n    <title>Content Jobs</title>\n    <link>https://jobs.superpath.co</link>\n    <description>Latest content jobs</description>\n    <lastBuildDate>Wed, 09 Dec 2026 16:00:00 GMT</lastBuildDate>\n    <item>\n      <title>Senior Content Writer @ Acme Inc</title>\n      <link>https://job-boards.greenhouse.io/acme/jobs/4000000001</link>\n      <guid isPermaLink=\"false\">recAcmeWriter0001</guid>\n      <pubDate>Wed, 09 Dec 2026 15:00:14 GMT</pubDate>\n      <category>Writer</category>\n      <description>Writes long-form guides and customer stories for a software company&apos;s blog and newsletter.\n\nCategory: Writer\n\nLocation: Remote — United States\n\nType: full-time\n\nSalary: 120000–150000 USD / Annual</description>\n    </item>\n    <item>\n      <title>Content &amp; Media Lead @ Globex</title>\n      <link>https://jobs.superpath.co/?job=recGlobexLead0002</link>\n      <guid isPermaLink=\"false\">recGlobexLead0002</guid>\n      <pubDate>Tue, 08 Dec 2026 14:19:31 GMT</pubDate>\n      <category>Content Leader</category>\n      <description>Builds a new content and media team for an agency, from video to PR.\n\nCategory: Content Leader\n\nLocation: Hybrid — San Francisco, California, United States, New York, New York, United States\n\nType: full-time\n\nSalary: 60000–60000 USD / Annual</description>\n    </item>\n    <item>\n      <title>Contract Content Lead @ Unknown (undisclosed in listing)</title>\n      <link>https://jobs.workable.com/view/r0ExampleListing00/contract-content-lead</link>\n      <guid isPermaLink=\"false\">recUnknownLead003</guid>\n      <pubDate>Mon, 07 Dec 2026 19:00:14 GMT</pubDate>\n      <category>SEO &amp; AEO</category>\n      <description>A three-month contract writing search-friendly web and app content.\n\nCategory: SEO &amp; AEO\n\nLocation: Hybrid — Munich, Bavaria, Germany\n\nType: contract</description>\n    </item>\n    <item>\n      <title>Senior Content Writer @ Initech</title>\n      <link>https://jobs.smartrecruiters.com/Initech/744000000000004-senior-content-writer</link>\n      <guid isPermaLink=\"false\">recInitechWrite04</guid>\n      <pubDate>Sat, 05 Dec 2026 11:00:13 GMT</pubDate>\n      <description>Location: Indianapolis, Indiana, United States</description>\n    </item>\n    <item>\n      <title>Brand Storyteller @ Umbrella</title>\n      <link>https://jobs.ashbyhq.com/umbrella/00000000-0000-4000-8000-000000000005</link>\n      <guid isPermaLink=\"false\">recUmbrellaStory5</guid>\n      <pubDate>Thu, 03 Dec 2026 09:30:00 GMT</pubDate>\n      <category>Storyteller</category>\n      <description>Shapes the founder&apos;s voice across social posts and launch stories.\n\nCategory: Storyteller\n\nLocation: Onsite — Vancouver, British Columbia, Canada\n\nType: freelance\n\nSalary: 80000–100000 CAD / Annual</description>\n    </item>\n    <item>\n      <title>Social Media Editor @ Acme Inc</title>\n      <link>https://job-boards.greenhouse.io/acme/jobs/4000000006</link>\n      <guid isPermaLink=\"false\">recAcmeSocial0006</guid>\n      <pubDate>Tue, 01 Dec 2026 16:45:00 GMT</pubDate>\n      <category>Audience Builder</category>\n      <description>Runs the company&apos;s social channels and weekly newsletter.\n\nCategory: Audience Builder\n\nLocation: Remote\n\nType: full-time</description>\n    </item>\n  </channel>\n</rss>\n"
+}
