@@ -417,6 +417,13 @@ def main() -> int:
     ap.add_argument("--quick", action="store_true", help="Q1-Q4 only; never counts as a gate pass")
     ap.add_argument("--skip-e2e", action="store_true")
     ap.add_argument(
+        "--e2e-elsewhere",
+        action="store_true",
+        help="Q10 isn't run here because the same commit's E2E runs on another machine (the Linux check "
+        "in WSL, whose browser can't start without system packages; D-102). Unlike --skip-e2e, the "
+        "gate can still pass; say where E2E ran",
+    )
+    ap.add_argument(
         "--ci",
         action="store_true",
         help="CI runners: Q1-Q10 as docs/ACCEPTANCE.md section 1 defines for CI; Q11 (perf) is measured "
@@ -458,7 +465,18 @@ def main() -> int:
         gate.checks.append(check_fixtures(root, m))
         gate.checks.append(check_audit(root))
         gate.checks.append(check_migrations(root))
-        gate.checks.append(check_marker("Q10", "E2E (Playwright)", "e2e", root, 2, m, args.skip_e2e))
+        if args.e2e_elsewhere and not args.skip_e2e:
+            gate.checks.append(
+                CheckResult(
+                    "Q10",
+                    "E2E (Playwright)",
+                    SKIP,
+                    "runs on another machine for this commit (--e2e-elsewhere, D-102)",
+                    required=False,
+                )
+            )
+        else:
+            gate.checks.append(check_marker("Q10", "E2E (Playwright)", "e2e", root, 2, m, args.skip_e2e))
         if args.ci:
             gate.checks.append(
                 CheckResult(

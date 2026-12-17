@@ -6,20 +6,17 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 *Updated 2026-12-17. The next steps come first; the history of what merged follows.*
 
 - **Next, in order:**
-  1. **The owner's call on merging** (2026-12-17):
-     - GitHub didn't start CI for PR #27 (Superpath) or PR #28 (patch round 5): "recent account
-       payments have failed or your spending limit needs to be increased" (the account's Billing &
-       plans). #27 passed the full gate locally on Windows; #28 passed all but the speed check,
-       which failed on battery power for `main` as well (see its gate report). Merge #27 then #28
-       once CI runs, or on the local gate (with the speed check rerun on mains power) if the owner
-       says so.
-  2. **Then the ROADMAP in order** (the owner confirmed the enterprise systems on 2026-12-17):
+  1. **The ROADMAP in order** (the owner confirmed the enterprise systems on 2026-12-17):
      - item 2's enterprise systems (iCIMS, Taleo, SuccessFactors)
      - item 3's Hacker News "Who is hiring?" (Superpath, its other half, is done)
      - item 8 (résumé versions)
      - item 5 (hiring patterns)
      - C4 (owner-led release)
      - priority 2: item 1 (add a company by its website), then item 4 (faster alerts)
+  - **Checks before each merge (D-102):** the full gate on Windows, plugged in, and Linux in CI.
+    December's free Actions allowance is used up, so GitHub won't start jobs until January 1; until
+    then run `linux_gate.sh` in WSL Ubuntu (milestone-gate skill, "On Linux"; uv and PowerShell are
+    installed there).
 
 - **v1 is done and merged into `main`** (PR #1, milestones M0–M8 plus the owner-requested work since:
   terminal/Neon Noir/Synthwave themes, the Oracle source, sample-data removal and bulk add; DECISIONS
@@ -158,6 +155,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     key, Superpath's jobs and Today's new count checked out.
   - **P-045 kept as is** (D-101): the owner decided that boards Superpath links to stay
     auto-watched (FR-303); they may revisit it if refreshes feel slow.
+  - **CI on Linux only** (PR #29, D-102; merged with #27 and #28 on local checks): December's PRs used the free $12 of Actions by the 17th
+    (Windows $5.67, macOS $4.82, Linux $1.51), so GitHub stopped starting jobs. The workflow now
+    runs Linux for PRs and pushes to `main`, and Windows or macOS only from "Run workflow". Before
+    a merge the full gate runs on the owner's Windows machine, and `linux_gate.sh` runs Linux in
+    WSL when CI can't.
   - **Open problems:** none (`docs/PROBLEMS.md`).
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
@@ -199,6 +201,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### CI on Linux only, D-102 (2026-12-17)
+- Windows, run_gate.py --milestone 8 on f973113 (mains power): Q1 to Q11 **PASS**, 1341 tests (0 skipped), coverage 97.1%, E2E and axe pass, perf within budget, 104 AT IDs. The app code is the same as PR #28's, so this also settles #28's Q11, which had failed on battery (and on `main` too).
+- Linux, `linux_gate.sh` in WSL Ubuntu (`--ci --e2e-elsewhere`) on dff210c (#27), c49e27c (#28) and f973113 (#29): Q1-Q3 and Q5-Q9 **PASS**, the AT and TODO checks pass, Q10 left to Windows; Q4 failed on all three only because `tests/unit/test_launchers.py`'s two `start.ps1` tests skipped ("PowerShell not found"). With PowerShell 7.7.1 for Linux installed in Ubuntu's home folder (the owner's OK), the rerun on dff210c, c49e27c and ac422df **PASS**: 1325, 1341 and 1341 tests, 0 skipped, coverage 97.0%, 97.1% and 97.1%.
+- Changes: `.github/workflows/ci.yml` (Linux for PRs and `main`; `workflow_dispatch` with macOS, Windows or all), `run_gate.py --e2e-elsewhere`, `scripts/linux_gate.sh`; ACCEPTANCE §1 and §5, ROADMAP "How to work" step 6, CLAUDE.md, the milestone-gate and ship-roadmap-item skills.
 ### Patch round 5: P-042 to P-044 (2026-12-17)
 - run_gate.py --milestone 8: Q1 to Q10 **PASS**, 1341 tests (0 skipped), coverage 97.1%, E2E and axe pass, 104 AT IDs. **Q11 FAIL:** AT-PERF-01's API p95 was 315 ms against 300 (Search page 377 ms of 600). Not this change: nothing here touches search, and `main` (b38fd67, checked out separately) failed the same test minutes later at 312 ms. The laptop was on battery (18%), which slows it; earlier full gates that day passed Q11. **To do:** rerun `uv run pytest -m perf` on mains power before merging.
 - Changes (D-100): the orchestrator plans the boards discovery fetches (P-042); `JobDetail.apply_via` and the job page's "Open on <board>" (P-043); `normalize.company.is_placeholder`, used by the store before recording a discovered board and by Superpath's title split (P-044); the setup notices say a first refresh takes "a few minutes".
