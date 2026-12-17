@@ -29,8 +29,16 @@
 
   <fieldset class="checks" id="sources">
     <legend>3. Which sources should it search?</legend>
-    <p class="help">All of these are free. Adzuna and USAJOBS need a free key (links below) and turn on when you paste it; the rest work as they are.</p>
-    {% for item in sources %}{% set cls = item.cls %}
+    <p class="help">All free. Adzuna and USAJOBS need a free key (below) and turn on when you paste it.</p>
+    <details class="setup-boards">
+      <summary>Company job boards <span class="muted">· used for the companies you watch ({{ boards | selectattr("enabled") | list | length }} of {{ boards | length }} on)</span></summary>
+      <p class="help">These read the job boards of companies you add on the Companies page. Leave them on unless you know you don't need one.</p>
+      {% for item in boards %}{% set cls = item.cls %}
+      <label><input type="checkbox" name="sources" value="{{ cls.id }}"{% if item.enabled %} checked{% endif %}> {{ cls.policy.display_name }}</label>
+      {% endfor %}
+    </details>
+    <p class="setup-sites-label">Job sites</p>
+    {% for item in job_sites %}{% set cls = item.cls %}
     <label><input type="checkbox" name="sources" value="{{ cls.id }}"{% if item.enabled %} checked{% endif %}> {{ cls.policy.display_name }} <span class="muted">· {{ cls.policy.good_for }}</span></label>
     {% endfor %}
     <div class="secret-fields">
@@ -55,13 +63,18 @@
 
   <fieldset class="checks">
     <legend>4. LinkedIn and Indeed (optional scraper plugin)</legend>
-    <p class="notice">{{ scraper_notice }}</p>
     {% if scraper_installed %}
+    <p class="notice">{{ scraper_notice }}</p>
     <label><input type="checkbox" name="scraper" value="on"{% if scraper_on %} checked{% endif %} aria-describedby="scraper-help"> Turn on the scraper plugin</label>
     <p id="scraper-help" class="help">Ticking this means you've read the notice above. It turns on LinkedIn and Indeed; choose other sites on the Sources page. Leaving it off is the recommended choice: everything else works without it.</p>
     {% else %}
     <label><input type="checkbox" name="scraper" value="on" disabled aria-describedby="scraper-help"> Turn on the scraper plugin</label>
     <p id="scraper-help" class="help">The plugin isn't installed, so it stays off. That's the recommended choice: everything else works without it.</p>
+    {# P-026: the notice is still here (FR-101), folded away while the plugin can't be turned on. #}
+    <details class="setup-notice">
+      <summary>What the plugin would do</summary>
+      <p class="notice">{{ scraper_notice }}</p>
+    </details>
     {% endif %}
   </fieldset>
 

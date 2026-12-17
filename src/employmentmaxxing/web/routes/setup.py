@@ -89,7 +89,8 @@ def lacks_keys(cls: type[BaseConnector], secrets: dict[str, str]) -> bool:
 def _form_context(ctx: AppContext, errors: list[str] | None = None, **values: Any) -> dict[str, Any]:
     with ctx.session_factory() as session:
         first_run = not setup_done(session)
-        sources = [  # P-025: on the first run, a source still waiting for its key starts unticked
+        # P-025: on the first run, a source still waiting for its key starts unticked.
+        sources: list[dict[str, Any]] = [
             {
                 "cls": cls,
                 "enabled": source_enabled(session, cls) and not (first_run and lacks_keys(cls, ctx.secrets)),
@@ -102,7 +103,9 @@ def _form_context(ctx: AppContext, errors: list[str] | None = None, **values: An
         "active": "setup",
         "choices": _choices(ctx),
         "remote_labels": REMOTE_LABELS,
-        "sources": sources,
+        # P-026: the company-board systems fold into one line; the job sites stay listed.
+        "boards": [item for item in sources if item["cls"].kind == "ats"],
+        "job_sites": [item for item in sources if item["cls"].kind != "ats"],
         "key_fields": [(source, name, label, name in ctx.secrets) for source, name, label in KEY_FIELDS],
         "signup": {cls.id: cls.policy.signup_url for cls in REGISTRY.values() if cls.policy.signup_url},
         "cadences": CADENCES,

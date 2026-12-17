@@ -36,7 +36,7 @@ If you're comfortable with commands, this does the same as the launchers:
    The first run installs everything into `.venv` (a few minutes), creates your data folder and opens `http://127.0.0.1:8765`. Stop it with Ctrl+C.
 3. **Update** later with `git pull`, then start it the same way (`uv run` installs anything new). Your jobs and settings live in the data folder, not in the code folder, so updating never touches them.
 
-Useful extras: `uv run employmentmaxxing serve --port 8766` (another port), `uv run employmentmaxxing doctor` (health check, and it shows where your data folder is), `uv run employmentmaxxing --help` (every command).
+Useful extras: `uv run employmentmaxxing serve --port 8766` (another port), `uv run employmentmaxxing doctor` (health check: it also tests that each job source answers, and shows where your data folder is), `uv run employmentmaxxing --help` (every command).
 
 ## Using it
 

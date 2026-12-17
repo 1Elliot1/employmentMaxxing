@@ -1,7 +1,7 @@
 """`employmentmaxxing doctor`: an environment self-check that a non-technical user can read.
 
 It never changes data: it only creates the data dir if it is missing (to test that it is
-writable). The same checks feed the app's status page.
+writable). The same checks feed the app's status page, which skips the network test.
 """
 
 from __future__ import annotations
@@ -13,10 +13,11 @@ from dataclasses import asdict, dataclass
 from enum import StrEnum
 from pathlib import Path
 
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from employmentmaxxing import __version__
+from employmentmaxxing import __version__, reachability
 from employmentmaxxing.config import (
     SECRET_KEYS,
     Paths,
@@ -29,10 +30,12 @@ from employmentmaxxing.config import (
 )
 from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.db.migrate import migration_status
+from employmentmaxxing.db.models import Company
 from employmentmaxxing.db.session import create_db_engine, fts5_available
 from employmentmaxxing.errors import ConfigError
 from employmentmaxxing.ingest.orchestrator import source_enabled
 from employmentmaxxing.ingest.policy import missing_requirements
+from employmentmaxxing.reachability import company_host, wildcard_domains
 from employmentmaxxing.sources_meta import source_name
 
 MIN_PYTHON = (3, 12)
@@ -217,21 +220,70 @@ def check_sources(paths: Paths, db_url: str) -> list[Check]:
     ]
 
 
-def check_reachability(offline: bool) -> Check:
-    """Skipped for now: a live check isn't built yet (PROBLEMS P-018), offline or not.
+def watched_boards(db_url: str) -> dict[str, tuple[str, str]]:
+    """For each system with a host per company, one watched company there: (name, board URL).
 
-    The Sources page already shows each source's last run, which answers "is it working?".
+    Only boards whose host is the system's own domain count. Empty when there's no database yet.
     """
-    return Check(
-        "reachable",
-        "Sources reachable",
-        Status.SKIP,
-        "not tested; the Sources page shows each source's last run",
-    )
+    db_file = sqlite_file_from_url(db_url)
+    if db_file is not None and not db_file.exists():
+        return {}  # doctor never creates the database
+    engine = create_db_engine(db_url)
+    boards: dict[str, tuple[str, str]] = {}
+    try:
+        with Session(engine) as session:
+            companies = session.scalars(
+                select(Company)
+                .where(Company.watched, Company.ats_type.is_not(None), Company.ats_slug.is_not(None))
+                .order_by(Company.name)
+            )
+            for company in companies:
+                connector = REGISTRY.get(company.ats_type or "")
+                if connector is None or company.ats_type in boards:
+                    continue
+                url = connector().board_url(company.ats_slug or "", company.ats_meta or {})
+                if company_host(url, wildcard_domains(connector.policy.hosts)) and url:
+                    boards[connector.id] = (company.name, url)
+    except SQLAlchemyError:
+        return {}  # not migrated yet: the database check reports that
+    finally:
+        engine.dispose()
+    return boards
 
 
-def run_doctor(data_dir: Path | None = None, *, offline: bool = False) -> Report:
-    """Run every check and return the report."""
+def check_reachability(
+    paths: Paths, db_url: str, *, offline: bool, connect: reachability.Connect | None = None
+) -> Check:
+    """Open a connection to each ready source's host, without sending a request (P-018).
+
+    `--offline` skips it, and so does the Status page: the Sources page shows each source's last run.
+    """
+    label = "Sources reachable"
+    if offline:
+        detail = "not tested; the Sources page shows each source's last run"
+        return Check("reachable", label, Status.SKIP, detail)
+    secrets = load_secrets(paths)
+    try:
+        email = contact_email(load_settings(paths))
+    except ConfigError:
+        email = None  # the contact check reports it
+    ready = [
+        REGISTRY[cid]
+        for cid, enabled in source_switches(db_url).items()
+        if enabled and not missing_requirements(REGISTRY[cid], secrets, email)
+    ]
+    targets = reachability.plan_targets(ready, watched_boards(db_url))
+    if not targets:
+        return Check("reachable", label, Status.SKIP, "no source to test")
+    outcomes = reachability.check_targets(targets, connect or reachability.tls_connect)
+    answered, detail = reachability.summarize(outcomes)
+    return Check("reachable", label, Status.OK if answered else Status.WARN, detail)
+
+
+def run_doctor(
+    data_dir: Path | None = None, *, offline: bool = False, connect: reachability.Connect | None = None
+) -> Report:
+    """Run every check and return the report. `connect` replaces the network test (tests only)."""
     paths = Paths(resolve_data_dir(data_dir))
     db_url = database_url(paths)
     checks = [
@@ -241,6 +293,6 @@ def run_doctor(data_dir: Path | None = None, *, offline: bool = False) -> Report
         check_database(db_url),
         check_fts5(),
         *check_sources(paths, db_url),
-        check_reachability(offline),
+        check_reachability(paths, db_url, offline=offline, connect=connect),
     ]
     return Report(version=__version__, data_dir=str(paths.data_dir), checks=checks)

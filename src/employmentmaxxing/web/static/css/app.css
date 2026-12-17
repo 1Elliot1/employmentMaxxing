@@ -677,6 +677,12 @@ button.secondary,
   border-radius: var(--radius);
 }
 .setup-form .checks label { display: block; margin: 0.25rem 0; }
+/* P-026: company-board systems fold into one line; the job sites follow under their own label. */
+.setup-boards { margin: 0.5rem 0 0.75rem; }
+.setup-boards > summary, .setup-notice > summary { cursor: pointer; }
+.setup-boards > .help { margin: 0.25rem 0; }
+.setup-sites-label { margin: 0.5rem 0 0; font-weight: 600; }
+.setup-notice { margin-top: 0.5rem; }
 .secret-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin-top: 1rem; }
 label.inline { display: inline; font-weight: normal; }
 .notice--problem { background: var(--fail-bg); color: var(--fail-text); border-radius: var(--radius); padding: 0.75rem 1rem; }

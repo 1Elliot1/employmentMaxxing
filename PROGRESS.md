@@ -6,8 +6,8 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 *Updated 2026-12-16. The next steps come first; the history of what merged follows.*
 
 - **Next, in order:**
-  1. **Board finder follow-ups** (problems the first real run turned up; the owner was asked on
-     2026-12-16 whether to fix them and hasn't answered yet):
+  1. **Board finder follow-ups** (problems the first real run turned up; the owner said on 2026-12-16
+     to do them after patch round 4, branch `phase2/finder-fixes`):
      - P-021, what's left: offer "Ask Claude" also when a careers page refuses the check (HTTP 403/429),
        is gone or links a dead board. 19 of Claude's 23 boards came from the company's name alone.
      - P-039: a board with no open jobs shouldn't count as found.
@@ -16,13 +16,12 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 
      Then re-run the measurement (needs the owner's OK: about $1.50) and compare it page by page with
      `docs/eval/board-finder-2026-12-16.md`.
-  2. **Patch round 4:** P-018, P-026 and P-034. Also P-035, once the owner decides what "new" means on
-     Today.
-  3. **Waiting on the owner:** PR #13 (research for ROADMAP item 3, job sources for the copywriter,
-     docs only, branch `phase2/copywriting-sources`) needs their review before anything is built from it.
-  4. **Then the ROADMAP in order:**
+  2. **Waiting on the owner:** P-035, what "new" means on Today (jobs not yet opened, as Triage
+     counts, or found since the last visit). And which of the copywriter's sources to build: PR #13's
+     research (merged) recommends only Superpath's RSS feed.
+  3. **Then the ROADMAP in order:**
      - item 2's enterprise systems (iCIMS, Taleo, SuccessFactors)
-     - item 3 (after PR #13)
+     - item 3 (once the owner picks from `docs/research/copywriting-sources.md`)
      - item 8 (résumé versions)
      - item 5 (hiring patterns)
      - C4 (owner-led release)
@@ -55,7 +54,9 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     notices as a warning; shown as a "Hiring now" tab on Companies). Not scheduled; talk it through
     with the owner first.
   - **Item 3, sources for the owners' fields:** the owner had no list of copywriting boards like HN's
-    "Who is hiring?" (2026-12-11). The research is in PR #13 (docs only), waiting on the owner's review.
+    "Who is hiring?" (2026-12-11). The research merged on 2026-12-16 (PR #13, docs only,
+    `docs/research/copywriting-sources.md`): Superpath's job-board RSS feed is the one strong
+    candidate. Nothing is built until the owner picks.
   - **Owner request, plainer wording and terminal install docs: merged** (PR #6, D-084). The pages no
     longer talk about the app in the third person; the README explains installing from a terminal.
     CI passed on Linux, Windows and macOS.
@@ -107,10 +108,14 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
       (413k cache-read and 233k cache-write tokens; 11k output tokens). No run reached a cap.
     - Checked after the run: no trace of the key in the app's logs (no `sk-ant`, no auth header), and
       each run logged only its outcome, model and cost.
-  - **Open problems for the next patch round:** P-018, P-021 and P-026 (older), and P-034 (Saved
-    searches on narrow screens) and P-035 (starting Triage empties Today: needs the owner's call on what
-    "new" means there) from the third click-through, and P-038 to P-040 from the board finder's first
-    real run (`docs/PROBLEMS.md`).
+  - **Patch round 4, P-018, P-026 and P-034: merged** (PR #22, D-095; gate report below). `doctor`
+    tests that each ready source answers by opening a TLS connection to its host, without sending a
+    request (no API budget spent). Setup's sources step folds the 11 company-board systems into one
+    line, and the plugin notice while the plugin isn't installed. Saved searches is a list of cards
+    below 48rem.
+  - **Open problems:** P-021 and P-038 to P-040, the board finder's follow-ups (next), and P-035
+    (starting Triage empties Today: needs the owner's call on what "new" means there)
+    (`docs/PROBLEMS.md`).
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
@@ -151,6 +156,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2: patch round 4, P-018, P-026 and P-034 (2026-12-16)
+- run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1240 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 104 AT IDs.
+- Changes (D-095): `reachability.py` and `doctor`'s "Sources reachable" row (a TLS handshake per ready source's host, no request sent; per-company systems tested on a watched company's board; a source that doesn't answer is a warning); Setup's company-board fold and the folded plugin notice; Saved searches as cards below 48rem, with the summary wrapping at every width.
+- New tests (32): `tests/unit/test_reachability.py` (20), four doctor tests in `tests/integration/test_cli.py`, `tests/integration/web/test_patch_round_4.py` (6), `tests/e2e/test_patch_round_4_ui.py` (2: Saved searches at 375 px with nothing past the right edge and a table at 1280 px; the Setup fold). The phone test first failed on the search summary: row headers never wrap (`tbody th`), now overridden for this table.
+- Checked by eye in screenshots: Saved searches at 375, 820 and 1280 px, Setup steps 3 and 4.
 ### Phase 2 item 12: Claude board finder (2026-12-16)
 - run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1210 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 104 AT IDs (AT-AGENT-01..10 added). An earlier run passed too (1204 tests, 96.4%), but the `find-board` command was only 10.6% covered. Its tests were added, plus a fix so a run whose API client fails to build is still marked finished, and the gate was run again.
 - Changes (D-094): `src/employmentmaxxing/agent/` (pricing, spend log, the two tools, the loop, the background manager); migration 0005 (`agent_run`); Settings section; "Ask Claude to look for the board" on the add-company result with a polled progress panel; `employmentmaxxing find-board`; `anthropic` 2.22.0 as a dependency, imported only when a run starts; `sk-ant-…`/`x-api-key` log redaction and the SDK loggers kept at WARNING.

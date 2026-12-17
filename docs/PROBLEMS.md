@@ -11,10 +11,7 @@ then move it to **Fixed** with the PR number.
 
 ### Bugs
 
-- **P-018 · bug · M · `doctor` doesn't test that sources are reachable.** SPEC §6.12 asks `doctor` to
-  check that each enabled source answers (skipped offline). It reports "not tested" and points to the
-  Sources page, which shows each source's last run. A real check must not spend API budgets (Adzuna
-  allows 15 calls a day), so it should only open a connection to each source's host. See D-085.
+None open apart from P-038 (below).
 
 ### UX
 
@@ -37,20 +34,9 @@ under a minute), and 72 real careers pages through the add-company check.
   never get it. 19 of Claude's 23 boards were built from the company's name and needed nothing from the
   page, so offering the finder on those failures too would likely reach most of them. Without the
   finder, nothing changes.
-- **P-026 · UX · S · Setup's sources step is long and technical.** Step 3 lists 19 sources with terms
-  like "true first-published dates" and "schema.org JobPosting", and step 4 is about a plugin that
-  isn't installed. The page is about three screens tall. Fix: one line for the 11 company-board systems
-  ("Company job boards: used for companies you watch"), with the list in a closed `<details>`; hide
-  step 4 when the plugin isn't installed.
-
 Found 2026-12-16 in a third click-through, after patch round 3: a fresh install set up as the
 copywriter, the scheduler's first refresh (23 s), Search, a job page, Triage, Saved searches, Today
 and Sources at 561 px wide.
-
-- **P-034 · UX · S–M · Saved searches scrolls sideways on narrow screens.** Below about 700 px the table
-  is wider than the page: "Email me" and the row actions are off to the right, and the "New since you
-  last looked" heading wraps over four lines. Fix idea: below the two-column width, show each saved
-  search as a stacked card (name and summary, new count, Email me, actions).
 
 Found 2026-12-16 in the board finder's first real run (71 careers pages; PROGRESS.md):
 
@@ -91,6 +77,28 @@ Today and Triage ("Job 1 of 54"), "Back to search" keeping the filters, the head
 scheduler's refresh, and no browser-console errors under the strict CSP.
 
 ## Fixed
+
+Fixed in PR #22 (D-095):
+
+- **P-018 · bug · M · `doctor` doesn't test that sources are reachable.** SPEC §6.12 asks `doctor` to
+  check that each enabled source answers (skipped offline). It reports "not tested" and points to the
+  Sources page, which shows each source's last run. A real check must not spend API budgets (Adzuna
+  allows 15 calls a day), so it should only open a connection to each source's host. See D-085.
+  Fix: `doctor` opens a TLS connection to each ready source's host and closes it, without sending a
+  request; per-company systems are tested on one watched company's board. A source that doesn't
+  answer is a warning. `--offline` and the Status page skip it.
+- **P-026 · UX · S · Setup's sources step is long and technical.** Step 3 lists 19 sources with terms
+  like "true first-published dates" and "schema.org JobPosting", and step 4 is about a plugin that
+  isn't installed. The page is about three screens tall. Fix idea: one line for the 11 company-board systems
+  ("Company job boards: used for companies you watch"), with the list in a closed `<details>`; hide
+  step 4 when the plugin isn't installed.
+  Fix: the company-board systems are one closed line with an "N of 11 on" count; the job sites stay
+  listed. Step 4 stays (FR-101), but its notice is folded away while the plugin isn't installed.
+- **P-034 · UX · S–M · Saved searches scrolls sideways on narrow screens.** Below about 700 px the table
+  is wider than the page: "Email me" and the row actions are off to the right, and the "New since you
+  last looked" heading wraps over four lines. Fix idea: below the two-column width, show each saved
+  search as a stacked card (name and summary, new count, Email me, actions).
+  Fix: below 48rem each saved search is a card; the summary wraps at every width.
 
 Fixed in PR #18 (D-093):
 
