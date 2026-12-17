@@ -15,16 +15,7 @@ None open.
 
 ### UX
 
-Found 2026-12-16 in a third click-through, after patch round 3: a fresh install set up as the
-copywriter, the scheduler's first refresh (23 s), Search, a job page, Triage, Saved searches, Today
-and Sources at 561 px wide.
-
-- **P-035 · UX · M · Starting Triage empties Today.** Opening a saved search's Triage counts as a visit,
-  so after looking at 1 of 54 jobs Today said "Nothing new in your saved searches since you last
-  looked" and the other 53 unopened jobs were gone from the home page (Triage still listed them).
-  Fix idea: Today counts each saved search's jobs not yet opened, as Triage does, and keeps "new
-  since your last visit" for the Saved searches page and the email. Needs a decision (FR-606 defines
-  "new" as found since the last visit; P-013 lined up the two counts' wording).
+None open.
 
 ### Checked and fine (2026-12-11)
 
@@ -41,6 +32,19 @@ Today and Triage ("Job 1 of 54"), "Back to search" keeping the filters, the head
 scheduler's refresh, and no browser-console errors under the strict CSP.
 
 ## Fixed
+
+Fixed in PR #26 (D-098; the owner decided that "new" on Today means not opened yet):
+
+Found 2026-12-16 in a third click-through, after patch round 3: a fresh install set up as the
+copywriter, the scheduler's first refresh (23 s), Search, a job page, Triage, Saved searches, Today
+and Sources at 561 px wide.
+
+- **P-035 · UX · M · Starting Triage empties Today.** Opening a saved search's Triage counts as a visit,
+  so after looking at 1 of 54 jobs Today said "Nothing new in your saved searches since you last
+  looked" and the other 53 unopened jobs were gone from the home page (Triage still listed them).
+  Fix idea: Today counts each saved search's jobs not yet opened, as Triage does, and keeps "new
+  since your last visit" for the Saved searches page and the email. Needs a decision (FR-606 defines
+  "new" as found since the last visit; P-013 lined up the two counts' wording).
 
 Fixed in PR #25 (D-097):
 

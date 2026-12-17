@@ -49,7 +49,8 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
   - [ ] Recruitee last: from 10 February 2027 its Careers Site API needs a token from each company
     and its XML feed is for job-board partners (D-083). Revisit once that change is live.
 - [ ] iCIMS, Oracle Taleo, SAP SuccessFactors: the big enterprise systems (hospitals, universities,
-  contractors, insurers); harder, often HTML/JSON-LD rather than a clean API.
+  contractors, insurers); harder, often HTML/JSON-LD rather than a clean API. The owner confirmed
+  them on 2026-12-17, after Superpath and a click-through of what changed since patch round 3.
 - **Why:** many employers post only on their own system. Those jobs appear there first, with real
   dates, and many never get paid placement on LinkedIn. Applying in the first day or two is one of
   the few things that reliably helps.
@@ -80,7 +81,7 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 - [ ] Writing and content boards for the copywriter: shortlist with the owner, then add only those
   with a public feed or API and terms that allow it.
   - Shortlist researched 2026-12-11: `docs/research/copywriting-sources.md`. Superpath's job-board
-    RSS feed is the one strong candidate; the owner picks before anything is built.
+    RSS feed is the one strong candidate. The owner chose it on 2026-12-17: build Superpath only.
 - [ ] USAJOBS and Adzuna are already built: the owners only need free keys (Setup page).
 - **Why:** LinkedIn is where everyone applies; niche boards and direct posts have far fewer applicants
   per job.

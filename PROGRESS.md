@@ -6,12 +6,13 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 *Updated 2026-12-17. The next steps come first; the history of what merged follows.*
 
 - **Next, in order:**
-  1. **Waiting on the owner:** P-035, what "new" means on Today (jobs not yet opened, as Triage
-     counts, or found since the last visit). And which of the copywriter's sources to build: PR #13's
-     research (merged) recommends only Superpath's RSS feed.
-  2. **Then the ROADMAP in order:**
+  1. **Superpath's job-board RSS feed** for the copywriter (ROADMAP item 3; the owner chose it on
+     2026-12-17, following PR #13's research in `docs/research/copywriting-sources.md`).
+  2. **A click-through as the copywriter** of what changed since the third one (the board finder's
+     screens, the name warning, Superpath's jobs, Today's new count); fix what it finds as a patch round.
+  3. **Then the ROADMAP in order** (the owner confirmed the enterprise systems on 2026-12-17):
      - item 2's enterprise systems (iCIMS, Taleo, SuccessFactors)
-     - item 3 (once the owner picks from `docs/research/copywriting-sources.md`)
+     - item 3's Hacker News "Who is hiring?" (Superpath, its other half, is step 1)
      - item 8 (résumé versions)
      - item 5 (hiring patterns)
      - C4 (owner-led release)
@@ -139,8 +140,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
       calls, 603k cache-read and 285k cache-write input tokens, 19k output). The 17 new pages cost 2 to
       7 cents each. This month's spend is now $3.39 of the owner's $5.00. No run reached a cap, and
       the output has no trace of the key.
-  - **Open problems:** P-035 (starting Triage empties Today: needs the owner's call on what "new"
-    means there) (`docs/PROBLEMS.md`).
+  - **P-035 fixed** (PR #26, D-098): the owner decided that "new" on Today means not opened yet, so
+    Today counts what Triage goes through and starting Triage no longer empties it. The Saved
+    searches page and the email keep "new since you last looked".
+  - **Open problems:** none (`docs/PROBLEMS.md`).
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
@@ -181,6 +184,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2: P-035, "new" on Today (2026-12-17)
+- run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1293 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 104 AT IDs.
+- Changes (D-098, the owner's decision): `today.triage_picks` counts each saved search's unseen matches (`triage.unseen_ids`, capped at `QUEUE_LIMIT`, shown as "200+") instead of the jobs found since the last visit; the "older jobs" note is gone and a help line says what "new" means; the empty state reads "Nothing new: you've seen every job in your saved searches."
+- New tests (3): `tests/integration/web/test_today_new_jobs.py` (starting Triage and seeing one job leaves the rest on Today while the Saved searches page still counts since the last visit; jobs from before the last visit count until seen; a full queue is marked). Updated: the P-013 test, the Today page test and the Today E2E journey, which now checks the demo search stays listed with fewer new jobs after triaging one.
 ### Phase 2: P-041, SmartRecruiters empty boards (2026-12-17)
 - run_gate.py --milestone 8: Q1 to Q11 **PASS** on the second run, 1290 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 104 AT IDs. The first run failed only Q1 and Q2 (one long line and the formatting of the new test file); the second ran after `ruff format`.
 - Changes (D-097): SmartRecruiters' `board_name` opens `careers.smartrecruiters.com/{company}` (not followed) when the list is empty: the redirect to `jobs.smartrecruiters.com` raises NotFound, "Careers at <Name>" gives the name (`careers_page_name`), anything else keeps the board. `confirm` passes NotFound on for an empty board only. `careers.smartrecruiters.com` added to the connector's hosts.

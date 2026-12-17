@@ -22,6 +22,7 @@ v1.0.0 will be tagged once CI passes on Linux and macOS and the owner signs off 
 - The README's Quick start also explains installing and starting from a terminal (uv, `git clone`, `uv run employmentmaxxing serve --open`) and how to update.
 
 ### Fixed (phase 2)
+- Starting a saved search's Triage no longer empties Today. "New" on Today now means a job you haven't opened or seen in Triage yet, so a search stays listed, with the count going down, until you've seen its jobs. The Saved searches page and the daily email still count jobs found since you last looked.
 - A SmartRecruiters link for a company that isn't on SmartRecruiters is no longer accepted as a board with 0 jobs (SmartRecruiters answers "0 jobs" for any name). An empty SmartRecruiters board is now checked on its public careers page, which also gives the company's name. This affects Add a company, bulk add and the Claude board finder.
 - The Claude board finder is also offered when the careers page refuses the check (HTTP 403 or 429), can't be reached, or links a job board that no longer exists, and Claude is told which of these happened. Before, it was offered only when the page opened and showed no board.
 - When Claude finds a board with no open jobs, it now says "found a job board, but it lists no open jobs right now" (often a board the company stopped using) and offers "Watch it anyway", instead of reporting it as found.
