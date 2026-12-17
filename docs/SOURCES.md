@@ -194,6 +194,13 @@ General rules for every connector:
 - **Confirmed 2026-12-09:** `description` is a plain-text snippet of about 300 characters in CDATA (not the full ad), so the connector sets `provides_full_description=false`. There is no location element: "remote" is inferred only when the title or snippet says so.
 - **Content:** writing, copywriting, editing, content and newsletter roles, many contract/freelance. A core source for the copywriting profile.
 
+### Superpath Jobs (added 2026-12-17, D-099)
+- **Feed:** `https://jobs.superpath.co/api/rss.xml`, linked as "RSS feed" from the job board's footer. `robots.txt` allows everything; no terms page exists (research: `docs/research/copywriting-sources.md`). Polite use: one request an hour at most (`min_interval`), one at a time.
+- **Items (confirmed 2026-12-17, 161 items from 2026-11-18 to 2026-12-16):** `title` is `"Role @ Company"` (split on the last `" @ "`; "Unknown" or "Unknown (undisclosed in listing)" becomes "Unknown (Superpath)"); `link` is the employer's own posting on 160 of 161 (Ashby, Greenhouse, Workable, Lever, Rippling, SmartRecruiters…), otherwise Superpath's page (`?job=<guid>`); `guid` is Superpath's record id (`rec…`, used as the id); `pubDate` is when Superpath added the job (→ `approx`); one `category` (Writer, Storyteller, Content Leader, SEO & AEO, Audience Builder, Content Engineer; one item had none).
+- **Description:** a plain-text summary written by Superpath (not the employer's ad, so `provides_full_description=false`), then `Category:`, `Location:`, `Type:` (full-time, contract, freelance) and, on 85 of 161, `Salary:` lines. Salaries read `135000–185000 USD / Annual` (en dash; USD, CAD, GBP and EUR seen) → structured. Locations read `Hybrid — Munich, Bavaria, Germany` (em dash after the work mode); several places follow one another, each ending with its country, and the region is dropped outside the US because the location parser doesn't know it. One item had only a `Location:` line.
+- **Links:** the employer links feed discovery (FR-303): new Ashby, Greenhouse, Lever and SmartRecruiters boards are suggested or watched like any other aggregator's.
+- **Content:** hand-picked content marketing jobs (writers, content leads, SEO, social), many in the US, a third remote, with UK and EU jobs too. A core source for the copywriting profile, turned on with `sources.superpath: true`; a profile without the key follows `problogger`.
+
 ---
 
 ## Tier 4: Scraper plugin (opt-in, see SPEC §11)
@@ -213,7 +220,7 @@ General rules for every connector:
 
 | Profile | Highest-yield sources |
 |---|---|
-| Copywriting & Content | ProBlogger, WWR (Sales & Marketing, All Other), Jobicy (`copywriting`), Remotive (writing), Himalayas, Adzuna, USAJOBS (1082/1035/1083), discovered agency/brand ATS boards, JobSpy (opt-in) |
+| Copywriting & Content | Superpath, ProBlogger, WWR (Sales & Marketing, All Other), Jobicy (`copywriting`), Remotive (writing), Himalayas, Adzuna, USAJOBS (1082/1035/1083), discovered agency/brand ATS boards, JobSpy (opt-in) |
 | Marketing & Advertising | WWR (Sales & Marketing), Jobicy (`marketing`), Remotive (marketing), Himalayas, Adzuna, ATS boards, JobSpy |
 | Security Eng & Automation | ATS boards (Greenhouse/Lever/Ashby/Workday-heavy), Adzuna, USAJOBS (2210), Himalayas, WWR (DevOps), JobSpy |
 | Security Data & ML | ATS boards, Adzuna, USAJOBS (1560/2210), Himalayas, JobSpy |

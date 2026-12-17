@@ -229,5 +229,6 @@ by email or by hand.
 ## Next step
 
 The owner picks. If Superpath is chosen, add its entry to `docs/SOURCES.md` (Tier 3: RSS feeds)
-and build it with `add-source-connector`, recording fixtures with `record-test-fixture`. Separately,
+and build it with `add-source-connector`, recording fixtures with `record-test-fixture`.
+(Done 2026-12-17: the owner chose Superpath, built in PR #27, D-099.) Separately,
 `docs/SOURCES.md` can mark The Muse as unavailable.

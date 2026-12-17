@@ -1,1 +1,1 @@
-"""RSS job feeds (We Work Remotely, ProBlogger)."""
+"""RSS job feeds (We Work Remotely, ProBlogger, Superpath)."""

@@ -42,6 +42,7 @@ BY_HOST = {
     "remoteok.com": ("remoteok", "feed_basic"),
     "weworkremotely.com": ("wwr", "feed_sales_marketing"),
     "problogger.com": ("problogger", "feed_basic"),
+    "jobs.superpath.co": ("superpath", "feed_basic"),
 }
 DISABLED = {"remotive", "jobicy", "lever"}
 
@@ -103,7 +104,7 @@ def test_AT_PRIV_01_refresh_contacts_only_enabled_sources(ctx: AppContext) -> No
         "himalayas.app",
         "remoteok.com",
     }
-    assert expected | {"weworkremotely.com", "problogger.com"} <= set(contacted)
+    assert expected | {"weworkremotely.com", "problogger.com", "jobs.superpath.co"} <= set(contacted)
     assert {run.source for run in report.runs if run.status == "ok"} >= {  # type: ignore[attr-defined]
         "greenhouse",
         "adzuna",
@@ -112,4 +113,5 @@ def test_AT_PRIV_01_refresh_contacts_only_enabled_sources(ctx: AppContext) -> No
         "remoteok",
         "wwr",
         "problogger",
+        "superpath",  # on through ProBlogger: the profile has no `superpath` key (D-099)
     }

@@ -1,7 +1,7 @@
 """Contract tests for the no-key keyword sources and feeds. docs/ACCEPTANCE.md §3.2.
 
 Remotive, Himalayas, Jobicy and RemoteOK (recorded, anonymized fixtures), plus the shared
-AT-SRC-02/03/04 checks for every source in SOURCES below (WWR and ProBlogger included).
+AT-SRC-02/03/04 checks for every source in SOURCES below (WWR, ProBlogger and Superpath included).
 """
 
 from __future__ import annotations
@@ -54,6 +54,7 @@ SOURCES = {
         4,
     ),
     "problogger": ("https://problogger.com/jobs/wpjobboard/xml/rss/", "problogger", "feed_basic", 4),
+    "superpath": ("https://jobs.superpath.co/api/rss.xml", "superpath", "feed_basic", 6),
 }
 
 
@@ -61,6 +62,8 @@ SOURCES = {
 def setup(ctx: AppContext, frozen_clock: FrozenClock) -> AppContext:
     frozen_clock.set(LATER)
     ctx.paths.role_profiles_path.write_text(PROFILE, encoding="utf-8")
+    # Superpath links employers' boards: discovery would fetch them too (tested in test_superpath.py).
+    ctx.settings = replace(ctx.settings, auto_watch_discovered=False)
     return ctx
 
 

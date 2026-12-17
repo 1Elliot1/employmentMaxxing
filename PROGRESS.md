@@ -6,13 +6,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 *Updated 2026-12-17. The next steps come first; the history of what merged follows.*
 
 - **Next, in order:**
-  1. **Superpath's job-board RSS feed** for the copywriter (ROADMAP item 3; the owner chose it on
-     2026-12-17, following PR #13's research in `docs/research/copywriting-sources.md`).
-  2. **A click-through as the copywriter** of what changed since the third one (the board finder's
+  1. **A click-through as the copywriter** of what changed since the third one (the board finder's
      screens, the name warning, Superpath's jobs, Today's new count); fix what it finds as a patch round.
-  3. **Then the ROADMAP in order** (the owner confirmed the enterprise systems on 2026-12-17):
+  2. **Then the ROADMAP in order** (the owner confirmed the enterprise systems on 2026-12-17):
      - item 2's enterprise systems (iCIMS, Taleo, SuccessFactors)
-     - item 3's Hacker News "Who is hiring?" (Superpath, its other half, is step 1)
+     - item 3's Hacker News "Who is hiring?" (Superpath, its other half, is done)
      - item 8 (résumé versions)
      - item 5 (hiring patterns)
      - C4 (owner-led release)
@@ -143,6 +141,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   - **P-035 fixed** (PR #26, D-098): the owner decided that "new" on Today means not opened yet, so
     Today counts what Triage goes through and starting Triage no longer empties it. The Saved
     searches page and the email keep "new since you last looked".
+  - **Superpath added** (PR #27, D-099; ROADMAP item 3, the owner's pick): the copywriter's
+    hand-picked content marketing feed, about 40 jobs a week (161 on 2026-12-17, 85 with a salary,
+    160 linking the employer's own posting, which feeds discovery). It runs for profiles with
+    `sources.superpath: true`, and for older profiles that read ProBlogger. The owner's own copy has
+    such a profile, so it starts with the next refresh after updating.
   - **Open problems:** none (`docs/PROBLEMS.md`).
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
@@ -184,6 +187,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2 item 3: Superpath's job feed (2026-12-17)
+- run_gate.py --milestone 8: Q1 to Q11 **PASS** on the third run, 1325 tests (0 skipped), coverage 97.1%, E2E and axe pass, perf within budget, 104 AT IDs. The first run stopped at lint (three en dashes in the new test file; now written as escapes). The second failed only Q11: AT-PERF-01's API p95 was 350 ms against 300 (Search page 442 ms of 600); search code is unchanged, the perf tests then passed alone, and the full gate passed after.
+- Changes (D-099): `connectors/feeds/superpath.py` (title split on " @ ", the Location/Type/Salary lines, places split at each country, the employer link as `direct_url`, `wants_superpath` with the ProBlogger fallback); registry, `sources_meta`, the profile editor's box, `superpath: true` on the bundled copywriting profile; SOURCES, ACCEPTANCE (connector list), ROADMAP item 3.
+- New tests (32): `tests/integration/connectors/test_superpath.py` (29: the fixture's six items, how their places parse, places, locations, salaries, titles, when it runs, a refresh that stores the jobs and records the linked boards, the profile editor's box) and Superpath in the shared AT-SRC-02/03/04 tests (3). The privacy test now serves and expects the feed. The fixture (`superpath/feed_basic`) keeps the live feed's structure with fictional companies, links and summaries. Also run against the whole live feed (161 items) outside the tests: every item parses, and every place resolves to a country except two that give only "Onsite".
 ### Phase 2: P-035, "new" on Today (2026-12-17)
 - run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1293 tests (0 skipped), coverage 97.0%, E2E and axe pass, perf within budget, 104 AT IDs.
 - Changes (D-098, the owner's decision): `today.triage_picks` counts each saved search's unseen matches (`triage.unseen_ids`, capped at `QUEUE_LIMIT`, shown as "200+") instead of the jobs found since the last visit; the "older jobs" note is gone and a help line says what "new" means; the empty state reads "Nothing new: you've seen every job in your saved searches."
