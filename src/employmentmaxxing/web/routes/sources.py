@@ -9,6 +9,8 @@
 
 from __future__ import annotations
 
+import json
+from datetime import datetime, timedelta
 from typing import Annotated, Any, cast
 
 from fastapi import APIRouter, Depends, Form, Request
@@ -20,6 +22,7 @@ from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.ingest.orchestrator import set_source_enabled
 from employmentmaxxing.ingest.refresh_manager import RefreshManager, RefreshState
 from employmentmaxxing.runtime import AppContext
+from employmentmaxxing.scheduler import next_refresh_at
 from employmentmaxxing.sources_status import (
     KIND_LABELS,
     any_watched,
@@ -73,7 +76,18 @@ def refresh_context(ctx: AppContext, state: RefreshState) -> dict[str, Any]:
     }
 
 
-def _list_context(ctx: AppContext, state: RefreshState) -> dict[str, Any]:
+def next_refresh(request: Request, ctx: AppContext) -> dict[str, Any]:
+    """P-053: when the scheduler's next refresh is due, for the cards' "Next run". With no scheduler
+    (a test app, or `serve` without one) `next_refresh` is None and the cards say "When you refresh"."""
+    if not getattr(request.app.state, "scheduler_enabled", False):
+        return {"next_refresh": None, "next_refresh_due": False}
+    now = ctx.clock.now()
+    with ctx.session_factory() as session:
+        due: datetime = next_refresh_at(session, timedelta(hours=ctx.settings.refresh_interval_hours), now)
+    return {"next_refresh": due, "next_refresh_due": due <= now}
+
+
+def _list_context(request: Request, ctx: AppContext, state: RefreshState) -> dict[str, Any]:
     with ctx.session_factory() as session:
         cards = source_cards(session, ctx.settings, ctx.secrets, ctx.contact_email, ctx.clock.now())
         plugin = plugin_state(session, ctx.settings)
@@ -89,6 +103,7 @@ def _list_context(ctx: AppContext, state: RefreshState) -> dict[str, Any]:
         "plugin_sites": [c for c in cards if c.kind == "scraper"],
         "state": state,
         "status_labels": STATUS_LABELS,
+        **next_refresh(request, ctx),
     }
 
 
@@ -97,7 +112,7 @@ def sources_page(request: Request, ctx: ContextDep, templates: TemplatesDep) -> 
     """All sources, grouped by kind."""
     state = refresh_manager(request).snapshot()
     return templates.TemplateResponse(
-        request, "pages/sources.html", {"active": "sources", **_list_context(ctx, state)}
+        request, "pages/sources.html", {"active": "sources", **_list_context(request, ctx, state)}
     )
 
 
@@ -108,7 +123,7 @@ def sources_list(request: Request, ctx: ContextDep, templates: TemplatesDep) -> 
     return templates.TemplateResponse(
         request,
         "partials/sources_list.html",
-        _list_context(ctx, state),
+        _list_context(request, ctx, state),
         status_code=200 if state.running else STOP_POLLING,
     )
 
@@ -136,7 +151,7 @@ def plugin_on(
                     set_source_enabled(session, cls.id, cls.id in chosen)
     if not wants_partial(request):
         return RedirectResponse("/sources", status_code=303)
-    context = _list_context(ctx, refresh_manager(request).snapshot())
+    context = _list_context(request, ctx, refresh_manager(request).snapshot())
     context["plugin_notice"] = notice
     return templates.TemplateResponse(request, "partials/sources_list.html", context)
 
@@ -151,7 +166,7 @@ def plugin_off(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Re
                 set_source_enabled(session, cls.id, False)
     if not wants_partial(request):
         return RedirectResponse("/sources", status_code=303)
-    context = _list_context(ctx, refresh_manager(request).snapshot())
+    context = _list_context(request, ctx, refresh_manager(request).snapshot())
     context["plugin_notice"] = "The scraper plugin is off. Nothing will be read from those sites."
     return templates.TemplateResponse(request, "partials/sources_list.html", context)
 
@@ -179,7 +194,13 @@ def source_toggle(
     return templates.TemplateResponse(
         request,
         "partials/source_card.html",
-        {"card": card, "state": state, "status_labels": STATUS_LABELS, "nobody_watched": nobody_watched},
+        {
+            "card": card,
+            "state": state,
+            "status_labels": STATUS_LABELS,
+            "nobody_watched": nobody_watched,
+            **next_refresh(request, ctx),
+        },
     )
 
 
@@ -192,7 +213,7 @@ def source_run(source_id: str, request: Request, ctx: ContextDep, templates: Tem
     started = manager.start([source_id])
     if not wants_partial(request):
         return RedirectResponse("/sources", status_code=303)
-    context = _list_context(ctx, manager.snapshot())
+    context = _list_context(request, ctx, manager.snapshot())
     if not started:
         context["notice"] = "A refresh is already running. Try this source again when it finishes."
     response = templates.TemplateResponse(request, "partials/sources_list.html", context)
@@ -230,7 +251,12 @@ def refresh_status(request: Request, ctx: ContextDep, templates: TemplatesDep) -
     )
     if idle_check and state.running:  # a refresh started elsewhere: wake the Sources list too
         response.headers["HX-Trigger"] = "refresh-started"
-    elif not state.running and not idle_check and state.fetching:
-        # P-046: newly watched companies' jobs are in, so the Companies list shows their counts
-        response.headers["HX-Trigger"] = "companies-changed"
+    elif not state.running and not idle_check:
+        # The poll that sees a refresh end. P-050: Search shows what it found ("refresh-finished",
+        # with the count of new jobs); P-046: after a fetch of newly watched companies, the
+        # Companies list shows their jobs too.
+        events: dict[str, Any] = {"refresh-finished": {"new": sum(p.new for p in state.sources.values())}}
+        if state.fetching:
+            events["companies-changed"] = ""
+        response.headers["HX-Trigger"] = json.dumps(events)
     return response

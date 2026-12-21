@@ -66,7 +66,7 @@ def test_P005_filter_panel_counts_its_filters_and_closes_on_narrow_screens(seede
 
 def test_P006_empty_search_points_at_the_refresh_button(web: TestClient) -> None:
     """No repeated "No jobs yet", no terminal command; the Refresh button and Companies instead."""
-    empty = _section(web.get("/search").text, '<div class="empty-state">', "</div>")
+    empty = _section(web.get("/search").text, '<div class="empty-state"', "</div>")
     assert empty.count("No jobs yet") == 1
     assert "employmentmaxxing refresh" not in empty and "turn on job sources" not in empty
     assert "press <strong>Refresh now</strong> at the top" in empty and 'href="/companies"' in empty

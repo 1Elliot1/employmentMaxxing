@@ -210,7 +210,10 @@ def board_url_for(company: Company) -> str | None:
 
 
 def list_companies(session: Session, tab: str, matching: dict[int, int] | None = None) -> list[CompanyRow]:
-    """Companies for a tab: watched, discovered (found by discovery, not watched), ignored."""
+    """Companies for a tab: watched, discovered (found by discovery, not watched), ignored.
+
+    Those with the most jobs matching the profiles (`matching`) come first, then the rest by name,
+    so a long list of auto-watched boards doesn't bury the ones worth a look (P-054)."""
     query = select(Company)
     if tab == "ignored":
         query = query.where(Company.ignored.is_(True))
@@ -235,9 +238,10 @@ def list_companies(session: Session, tab: str, matching: dict[int, int] | None =
         if row[0] is not None
     }
     matching = matching or {}
-    return [
+    rows = [
         CompanyRow(c, open_counts.get(c.id, 0), matching.get(c.id, 0), board_url_for(c)) for c in companies
     ]
+    return sorted(rows, key=lambda row: -row.matching_jobs)  # stable: equal counts stay A to Z
 
 
 def update_company(session: Session, company_id: int, action: str) -> Company:

@@ -20,7 +20,7 @@ from employmentmaxxing.profiles import ProfilesResult
 from employmentmaxxing.scoring.engine import bucket
 from employmentmaxxing.search.filters import parse_filters
 from employmentmaxxing.search.service import matching_ids
-from employmentmaxxing.tracker.service import TrackerConfig
+from employmentmaxxing.tracker.service import FOLLOW_UP, TrackerConfig
 from employmentmaxxing.tracker.statuses import CLOSED_STATUSES
 from employmentmaxxing.tracker.views import AppView, attention, load_views
 from employmentmaxxing.triage import QUEUE_LIMIT, unseen_ids
@@ -168,10 +168,16 @@ def unseen_good_matches(
 
 
 def is_interview(view: AppView) -> bool:
-    """An interview stage, or a next step that names an interview."""
+    """An interview stage, or a next step that names an interview.
+
+    The automatic "Follow up" set a week after applying (FR-904) is never an interview, even once
+    the application has moved on to Screening (P-051)."""
     if view.status in CLOSED_STATUSES:
         return False
-    return view.status in INTERVIEW_STATUSES or bool(_INTERVIEW_WORDS.search(view.next_action or ""))
+    step = (view.next_action or "").strip()
+    if step.casefold() == FOLLOW_UP.casefold():
+        return False
+    return view.status in INTERVIEW_STATUSES or bool(_INTERVIEW_WORDS.search(step))
 
 
 def upcoming_interviews(views: list[AppView], today: date, days: int = UPCOMING_DAYS) -> list[AppView]:

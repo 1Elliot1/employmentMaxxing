@@ -2,7 +2,7 @@
 
 Bugs and rough edges found while using the app, kept here so they can be fixed in batches ("patch
 rounds") instead of interrupting roadmap work. Pick any open item, fix it on a branch with its test,
-then move it to **Fixed** with the PR number. Number new items from P-050 (P-049 is the highest so far).
+then move it to **Fixed** with the PR number. Number new items from P-055 (P-054 is the highest so far).
 
 **Kind:** *bug* = something is wrong or untrue; *UX* = it works but is confusing or awkward.
 **Size:** S = under an hour or so; M = a few hours.
@@ -69,6 +69,61 @@ salary scored as structured, the approximate date). 89 of Superpath's 161 jobs m
 employer's posting, and where the board's date is newer the job says "Date refreshed".
 
 ## Fixed
+
+Fixed in PR #34 (patch round 7, D-107), found 2026-12-21 in a sixth click-through, as the
+copywriter (P2), and a read of the code behind what it touched: a fresh install with Copywriting &
+Content and Marketing & Advertising, Philadelphia, PA and Remote (US); the scheduler's first
+refresh (about 3 minutes, 101 checks: 88 boards came from Superpath's links, D-101); Search; a job
+page; Mark applied; the Tracker drawer (status, how applied, a Markdown note); Today; Triage with
+the keyboard; Saved searches; Insights; Companies; Sources; Settings; Add an application with a
+link to a job already here.
+
+- **P-050 · Bug · S · Search doesn't show the jobs when the first refresh ends.** Right after
+  Setup, Search says "No jobs yet… when the status at the top says it's done, reload this page".
+  The header turned to "OK · Last refresh just now" after about three minutes, but the page still
+  said 0 jobs and "Your first refresh is about to start" (it was rendered before the refresh began)
+  until it was reloaded; 62 jobs were there. A new user who doesn't reload thinks the app found
+  nothing. Fix: when a refresh ends, the header tells the page ("refresh-finished"); an empty
+  Search reloads its results by itself, and a Search with results says how many new jobs came in,
+  with a link to see them.
+  **Fixed:** as proposed. Checked on the click-through copy: a Refresh now on a Search with 59
+  jobs ended with "The refresh brought in 1 new job. Show the latest results", the list untouched.
+- **P-051 · Bug · S · Today lists the automatic "Follow up" as an interview.** After Mark applied
+  and then moving the application to Screening in the Tracker, Today's "Interviews coming up" read
+  "Dec 28, 2026 (Mon): Follow up, Copywriter at Halo Collar · Screening". The "Follow up" is the
+  reminder the app sets a week after applying (FR-904); `today.is_interview` counts every next
+  step of an application in Screening or Interviewing (D-082). Fix: a next step that is just the
+  automatic "Follow up" isn't an interview, whatever the status.
+  **Fixed:** as proposed; the reminder itself stays, and a real next step in Screening ("Call with
+  the hiring manager") is still listed.
+- **P-052 · Bug · S · Screen readers find "Loading…" and "Checking…" on pages where nothing is
+  loading.** The progress texts on Search ("Loading…"), Companies ("Checking…") and the Tracker's
+  import ("Reading the file…", "Importing…") are `role="status"` paragraphs hidden only with
+  `opacity: 0`, so they stay in the accessibility tree: reading the page aloud announces
+  "Checking…" next to the empty Add a company box. Fix: `visibility: hidden` until a request runs
+  (it still fades in), which takes them out of the tree.
+  **Fixed:** as proposed, for all four.
+- **P-053 · UX · S · Sources says "Next run: When you refresh" although refreshes run by
+  themselves.** Every working source card says its next run is "When you refresh", but `serve`
+  refreshes on a timer (every 6 hours unless Setup chose otherwise), so a user waits for a refresh
+  that would come anyway, or thinks nothing runs unless they press the button. Fix: with the
+  scheduler on, "With the next refresh, in 5 hours" (the time on hover); "When you refresh" only
+  when nothing refreshes on a timer.
+  **Fixed:** as proposed; "within a minute" when the refresh is due (never refreshed yet).
+- **P-054 · UX · S · The Watched list buries the companies with matching jobs.** After the first
+  refresh 88 companies were watched (Superpath's links, kept by D-101), listed A to Z; only 18 had a
+  job matching the profiles ("Match your profiles" above 0), spread from Act to Wpromote among 70
+  with none. Fix: list the companies with matching jobs first (most first), then the rest A to Z,
+  and say so above the table.
+  **Fixed:** as proposed, on every tab (Siege Media, 4 matches, now comes first).
+
+Also fine on 2026-12-21 (copywriter): Setup to Search with the profile applied (62 jobs, the first
+five all copywriting); the job page's pay comparison ("within the usual range… 41 jobs with pay")
+and "Open on We Work Remotely"; Mark applied (Applied, follow-up a week out); the Tracker drawer
+saving a status change, "How you applied" and a Markdown note, with the history line; Triage's
+`s`, `j` and `d` keys; Saved searches' counts agreeing with D-098; Insights' funnel and response
+tables for one application; Add an application with a Himalayas link linking the job and keeping
+its description.
 
 Fixed in PR #32 (patch round 6, D-105), found in the security engineer's click-through above:
 

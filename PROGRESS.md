@@ -5,8 +5,8 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 ## Where to pick up (read this first)
 *Updated 2026-12-21. The next steps come first; the history of what merged follows.*
 
-- **State on 2026-12-21:** `main` has everything through PR #32 (patch round 6); no branch or PR is
-  open. Every PR since #31 passed CI on Linux, Windows and macOS.
+- **State on 2026-12-21:** `main` has everything through PR #34 (patch round 7, from a sixth
+  click-through, as the copywriter). Every PR since #31 passed CI on Linux, Windows and macOS.
 - **Next, in order** (the owner's picks, D-106):
   1. **Hacker News "Who is hiring?"** (ROADMAP item 3). Researched on 2026-12-21 and then paused at
      the owner's request, before any code: the API, the post format and counts from December's
@@ -174,6 +174,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     watched company's jobs are fetched at once, or straight after a refresh that's running, and the
     page says so (P-046); the Companies list catches up by itself after a bulk add, and the header
     says "Starting the refresh…" before it has checks to count (P-049).
+  - **Patch round 7** (PR #34, D-107), from a sixth click-through, as the copywriter: Search
+    shows a refresh's jobs without a reload (P-050), Today no longer calls the automatic "Follow
+    up" an interview (P-051), idle "Loading…" texts are hidden from screen readers (P-052), source
+    cards say when the next scheduled refresh runs (P-053), and companies with matching jobs come
+    first on the Companies page (P-054).
   - **Open problems:** P-047 (copywriter-only search examples) and P-048 (Insights' first-week
     source yield), left open by the owner as unimportant (D-106; `docs/PROBLEMS.md`).
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
@@ -182,7 +187,7 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   them.
 - **Due eventually, when the owner has the tokens for it** (the owner asked on 2026-12-17 how to tell
   the testing is good enough; start each one only when they ask, and record what each finds as
-  P-0xx items in `docs/PROBLEMS.md`, the next free number being P-050):
+  P-0xx items in `docs/PROBLEMS.md`, the next free number being P-055):
   - **An independent code review** with `/code-review`: a fresh look at the code and the tests by a
     session that didn't write them, aimed at weak assertions and bugs the tests pass over (the
     click-throughs found P-042 to P-044 and P-046 to P-049 with every test green). The biggest
@@ -196,8 +201,9 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     done for M8), now that the board finder and patch rounds 4 to 6 have added code paths that
     fetch user-supplied URLs and render third-party text. Every gate already runs the dependency
     audit (Q8) and the fixture secret and personal-data scan (Q7).
-  - **More click-throughs** with real use, alternating the two people: five so far, only the last
-    (2026-12-17) as the security engineer; each one's findings are in `docs/PROBLEMS.md`.
+  - **More click-throughs** with real use, alternating the two people: six so far, the fifth
+    (2026-12-17) as the security engineer and the sixth (2026-12-21) as the copywriter; each one's
+    findings are in `docs/PROBLEMS.md`. Next: the security engineer again.
   - (Done: coverage counts branches, D-103; 95.8% overall on 2026-12-21.)
 - **Working notes from the build session** (Windows dev machine):
   - **Shipping:** the owner gave a standing go-ahead (December 2026) to commit, push, open the PR and
@@ -253,6 +259,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Patch round 7: P-050 to P-054, D-107 (2026-12-21)
+- Windows, run_gate.py --milestone 8 (mains power): Q1 to Q11 **PASS**, 1360 tests (0 skipped), coverage 95.8% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
+- Changes: the last `/refresh/status` poll sends `refresh-finished` with the new-job count, which reloads an empty Search page and shows a "Show the latest results" note over a full one (P-050); Today's interviews leave out the automatic "Follow up" (P-051); `.htmx-indicator` is `visibility: hidden` until a request runs (P-052); source cards say "With the next refresh, in 5 hours" from `scheduler.next_refresh_at` (P-053); the Companies list puts companies with matching jobs first, the most first, with a help line (P-054). Tests: `tests/integration/web/test_patch_round_7.py` (9; each fails with its fix reverted), `tests/e2e/test_patch_round_7_ui.py` (a refresh into an empty and a full Search page, and the hidden indicator), and the empty-state markers of the P-006 and P-036 tests and the P-049 event test updated.
+- Checked by hand on a throwaway copy against the live public sources: Today without the follow-up, the Sources cards' next run, Siege Media (4 matching) first on Companies, and Refresh now on a full Search page ending in "The refresh brought in 1 new job. Show the latest results" after 27 s; no server or new browser-console errors.
 ### Patch round 6: P-046 and P-049, D-105 and D-106 (2026-12-21)
 - Windows, run_gate.py --milestone 8 (on battery): Q1 to Q11 **PASS**, 1351 tests (0 skipped), coverage 95.8% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
 - Changes: `RefreshManager.fetch_companies` and `Orchestrator.refresh(company_ids=…)` fetch newly watched companies' boards at once, queued behind a running refresh (P-046); `/companies/list` and the "companies-changed" event reload the Companies tabs and table, which `app.js` skips while a Rename is open; the header says "Starting the refresh…" before any check is planned (P-049). Tests: `tests/integration/web/test_patch_round_6.py`, `tests/e2e/test_patch_round_6_ui.py`, and the add-company tests updated for the fetch.

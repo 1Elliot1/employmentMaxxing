@@ -143,6 +143,8 @@
 
   <div class="results-area">
     <p id="results-loading" class="htmx-indicator" role="status">Loading…</p>
+    {# P-050: shown by app.js when a refresh ends with new jobs while results are on screen. #}
+    <p class="notice" role="status" data-refresh-note hidden>The refresh brought in <span data-refresh-count>new jobs</span>. <a href="/search" data-refresh-link>Show the latest results</a></p>
     <section id="results" aria-live="polite" aria-label="Search results">
       {% include "partials/results.html" %}
     </section>

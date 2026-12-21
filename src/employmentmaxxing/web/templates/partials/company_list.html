@@ -10,6 +10,7 @@
 </nav>
 
 {% if rows %}
+{% if rows[0].matching_jobs %}<p class="help">Companies with jobs matching your role profiles come first, the most first; the rest follow A to Z.</p>{% endif %}
 <div class="table-scroll" role="region" aria-label="Companies" tabindex="0">
 <table class="companies">
   <thead><tr><th scope="col">Company</th><th scope="col">Job board</th><th scope="col">Last check</th><th scope="col">Open jobs</th><th scope="col">Match your profiles</th><th scope="col">Actions</th></tr></thead>
