@@ -315,7 +315,8 @@ def test_P032_idle_header_looks_for_scheduled_refreshes(web: TestClient) -> None
         with manager._lock:
             manager._state.running = False
     assert found.status_code == 200 and found.headers["hx-trigger"] == "refresh-started"  # wakes Sources
-    assert 'hx-trigger="every 2s"' in found.text and "Refreshing:" in found.text
+    # Nothing planned yet in this stand-in, so it says it's starting (P-049), not "0 of 0 checks".
+    assert 'hx-trigger="every 2s"' in found.text and "Starting the refresh" in found.text
 
 
 # ---------------------------------------------------------------- P-033, P-036, P-037

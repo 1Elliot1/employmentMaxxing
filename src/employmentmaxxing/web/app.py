@@ -249,7 +249,9 @@ def create_app(
     app.state.http_factory = http_factory or (lambda: HttpClient(user_agent=ctx.user_agent, clock=ctx.clock))
     app.state.resolver = resolver
     app.state.refresh_manager = RefreshManager(ctx, app.state.http_factory, resolver)
-    app.state.bulk_manager = BulkAddManager(ctx, app.state.http_factory, resolver)
+    app.state.bulk_manager = BulkAddManager(
+        ctx, app.state.http_factory, resolver, on_added=app.state.refresh_manager.fetch_companies
+    )
     app.state.board_finder = BoardFinderManager(ctx, app.state.http_factory, resolver, finder_client_factory)
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.include_router(health.router)

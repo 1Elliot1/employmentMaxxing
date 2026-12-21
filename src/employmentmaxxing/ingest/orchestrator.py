@@ -179,14 +179,17 @@ class Orchestrator:
         *,
         sources: Collection[str] | None = None,
         company: str | None = None,
+        company_ids: Collection[int] | None = None,
         profile: str | None = None,
         maintenance: bool = True,
     ) -> RefreshReport:
         """Run every enabled (or the named) sources.
 
-        `company` limits the run to ATS boards of one company (slug or name); `profile` limits
-        keyword sources to one role profile's queries.
+        `company` limits the run to ATS boards of one company (slug or name), and `company_ids` to
+        the boards of these watched companies (P-046: fetched as soon as they're watched); `profile`
+        limits keyword sources to one role profile's queries.
         """
+        boards_only = bool(company) or company_ids is not None
         now = self.ctx.clock.now()
         report = RefreshReport(started_at=now)
         jobs: list[asyncio.Task[RunResult]] = []
@@ -198,7 +201,7 @@ class Orchestrator:
                     continue
                 if sources is None and not source_enabled(session, cls):
                     continue
-                if (company and cls.kind != "ats") or (profile and cls.kind == "ats"):
+                if (boards_only and cls.kind != "ats") or (profile and cls.kind == "ats"):
                     continue
                 missing = missing_requirements(cls, self.ctx.secrets, self.ctx.contact_email)
                 if missing:
@@ -218,7 +221,9 @@ class Orchestrator:
                 budgets[source_id] = load_budget(
                     session, source_id, per_day=per_day, per_month=per_month, now=now
                 )
-                targets = self._targets_for(session, cls, company, now)
+                targets = self._targets_for(session, cls, company, now, company_ids)
+                if company_ids is not None and not targets:
+                    continue  # none of these companies use this system: don't list it in the progress
                 if is_budgeted(cls, self.ctx.settings) and cls.kind != "ats":
                     start = rotation_start(session, source_id, len(targets))
                     self._rotation[source_id] = (start, len(targets))
@@ -237,7 +242,7 @@ class Orchestrator:
         if maintenance:
             await self._maintain(report)
         report.finished_at = self.ctx.clock.now()
-        if sources is None and company is None and profile is None:
+        if sources is None and company is None and company_ids is None and profile is None:
             await self._record_full_refresh(report.finished_at)
         log.info("refresh finished", extra={"runs": len(report.runs), "by_status": report.by_status()})
         return report
@@ -249,7 +254,12 @@ class Orchestrator:
             self.listener.finished(run)
 
     def _targets_for(
-        self, session: Session, cls: type[BaseConnector], company: str | None, now: datetime
+        self,
+        session: Session,
+        cls: type[BaseConnector],
+        company: str | None,
+        now: datetime,
+        company_ids: Collection[int] | None = None,
     ) -> list[tuple[FetchTarget, str | None]]:
         """Watched company boards for ATS connectors; profile-derived queries for the rest."""
         if cls.kind != "ats":
@@ -257,6 +267,8 @@ class Orchestrator:
         query = select(Company).where(
             Company.ats_type == cls.id, Company.watched.is_(True), Company.ignored.is_(False)
         )
+        if company_ids is not None:
+            query = query.where(Company.id.in_(list(company_ids)))
         targets: list[tuple[FetchTarget, str | None]] = []
         for row in session.scalars(query.order_by(Company.id)):
             if not row.ats_slug:

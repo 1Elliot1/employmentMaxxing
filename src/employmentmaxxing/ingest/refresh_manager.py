@@ -2,13 +2,15 @@
 
 A refresh runs on its own thread with its own event loop, so the web server stays responsive and
 nothing depends on the server's loop staying alive. Only one refresh runs at a time (FR-208).
-The UI polls `snapshot()` every 2 s.
+The UI polls `snapshot()` every 2 s. A newly watched company's board is fetched at once, or straight
+after the refresh that's running (P-046).
 """
 
 from __future__ import annotations
 
 import asyncio
 import threading
+import time
 from collections.abc import Callable, Collection
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -57,6 +59,7 @@ class RefreshState:
     finished_at: datetime | None = None
     sources: dict[str, SourceProgress] = field(default_factory=dict)
     requested: tuple[str, ...] | None = None
+    fetching: tuple[int, ...] = ()  # P-046: a run for just these newly watched companies
     error: str | None = None
 
     @property
@@ -85,22 +88,42 @@ class RefreshManager:
         self._lock = threading.Lock()
         self._state = RefreshState()
         self._thread: threading.Thread | None = None
+        self._pending: set[int] = set()  # companies to fetch once the running refresh ends
 
     def start(self, sources: Collection[str] | None = None) -> bool:
         """Begin a refresh (all enabled sources, or just these). False if one is already running."""
         with self._lock:
             if self._state.running:
                 return False
-            self._state = RefreshState(
-                running=True,
-                started_at=self.ctx.clock.now(),
-                requested=tuple(sources) if sources is not None else None,
-            )
-            self._thread = threading.Thread(
-                target=self._run, args=(sources,), name="employmentmaxxing-refresh", daemon=True
-            )
-            self._thread.start()
+            self._begin(sources, ())
         return True
+
+    def fetch_companies(self, company_ids: Collection[int]) -> bool:
+        """P-046: fetch these newly watched companies' boards now, so their jobs don't wait for the
+        next refresh. True when that started; False when a refresh was already running, in which case
+        they're fetched as soon as it ends (it planned its boards before they were watched)."""
+        ids = tuple(sorted(set(company_ids)))
+        if not ids:
+            return True
+        with self._lock:
+            if self._state.running:
+                self._pending.update(ids)
+                return False
+            self._begin(None, ids)
+        return True
+
+    def _begin(self, sources: Collection[str] | None, company_ids: tuple[int, ...]) -> None:
+        """Start a run on a new thread (the caller holds the lock)."""
+        self._state = RefreshState(
+            running=True,
+            started_at=self.ctx.clock.now(),
+            requested=tuple(sources) if sources is not None else None,
+            fetching=company_ids,
+        )
+        self._thread = threading.Thread(
+            target=self._run, args=(sources, company_ids), name="employmentmaxxing-refresh", daemon=True
+        )
+        self._thread.start()
 
     def is_running(self) -> bool:
         """True while a refresh runs (the scheduler skips its tick then, FR-208)."""
@@ -108,17 +131,28 @@ class RefreshManager:
             return self._state.running
 
     def wait(self, timeout: float | None = None) -> bool:
-        """Block until the current refresh ends (tests). True when nothing is running any more."""
-        thread = self._thread
-        if thread is not None:
-            thread.join(timeout)
-        return not self.snapshot().running
+        """Block until the current refresh, and any company fetch queued behind it, ends (tests).
+        True when nothing is running any more."""
+        deadline = None if timeout is None else time.monotonic() + timeout
+        while True:
+            thread = self._thread
+            if thread is not None:
+                thread.join(None if deadline is None else max(0.0, deadline - time.monotonic()))
+            if not self.snapshot().running:
+                return True
+            if deadline is not None and time.monotonic() >= deadline:
+                return False
 
     def snapshot(self) -> RefreshState:
         """A copy of the current state."""
         with self._lock:
             state = self._state
             return replace(state, sources={k: replace(v) for k, v in state.sources.items()})
+
+    def pending(self) -> tuple[int, ...]:
+        """Companies waiting for the running refresh to end before their boards are fetched."""
+        with self._lock:
+            return tuple(sorted(self._pending))
 
     # ProgressListener -------------------------------------------------------------------------
 
@@ -145,10 +179,10 @@ class RefreshManager:
     def _progress(self, source: str) -> SourceProgress:
         return self._state.sources.setdefault(source, SourceProgress(source))
 
-    def _run(self, sources: Collection[str] | None) -> None:
+    def _run(self, sources: Collection[str] | None, company_ids: tuple[int, ...]) -> None:
         error: str | None = None
         try:
-            asyncio.run(self._refresh(sources))
+            asyncio.run(self._refresh(sources, company_ids))
         except Exception as exc:  # the thread must always report back, whatever went wrong
             log.exception("refresh failed")
             error = f"The refresh stopped early: {type(exc).__name__}. Details are in the log."
@@ -156,11 +190,17 @@ class RefreshManager:
             self._state.running = False
             self._state.finished_at = self.ctx.clock.now()
             self._state.error = error
+            if self._pending:  # companies watched while this ran: fetch them now (P-046)
+                ids, self._pending = tuple(sorted(self._pending)), set()
+                self._begin(None, ids)
 
-    async def _refresh(self, sources: Collection[str] | None) -> None:
+    async def _refresh(self, sources: Collection[str] | None, company_ids: tuple[int, ...]) -> None:
         http = self.http_factory()
         try:
             orchestrator = Orchestrator(self.ctx, http, resolver=self.resolver, listener=self)
-            await orchestrator.refresh(sources=sources)
+            if company_ids:  # just these boards: no aggregator searches and no maintenance pass
+                await orchestrator.refresh(company_ids=company_ids, maintenance=False)
+            else:
+                await orchestrator.refresh(sources=sources)
         finally:
             await http.aclose()

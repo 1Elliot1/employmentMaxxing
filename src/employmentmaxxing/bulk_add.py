@@ -3,7 +3,8 @@
 Each link goes through the same steps as adding one company (detect the board, confirm it with one
 request, save and watch it), one link after another so job boards aren't hammered. A link whose
 board is already watched is reported without any request. From the web page the work runs on its
-own thread, like a refresh, and the page polls for progress; the CLI runs it directly.
+own thread, like a refresh, and the page polls for progress; when the list is done the new companies'
+boards are fetched at once (P-046). The CLI runs it directly.
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from __future__ import annotations
 import asyncio
 import re
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 
@@ -88,6 +89,7 @@ class BulkItem:
     source: str | None = None  # the board's display name, e.g. "Greenhouse"
     jobs: int | None = None
     warning: str | None = None  # P-038: the board's name doesn't look like the careers page's
+    company_id: int | None = None
 
     @property
     def label(self) -> str:
@@ -127,7 +129,14 @@ async def add_one(
     source = REGISTRY[detection.ats_type].policy.display_name if detection.supported else None
     if result.ok:
         return BulkItem(
-            url, "added", result.message, result.company_name, source, result.job_count, result.name_warning
+            url,
+            "added",
+            result.message,
+            result.company_name,
+            source,
+            result.job_count,
+            result.name_warning,
+            result.company_id,
         )
     if detection.ats_type.startswith("unsupported:"):
         return BulkItem(url, "unsupported", result.message)
@@ -144,6 +153,7 @@ class BulkState:
     started_at: datetime | None = None
     finished_at: datetime | None = None
     error: str | None = None
+    fetch: str | None = None  # P-046: "started" or "queued" once the new companies' jobs were asked for
 
     def count(self, *statuses: str) -> int:
         """How many links ended in any of these statuses."""
@@ -163,10 +173,15 @@ class BulkAddManager:
         ctx: AppContext,
         http_factory: Callable[[], HttpClient],
         resolver: Resolver | None = None,
+        *,
+        on_added: Callable[[Collection[int]], bool] | None = None,
     ) -> None:
         self.ctx = ctx
         self.http_factory = http_factory
         self.resolver = resolver or default_resolver
+        # P-046: called with the new companies when a list is done; True if their boards are being
+        # fetched now, False if that waits for the refresh that's running (RefreshManager.fetch_companies).
+        self.on_added = on_added
         self._lock = threading.Lock()
         self._state = BulkState()
         self._thread: threading.Thread | None = None
@@ -218,13 +233,27 @@ class BulkAddManager:
         except Exception as exc:  # the thread must always report back, whatever went wrong
             log.exception("bulk add failed")
             error = f"Checking stopped early: {type(exc).__name__}. Details are in the log."
+        fetch = self._fetch_added()
         with self._lock:
+            self._state.fetch = fetch
             for item in self._state.items:
                 if item.status in ("waiting", "checking"):
                     item.status, item.message = "failed", "Not checked."
             self._state.running = False
             self._state.finished_at = self.ctx.clock.now()
             self._state.error = error
+
+    def _fetch_added(self) -> str | None:
+        """Ask for the new companies' jobs now, so they don't wait for the next refresh (P-046)."""
+        with self._lock:
+            ids = [item.company_id for item in self._state.items if item.company_id is not None]
+        if not ids or self.on_added is None:
+            return None
+        try:
+            return "started" if self.on_added(ids) else "queued"
+        except Exception:  # the list itself is done; the next refresh still gets their jobs
+            log.exception("bulk add: couldn't start fetching the new companies' jobs")
+            return None
 
     async def _add_all(self, urls: list[str]) -> None:
         http = self.http_factory()

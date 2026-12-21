@@ -10,6 +10,16 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-106: The owner's priorities after the security click-through (2026-12-21)
+Context: the 72 real careers pages measured for the board finder (`docs/eval/`) use none of the enterprise systems ROADMAP item 2 lists next (iCIMS, Taleo, SuccessFactors); the only unsupported systems among them were Comeet (2 companies) and Gem (1). The security click-through left P-046 to P-049 open, and a wrong line in PROBLEMS.md about which boards the finder found.
+Decision: the owner chose to fix P-046, P-049 and the wrong line (patch round 6, D-105), to leave P-047 (copywriter-only search examples) and P-048 (Insights' first-week yield) open as unimportant, and to hold the enterprise systems until a "Not supported yet" row in the owners' own bulk adds asks for one. Next: Hacker News "Who is hiring?" (item 3), hiring patterns per company (item 5) and the v1.0.0 release (C4).
+Consequence: ROADMAP item 2's enterprise line is on hold. Résumé versions (item 8), adding a company by its website (item 1) and faster alerts (item 4) weren't picked this time; they stay in the ROADMAP, after those three.
+
+## D-105: A newly watched company's jobs are fetched at once (2026-12-21, P-046, P-049)
+Context: watching a company only confirmed its board (one request, for the job count); its jobs came with the next scheduled refresh, 6 hours away by default, and the Companies page said "0 (96 on the board)" without saying why. A finished bulk add also left the list below it empty until a reload.
+Decision: Watch, "Add several companies at once" (once, when the list is done) and Watch on the Discovered tab call `RefreshManager.fetch_companies`, which runs a refresh of just those boards (`Orchestrator.refresh(company_ids=…)`: company-board sources only, no maintenance pass, not recorded as the scheduled refresh). If a refresh is already running, the boards are fetched as soon as it ends, since it planned its boards before they were watched. The Companies tabs and table reload on a "companies-changed" event, sent when a bulk add finishes and when such a fetch ends; `app.js` skips that while a Rename is open or focus is in the list.
+Consequence: watching costs one more request per board (the check, then the jobs). The header shows the fetch's progress like a refresh, and its "Last refresh" time is the fetch's, as after a source's "Run now". The CLI's add commands still don't fetch; `employmentmaxxing refresh` does.
+
 ## D-104: CI runs on all three systems again (2026-12-17)
 Context: D-102 cut CI to Linux to stay inside a private repository's free Actions minutes. The owner then made the repository public, which makes GitHub's standard runners free, and CI run #65 passed on `main` on Linux, Windows and macOS.
 Decision: Pull requests run the gate on Linux, Windows and macOS again, and pushes to `main` run Linux and Windows, as before D-102. "Run workflow" now defaults to all three. The local full gate on the owner's Windows machine still comes first (it's the only one that runs Q11), and `linux_gate.sh` stays as the fallback if CI can't run.

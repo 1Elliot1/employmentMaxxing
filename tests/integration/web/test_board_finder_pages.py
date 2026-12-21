@@ -128,7 +128,8 @@ def test_find_board_then_watch_it(web: TestClient, ctx: AppContext, script: Scri
     with ctx.session_factory() as session:
         assert session.scalars(select(Company)).all() == []
     added = web.post("/companies/add", data={"url": "https://boards.greenhouse.io/acme"}, headers=HTMX)
-    assert added.headers.get("HX-Redirect") == "/companies?tab=watched"
+    assert str(added.headers.get("HX-Redirect")).startswith("/companies?tab=watched&added=")
+    assert web.app.state.refresh_manager.wait(timeout=30)  # type: ignore[attr-defined]
     with ctx.session_factory() as session:
         [company] = session.scalars(select(Company)).all()
         assert (company.ats_type, company.ats_slug, company.watched) == ("greenhouse", "acme", True)

@@ -12,7 +12,7 @@ then move it to **Fixed** with the PR number.
 Found 2026-12-17 in a fifth click-through, the first as the security engineer (P1): a fresh install
 with both security profiles, New York and Remote (US), a 24-hour refresh; six careers pages through
 "Add several companies at once"; Refresh now; Search; a Chainguard job's page; Mark applied; the
-Tracker; Insights; Sources; People.
+Tracker; Insights; Sources; People. P-046 and P-049, from the same run, are fixed (see Fixed).
 
 ### Bugs
 
@@ -21,36 +21,30 @@ Tracker; Insights; Sources; People.
   (`insights.py`, `YieldRow.per_week`), however long the app has been collecting. An hour after
   setup it showed Himalayas 67.8 and Ashby 52.0 a week: all of it listings that were already up,
   read by the first refresh. Fix: divide by the time since the first refresh when that's under 28
-  days, and leave the first refresh's backlog out of "new" (or say "since <date>").
+  days, and leave the first refresh's backlog out of "new" (or say "since <date>"). **Owner,
+  2026-12-21:** not important for now (D-106); left open.
 
 ### UX
 
-- **P-046 · UX · M · Watching a company doesn't bring in its jobs, and nothing says when they'll
-  come.** Adding Chainguard, Vanta and Ramp said "Watching · Chainguard on Greenhouse, 96 open jobs";
-  the Watched list said "Last check: ok, 1 minute ago" and "Open jobs: 0 (96 on the board)"; Search
-  found none of them. They arrived only with "Refresh now". The next scheduled refresh was 24 hours
-  away (6 by default), so a new user's companies look empty. Fix: fetch the company's board right
-  after it's watched (the check has just read it), or at least say "Its jobs come in with the next
-  refresh" with a Refresh now button, and explain the "0 (96 on the board)" column.
 - **P-047 · UX · S · Search's examples and Setup's source notes speak only to the copywriter.** The
   search box says `e.g. copywriter OR "content writer" -senior` and the tips end with `copywrit*`
   on every profile, the security ones included (`pages/search.html`). Setup describes Remotive as
   "writing and marketing categories" and Jobicy as "Content & Editorial and Marketing", so the
   security engineer can't tell which sources carry their jobs. Fix: examples from the profile on show (`"security engineer" OR
-  "detection engineer" -manager`), and source notes that name both fields.
-- **P-049 · UX · S · Two status lines out of step.** After "Add several companies at once" says
-  "Done: 3 now watched", the list right under it still says "Watched (0)" and "No watched companies
-  yet" until the page is reloaded. And a refresh starts by showing "Refreshing: 0 of 0 checks done"
-  for a moment before it has planned its checks. Fix: swap in the updated list when the bulk add
-  finishes; say "Starting…" until there's something to count.
-
+  "detection engineer" -manager`), and source notes that name both fields. **Owner, 2026-12-21:**
+  not important for now (D-106); left open.
 Also fine on 2026-12-17 (security engineer): Setup with two profiles, New York and Remote; the
 scheduler's first refresh within a minute (23 s), shown in the header after a reload (it looks
-once a minute); bulk add (3 watched, 3 "No supported job board": Datadog, Cyera and Abnormal, as the board
-finder runs found); 66 security jobs after Refresh now, Chainguard's 96 postings merged into 60 by
+once a minute); bulk add (3 watched; for Datadog, Cyera and Abnormal "No supported job board", since the board
+can't be seen from their careers pages); 66 security jobs after Refresh now, Chainguard's 96 postings merged into 60 by
 location; the job page (exact Greenhouse date, pay compared with the usual range, "On company
 site", the referral prompt, the score's reasons); Mark applied to the Tracker with a follow-up a
 week out; Insights' funnel and pay ranges; Sources; People with the referral date filled in.
+
+*Corrected 2026-12-21:* this paragraph first said the board finder runs found no supported board
+for Datadog, Cyera and Abnormal too. They didn't: the finder found Datadog on Greenhouse and
+Abnormal on Ashby (`docs/eval/board-finder-2026-12-16*.md`); only Cyera uses a system the app
+doesn't support (Comeet). The address check alone just can't see the other two boards.
 
 ### Checked and fine (2026-12-11)
 
@@ -75,6 +69,32 @@ salary scored as structured, the approximate date). 89 of Superpath's 161 jobs m
 employer's posting, and where the board's date is newer the job says "Date refreshed".
 
 ## Fixed
+
+Fixed in PR #32 (patch round 6, D-105), found in the security engineer's click-through above:
+
+- **P-046 · UX · M · Watching a company doesn't bring in its jobs, and nothing says when they'll
+  come.** Adding Chainguard, Vanta and Ramp said "Watching · Chainguard on Greenhouse, 96 open jobs";
+  the Watched list said "Last check: ok, 1 minute ago" and "Open jobs: 0 (96 on the board)"; Search
+  found none of them. They arrived only with "Refresh now". The next scheduled refresh was 24 hours
+  away (6 by default), so a new user's companies look empty. Fix: fetch the company's board right
+  after it's watched (the check has just read it), or at least say "Its jobs come in with the next
+  refresh" with a Refresh now button, and explain the "0 (96 on the board)" column.
+  **Fixed:** watching a company (Watch, "Add several companies at once", or Watch on the Discovered
+  tab) fetches its board at once, just that board, without an aggregator search, and without
+  counting as the scheduled refresh. If a refresh is already running, which planned its boards
+  before the company was watched, the board is fetched as soon as it ends. The page says which:
+  "Watching Chainguard. Getting its 96 jobs now…" or "A refresh is running, so its 96 jobs will be
+  fetched as soon as it finishes". While that runs the Open jobs column says "(getting 96 from the
+  board…)", and a board whose jobs never came in says "(96 on the board, not fetched yet)".
+- **P-049 · UX · S · Two status lines out of step.** After "Add several companies at once" says
+  "Done: 3 now watched", the list right under it still says "Watched (0)" and "No watched companies
+  yet" until the page is reloaded. And a refresh starts by showing "Refreshing: 0 of 0 checks done"
+  for a moment before it has planned its checks. Fix: swap in the updated list when the bulk add
+  finishes; say "Starting…" until there's something to count.
+  **Fixed:** the tabs and table reload themselves when a bulk add finishes and when the new
+  companies' jobs are in ("companies-changed"), except while a Rename is open or focus is in the
+  list, so nothing typed is lost. The header says "Starting the refresh…" until there's a check to
+  count.
 
 Kept as is, by the owner's decision on 2026-12-17 (D-101):
 
