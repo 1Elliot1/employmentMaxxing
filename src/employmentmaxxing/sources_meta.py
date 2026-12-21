@@ -35,6 +35,7 @@ _KNOWN: dict[str, tuple[str, str]] = {
     "himalayas": ("Himalayas", "https://himalayas.app"),
     "jobicy": ("Jobicy", "https://jobicy.com"),
     "remoteok": ("RemoteOK", "https://remoteok.com"),
+    "hackernews": ("Hacker News", "https://news.ycombinator.com/submitted?id=whoishiring"),
     "wwr": ("We Work Remotely", "https://weworkremotely.com"),
     "problogger": ("ProBlogger", "https://problogger.com/jobs/"),
     "superpath": ("Superpath", "https://jobs.superpath.co"),
@@ -63,6 +64,12 @@ def source_id_for(text: str) -> str:
         if wanted in (source_id.replace("_", ""), "".join(ch for ch in info.name.lower() if ch.isalnum())):
             return source_id
     return text
+
+
+def job_board_ids() -> list[str]:
+    """Every job board and aggregator EmploymentMaxxing knows: all sources but the employers' own
+    systems (tier 1), registered or not (the scraper's sites)."""
+    return [source_id for source_id in dict.fromkeys((*REGISTRY, *_KNOWN)) if tier_of(source_id) > 1]
 
 
 def source_name(source_id: str) -> str:

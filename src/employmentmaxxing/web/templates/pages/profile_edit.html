@@ -71,6 +71,8 @@
     <label class="inline"><input type="checkbox" name="sources.problogger" value="on"{% if data.sources.get('problogger') %} checked{% endif %}> Search the ProBlogger writing jobs feed</label>
     {# A profile saved before Superpath existed has no key: it follows ProBlogger (D-099). #}
     <label class="inline"><input type="checkbox" name="sources.superpath" value="on"{% if data.sources.get('superpath', data.sources.get('problogger')) %} checked{% endif %}> Search Superpath's content marketing jobs feed</label>
+    {# On unless turned off: only posts naming one of the profile's titles are kept (D-108). #}
+    <label class="inline"><input type="checkbox" name="sources.hackernews" value="on"{% if data.sources.get('hackernews', true) is not false %} checked{% endif %}> Read Hacker News's monthly "Who is hiring?" posts (kept only when they name one of the job titles above)</label>
   </details>
   <p class="detail-actions"><button type="submit">Save profile</button> <a href="/profiles">Cancel</a></p>
 </form>

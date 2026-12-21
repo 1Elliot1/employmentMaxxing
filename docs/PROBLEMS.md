@@ -2,7 +2,7 @@
 
 Bugs and rough edges found while using the app, kept here so they can be fixed in batches ("patch
 rounds") instead of interrupting roadmap work. Pick any open item, fix it on a branch with its test,
-then move it to **Fixed** with the PR number. Number new items from P-055 (P-054 is the highest so far).
+then move it to **Fixed** with the PR number. Number new items from P-057 (P-056 is the highest so far).
 
 **Kind:** *bug* = something is wrong or untrue; *UX* = it works but is confusing or awkward.
 **Size:** S = under an hour or so; M = a few hours.
@@ -69,6 +69,22 @@ salary scored as structured, the approximate date). 89 of Superpath's 161 jobs m
 employer's posting, and where the board's date is newer the job says "Date refreshed".
 
 ## Fixed
+
+Fixed in PR #35 (with the Hacker News source, D-108), found 2026-12-21 while checking that source on
+a throwaway copy: its card on the Sources page, a live run (6 jobs for the copywriting and marketing
+profiles), Search, a job page and the profile editor.
+
+- **P-055 · Bug · S · "Next run" names a refresh that will skip the source.** A source that asks for
+  a long gap between runs (Hacker News: a day; Himalayas, Jobicy, Remotive: 6 hours) said "With the
+  next refresh, in 5 hours" right after it ran, but that refresh skips it as too soon ("ran 5 hours
+  ago; … asks for at least 24 hours between runs"). **Fixed:** when the source's own gap ends after
+  the next refresh, the card says "With the first refresh in 23 hours or later (Hacker News asks for
+  24 hours between runs)".
+- **P-056 · UX · S · "Apply on company site" for a link to another job board.** A Hacker News post
+  whose role links to its Indeed posting got "Apply on company site", though the button opens
+  Indeed. P-043 named only the posting's own board. **Fixed:** the button names any job board or
+  aggregator EmploymentMaxxing knows that the link opens ("Open on Indeed"); the employers' own
+  systems (Greenhouse, Lever…) and unknown sites stay "Apply on company site".
 
 Fixed in PR #34 (patch round 7, D-107), found 2026-12-21 in a sixth click-through, as the
 copywriter (P2), and a read of the code behind what it touched: a fresh install with Copywriting &

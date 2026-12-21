@@ -44,6 +44,11 @@ BY_HOST = {
     "problogger.com": ("problogger", "feed_basic"),
     "jobs.superpath.co": ("superpath", "feed_basic"),
 }
+# Hacker News asks one host twice: the thread search, then the thread.
+BY_PATH = {
+    "/api/v1/search_by_date": ("hackernews", "search_basic"),
+    "/api/v1/items/90000101": ("hackernews", "thread_basic"),
+}
 DISABLED = {"remotive", "jobicy", "lever"}
 
 
@@ -69,9 +74,10 @@ def test_AT_PRIV_01_refresh_contacts_only_enabled_sources(ctx: AppContext) -> No
     def respond(request: httpx.Request) -> httpx.Response:
         host = request.url.host
         contacted.append(host)
-        if host not in BY_HOST:
+        recorded = BY_PATH.get(request.url.path) if host == "hn.algolia.com" else BY_HOST.get(host)
+        if recorded is None:
             return httpx.Response(404, request=request)
-        fixture = load_fixture(*BY_HOST[host])
+        fixture = load_fixture(*recorded)
         body = fixture["body"]
         content = (
             json.dumps(body).encode() if fixture.get("body_format", "json") == "json" else str(body).encode()
@@ -104,7 +110,8 @@ def test_AT_PRIV_01_refresh_contacts_only_enabled_sources(ctx: AppContext) -> No
         "himalayas.app",
         "remoteok.com",
     }
-    assert expected | {"weworkremotely.com", "problogger.com", "jobs.superpath.co"} <= set(contacted)
+    feeds = {"weworkremotely.com", "problogger.com", "jobs.superpath.co", "hn.algolia.com"}
+    assert expected | feeds <= set(contacted)
     assert {run.source for run in report.runs if run.status == "ok"} >= {  # type: ignore[attr-defined]
         "greenhouse",
         "adzuna",
@@ -114,4 +121,5 @@ def test_AT_PRIV_01_refresh_contacts_only_enabled_sources(ctx: AppContext) -> No
         "wwr",
         "problogger",
         "superpath",  # on through ProBlogger: the profile has no `superpath` key (D-099)
+        "hackernews",  # on unless a profile turns it off (D-108)
     }

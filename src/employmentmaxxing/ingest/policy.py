@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from employmentmaxxing.config import Settings
@@ -52,6 +52,23 @@ def describe_interval(delta: timedelta) -> str:
     if minutes == 60:
         return "1 hour"
     return f"{minutes} minutes"
+
+
+def next_allowed_run(session: Session, connector: type[BaseConnector], now: datetime) -> datetime | None:
+    """When the source's `min_interval` lets it run again, if that's still ahead (P-055): its last
+    successful run plus the interval. Targets that ran earlier may be allowed sooner."""
+    interval = connector.policy.min_interval
+    if interval is None:
+        return None
+    last = session.scalar(
+        select(func.max(SourceRun.started_at)).where(
+            SourceRun.source == connector.id, SourceRun.status.in_(_DONE)
+        )
+    )
+    if last is None or last + interval <= now:
+        return None
+    ready: datetime = last + interval
+    return ready
 
 
 def too_soon(session: Session, connector: type[BaseConnector], target_key: str, now: datetime) -> str | None:

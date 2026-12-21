@@ -1,0 +1,162 @@
+{
+  "_meta": {
+    "source": "hackernews",
+    "case": "thread_basic",
+    "url": "https://hn.algolia.com/api/v1/items/90000101",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-21T17:28:00+00:00",
+    "trimmed": {
+      "path": "$.children",
+      "original_length": 229,
+      "kept": 7
+    },
+    "replacements": [],
+    "scrubbed": true,
+    "synthetic": false,
+    "anonymized": "posts rewritten with fictional companies, people, links and text in the live thread's shapes (header line, role lists, a reply, a deleted post); ids renumbered"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body_format": "json",
+  "body": {
+    "author": "whoishiring",
+    "children": [
+      {
+        "author": "acme_hiring",
+        "children": [
+          {
+            "author": "alice_example",
+            "children": [],
+            "created_at": "2026-12-02T09:00:00.000Z",
+            "created_at_i": 1796202000,
+            "id": 90000401,
+            "options": [],
+            "parent_id": 90000201,
+            "points": null,
+            "story_id": 90000101,
+            "text": "Is the role open to people outside the US?",
+            "title": null,
+            "type": "comment",
+            "url": null
+          }
+        ],
+        "created_at": "2026-12-01T16:05:12.000Z",
+        "created_at_i": 1796141112,
+        "id": 90000201,
+        "options": [],
+        "parent_id": 90000101,
+        "points": null,
+        "story_id": 90000101,
+        "text": "Acme | Senior Security Engineer | New York, NY | ONSITE | Full-time | $160k-$190k + equity<p>Acme builds tools that help small teams keep their cloud accounts safe. You&#x27;d own detection pipelines &amp; incident tooling.<p>Apply: <a href=\"https:&#x2F;&#x2F;job-boards.greenhouse.io&#x2F;acme&#x2F;jobs&#x2F;4000000101\" rel=\"nofollow\">https:&#x2F;&#x2F;job-boards.greenhouse.io&#x2F;acme&#x2F;jobs&#x2F;4000000101</a>",
+        "title": null,
+        "type": "comment",
+        "url": null
+      },
+      {
+        "author": "globex_cto",
+        "children": [],
+        "created_at": "2026-12-01T17:30:00.000Z",
+        "created_at_i": 1796146200,
+        "id": 90000202,
+        "options": [],
+        "parent_id": 90000101,
+        "points": null,
+        "story_id": 90000101,
+        "text": "Globex (YC W25) | Multiple roles | REMOTE (US) | Full-time<p>We are a small team building billing software for clinics.<p>Open roles:<p>- Backend Engineer (Go)<p>- Detection Engineer: <a href=\"https:&#x2F;&#x2F;jobs.lever.co&#x2F;globex&#x2F;0b6a2c1e-0000-4000-8000-000000000202\" rel=\"nofollow\">https:&#x2F;&#x2F;jobs.lever.co&#x2F;globex&#x2F;0b6a2c1e-0000-4...</a><p>Email jobs@globex.example.com with a few lines about yourself.",
+        "title": null,
+        "type": "comment",
+        "url": null
+      },
+      {
+        "author": "initech_eng",
+        "children": [],
+        "created_at": "2026-12-01T18:00:00.000Z",
+        "created_at_i": 1796148000,
+        "id": 90000203,
+        "options": [],
+        "parent_id": 90000101,
+        "points": null,
+        "story_id": 90000101,
+        "text": "Initech | Frontend Engineer | Berlin, Germany | HYBRID | €70k–€90k<p>We make payroll software. <a href=\"https:&#x2F;&#x2F;jobs.ashbyhq.com&#x2F;initech\" rel=\"nofollow\">https:&#x2F;&#x2F;jobs.ashbyhq.com&#x2F;initech</a>",
+        "title": null,
+        "type": "comment",
+        "url": null
+      },
+      {
+        "author": null,
+        "children": [],
+        "created_at": "2026-12-01T18:10:00.000Z",
+        "created_at_i": 1796148600,
+        "id": 90000204,
+        "options": [],
+        "parent_id": 90000101,
+        "points": null,
+        "story_id": 90000101,
+        "text": null,
+        "title": null,
+        "type": "comment",
+        "url": null
+      },
+      {
+        "author": "umbrella_ops",
+        "children": [],
+        "created_at": "2026-12-02T14:20:00.000Z",
+        "created_at_i": 1796221200,
+        "id": 90000205,
+        "options": [],
+        "parent_id": 90000101,
+        "points": null,
+        "story_id": 90000101,
+        "text": "Umbrella Corp -- Austin, TX -- REMOTE or ONSITE<p>Roles:<p>* Cloud Security Engineer (AWS)<p>* Site Reliability Engineer<p>We are looking for people who enjoy security analyst work as much as building.<p>More at <a href=\"https:&#x2F;&#x2F;umbrella.example&#x2F;careers\" rel=\"nofollow\">https:&#x2F;&#x2F;umbrella.example&#x2F;careers</a>",
+        "title": null,
+        "type": "comment",
+        "url": null
+      },
+      {
+        "author": "hooli_founder",
+        "children": [],
+        "created_at": "2026-12-03T10:00:00.000Z",
+        "created_at_i": 1796292000,
+        "id": 90000206,
+        "options": [],
+        "parent_id": 90000101,
+        "points": null,
+        "story_id": 90000101,
+        "text": "We&#x27;re a two-person startup in Boston, MA hiring our first security person.<p>Security Analyst (part-time to start)<p>Write to founders@hooli.example.com.",
+        "title": null,
+        "type": "comment",
+        "url": null
+      },
+      {
+        "author": "vandelay_hr",
+        "children": [],
+        "created_at": "2026-12-04T12:00:00.000Z",
+        "created_at_i": 1796385600,
+        "id": 90000207,
+        "options": [],
+        "parent_id": 90000101,
+        "points": null,
+        "story_id": 90000101,
+        "text": "Vandelay Industries | Sales Manager | Chicago, IL | ONSITE<p>You will work closely with our security engineer and our product team every day.",
+        "title": null,
+        "type": "comment",
+        "url": null
+      }
+    ],
+    "created_at": "2026-12-01T16:01:40.000Z",
+    "created_at_i": 1796140900,
+    "id": 90000101,
+    "options": [],
+    "parent_id": null,
+    "points": 246,
+    "story_id": 90000101,
+    "text": "Please state the location and include REMOTE for remote work.",
+    "title": "Ask HN: Who is hiring? (December 2026)",
+    "type": "story",
+    "url": null
+  }
+}

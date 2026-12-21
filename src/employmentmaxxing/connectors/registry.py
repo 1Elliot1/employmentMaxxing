@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from employmentmaxxing.connectors.api.adzuna import AdzunaConnector
+from employmentmaxxing.connectors.api.hackernews import HackerNewsConnector
 from employmentmaxxing.connectors.api.himalayas import HimalayasConnector
 from employmentmaxxing.connectors.api.jobicy import JobicyConnector
 from employmentmaxxing.connectors.api.remoteok import RemoteOkConnector
@@ -44,6 +45,7 @@ REGISTRY: dict[str, type[BaseConnector]] = {
     HimalayasConnector.id: HimalayasConnector,
     JobicyConnector.id: JobicyConnector,
     RemoteOkConnector.id: RemoteOkConnector,
+    HackerNewsConnector.id: HackerNewsConnector,
     WeWorkRemotelyConnector.id: WeWorkRemotelyConnector,
     ProBloggerConnector.id: ProBloggerConnector,
     SuperpathConnector.id: SuperpathConnector,
@@ -69,6 +71,7 @@ KNOWN_TIERS: dict[str, int] = {
     "himalayas": 2,
     "jobicy": 2,
     "remoteok": 2,
+    "hackernews": 2,
     "wwr": 3,
     "problogger": 3,
     "superpath": 3,
