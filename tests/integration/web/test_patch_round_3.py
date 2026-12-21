@@ -342,7 +342,7 @@ def test_P036_empty_search_agrees_with_the_welcome_note(ctx: AppContext) -> None
     app.state.scheduler_enabled = True
     with TestClient(app, base_url=ORIGIN) as client:
         page = _text(client.get("/search?welcome=1").text)
-    empty = _section(page, '<div class="empty-state">', "</div>")
+    empty = _section(page, '<div class="empty-state"', "</div>")  # P-050 added attributes to it
     assert "Your first refresh is about to start" in empty and "press Refresh now" not in empty
 
 

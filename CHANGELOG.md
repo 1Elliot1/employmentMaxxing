@@ -6,6 +6,13 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 
 v1.0.0 will be tagged once the owners sign off after a fresh install with the launchers on both their machines (ACCEPTANCE §6, ROADMAP C4). CI already passes on Linux, Windows and macOS.
 
+### Fixed (patch round 7)
+- When a refresh finishes, Search shows its jobs without a reload: an empty "No jobs yet" fills in by itself (right after Setup, for one), and with results already on screen a note says how many new jobs came in, with a link to see them.
+- Today no longer lists the automatic "Follow up" reminder under "Interviews coming up" once an application has moved on to Screening.
+- Screen readers no longer find "Loading…" or "Checking…" on pages where nothing is loading.
+- The Sources page says when each source runs next ("With the next refresh, in 5 hours") instead of "When you refresh", since refreshes run by themselves.
+- On the Companies page, companies with jobs matching your role profiles are listed first, so they aren't lost among the boards found through job links.
+
 ### Fixed (patch round 6)
 - Watching a company brings in its jobs within seconds (or as soon as a refresh that's already running finishes), instead of waiting for the next scheduled refresh. The page says when they'll arrive, and the Open jobs column shows "getting … from the board" meanwhile.
 - After "Add several companies at once", the list of companies below updates by itself, and again when their jobs are in.

@@ -235,15 +235,20 @@ details {
   white-space: pre-wrap;
 }
 
-/* HTMX indicator rules live here because htmx's injected <style> is blocked by the CSP. */
+/* HTMX indicator rules live here because htmx's injected <style> is blocked by the CSP.
+   `visibility: hidden` (not just opacity) keeps an idle "Loading…" out of the accessibility tree,
+   so screen readers don't find it (P-052); it still fades in while a request runs. */
 .htmx-indicator {
   opacity: 0;
-  transition: opacity 200ms ease-in;
+  visibility: hidden;
+  transition: opacity 200ms ease-in, visibility 0s linear 200ms;
 }
 
 .htmx-request .htmx-indicator,
 .htmx-request.htmx-indicator {
   opacity: 1;
+  visibility: visible;
+  transition: opacity 200ms ease-in, visibility 0s;
 }
 
 /* ---------------------------------------------------------------- search */

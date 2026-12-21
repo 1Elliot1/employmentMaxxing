@@ -5,6 +5,7 @@ and the Companies list didn't show a finished bulk add until the page was reload
 from __future__ import annotations
 
 import asyncio
+import json
 import threading
 from collections.abc import Iterator
 
@@ -95,7 +96,8 @@ def test_P046_watching_a_company_gets_its_jobs_at_once(ctx: AppContext, web: Tes
     assert "Watching Acme. Getting its 4 jobs now; this list updates when that's done" in page
     assert "not fetched yet" not in page and "on the board" not in page
     done = web.get("/refresh/status", headers=HTMX)
-    assert done.status_code == STOP_POLLING and done.headers["HX-Trigger"] == "companies-changed"
+    assert done.status_code == STOP_POLLING
+    assert json.loads(done.headers["HX-Trigger"]) == {"refresh-finished": {"new": 4}, "companies-changed": ""}
     assert "HX-Trigger" not in web.get("/refresh/status?idle=1", headers=HTMX).headers
 
 

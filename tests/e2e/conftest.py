@@ -234,6 +234,17 @@ def mocked_server(tmp_path: Path) -> Iterator[str]:
 
 
 @pytest.fixture
+def mocked_server_and_data(tmp_path: Path) -> Iterator[tuple[str, Path]]:
+    """`mocked_server` and its data folder, for tests that change the database behind an open page
+    (as a refresh would)."""
+    from emx_testing import Router
+
+    data_dir = tmp_path / "data"
+    for url in _in_process_server(data_dir, Router()):
+        yield url, data_dir
+
+
+@pytest.fixture
 def failing_source_server(tmp_path: Path) -> Iterator[str]:
     """Greenhouse/acme answers 500 four times (one refresh's tries), then the real board."""
     from emx_testing import Router, fixture_response, status_response, watch

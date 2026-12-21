@@ -35,7 +35,7 @@
       {% else %}Never{% endif %}
     </dd>
     <dt>Next run</dt>
-    <dd>{% if not card.enabled %}Off{% elif card.missing %}After setup{% elif card.watched == 0 %}Once you watch a company that uses it{% elif card.cooldown_until %}Paused until {{ time_tag(card.cooldown_until) }} (the site asked us to slow down){% else %}When you refresh{% endif %}</dd>
+    <dd>{% if not card.enabled %}Off{% elif card.missing %}After setup{% elif card.watched == 0 %}Once you watch a company that uses it{% elif card.cooldown_until %}Paused until {{ time_tag(card.cooldown_until) }} (the site asked us to slow down){% elif next_refresh %}{# P-053 #}With the next refresh, {{ 'within a minute' if next_refresh_due else time_tag(next_refresh) }}{% else %}When you refresh{% endif %}</dd>
     {% if card.budget_day is not none or card.budget_month is not none %}
     <dt>{{ "Results left" if card.kind == "scraper" else "Calls left" }}</dt>
     <dd>

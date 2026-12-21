@@ -192,6 +192,20 @@
       }
     }
   });
+  // P-050: when a refresh ends, the header's last poll sends "refresh-finished" with how many new
+  // jobs it brought in. An empty Search reloads its results by itself (hx-trigger in
+  // results.html); with results on screen, a note offers to show the latest instead of swapping
+  // the list under the reader.
+  document.addEventListener("refresh-finished", function (event) {
+    var note = document.querySelector("[data-refresh-note]");
+    var found = event.detail && typeof event.detail.new === "number" ? event.detail.new : 0;
+    if (!note || found < 1 || document.querySelector("[data-reload-on-refresh]")) {
+      return;
+    }
+    note.querySelector("[data-refresh-count]").textContent = found === 1 ? "1 new job" : found.toLocaleString("en-US") + " new jobs";
+    note.querySelector("[data-refresh-link]").setAttribute("href", window.location.pathname + window.location.search);
+    note.hidden = false;
+  });
   document.addEventListener("htmx:afterSwap", function (event) {
     var target = event.detail.target;
     if (target && target.id === "drawer") {
