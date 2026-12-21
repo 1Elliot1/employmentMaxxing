@@ -10,6 +10,11 @@ Claude board finder (D-094) is described in `docs/BOARD_FINDER.md`, and its meas
 `docs/eval/`. The rules below still apply; "build milestone by milestone" now means "one roadmap item
 per branch and pull request, gate before each PR".
 
+The repository is **public** (since 2026-12-17): keep names, emails and other personal details out of
+commits, docs, fixtures and PRs. The owner has given a standing go-ahead to push, open PRs and merge
+once the full gate passes and CI is green on Linux, Windows and macOS (`ship-roadmap-item`). Ask first
+before spending the owner's money (board finder runs), for the owner's own decisions, and for new scope.
+
 ## Read first (in this order)
 1. `SPEC.md`: what to build (requirement IDs `FR-`/`NFR-`, MoSCoW priorities, milestones M0–M8).
 2. `docs/ACCEPTANCE.md`: **what "done" and "tests pass" mean.** This is binding.

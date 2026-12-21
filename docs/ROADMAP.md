@@ -28,8 +28,8 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
   run on Node.js 24 (CI warns that Node.js 20 is deprecated). Check each action's release notes for
   the current major version; don't guess. (PR #3, D-081.)
 - **Why:** removes the warnings before GitHub stops running Node 20 actions.
-- **Tip:** docs-only or CI-only commits can include `[skip ci]` in the message to save Actions
-  minutes (macOS minutes count 10x on a private repo).
+- **Tip:** docs-only or CI-only commits can include `[skip ci]` in the message to save time. (The
+  repository has been public since 2026-12-17, so GitHub's runners no longer cost minutes, D-104.)
 
 ### 6. "Today" page (M)
 - [x] A home page for the daily grind: new Strong/Good matches to triage (link into triage), follow-ups
@@ -80,7 +80,21 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 ### 3. Sources for the owners' fields (M per source)
 - [ ] Hacker News "Who is hiring?" (monthly thread, free public API): posts usually come straight from
   founders and hiring managers. Parse company, role, location, remote and links from each top-level
-  comment; the comment time is the posted date.
+  comment; the comment time is the posted date. **Next to build** (the owner's pick, D-106).
+  Researched 2026-12-21, nothing built yet: endpoints, the post format and counts are in
+  `docs/SOURCES.md` ("Hacker News…"). Decide first:
+  - **Which posts to keep.** A thread has about 230 posts of every kind of tech job. Storing all of
+    them is simplest (Search filters by profile), but 37 a month link a job board, and discovery
+    would auto-watch each of those companies, as Superpath's links did (P-045, D-101). Either keep
+    only posts that match a profile's terms (in `normalize` or a filter step), or keep all and leave
+    HN's links out of discovery. Ask the owner if it isn't clear.
+  - **One posting per post** (title from the header line's role part, or the first line) rather than
+    one per role named in it; the whole post is the description.
+  - **Date confidence:** `created_at` is when the post went up. `approx` is the safe choice
+    (SCORING.md's rules) unless it's shown to be a true first-published time; record the choice.
+  - Connector kind `api`, one target ("latest thread") when a profile asks for it
+    (`sources.hackernews: true`, default on for the security profiles), `min_interval` of a day;
+    follow `.claude/skills/add-source-connector`.
 - [x] Writing and content boards for the copywriter: shortlist with the owner, then add only those
   with a public feed or API and terms that allow it. Superpath added (PR #27, D-099).
   - Shortlist researched 2026-12-11: `docs/research/copywriting-sources.md`. Superpath's job-board

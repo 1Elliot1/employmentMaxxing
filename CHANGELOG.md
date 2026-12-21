@@ -4,7 +4,12 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 
 ## [Unreleased]
 
-v1.0.0 will be tagged once CI passes on Linux and macOS and the owner signs off (ACCEPTANCE §6).
+v1.0.0 will be tagged once the owners sign off after a fresh install with the launchers on both their machines (ACCEPTANCE §6, ROADMAP C4). CI already passes on Linux, Windows and macOS.
+
+### Fixed (patch round 6)
+- Watching a company brings in its jobs within seconds (or as soon as a refresh that's already running finishes), instead of waiting for the next scheduled refresh. The page says when they'll arrive, and the Open jobs column shows "getting … from the board" meanwhile.
+- After "Add several companies at once", the list of companies below updates by itself, and again when their jobs are in.
+- A refresh says "Starting the refresh…" until it has checks to count, instead of "0 of 0 checks done".
 
 ### Fixed (patch round 5)
 - While a refresh checks the company boards it has just found, the status at the top counts them, instead of saying every check is done.

@@ -10,9 +10,10 @@ set of steps with a few traps that cost time. This skill covers the steps from "
 "main has it and the ROADMAP says so".
 
 **The owner decides when anything leaves the computer.** CLAUDE.md and the ROADMAP say not to push,
-open a PR or merge without the owner's go-ahead. A request like "commit, push, open the PR and merge"
-covers those steps for that item only; the next item needs its own go-ahead. Committing locally on
-the feature branch is fine once the owner has asked for the work.
+open a PR or merge without the owner's go-ahead. In December 2026 the owner gave a standing one:
+commit, push, open the PR and merge each item once the full gate passes and CI is green, without
+asking each time. Still ask first before spending the owner's money (board finder runs), for
+decisions the docs mark as the owner's, and for new scope.
 
 ## 1. Docs, before the commit
 
