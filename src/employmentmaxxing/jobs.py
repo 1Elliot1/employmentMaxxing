@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from functools import cache
 from urllib.parse import urlsplit
 
 from sqlalchemy import func, select
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Session
 from employmentmaxxing.connectors.registry import REGISTRY, tier_of
 from employmentmaxxing.db.models import Company, Job, JobEvent, Posting, UserJobState
 from employmentmaxxing.errors import NotFound
-from employmentmaxxing.sources_meta import source_info
+from employmentmaxxing.sources_meta import job_board_ids, source_info
 from employmentmaxxing.tracker.service import TrackerConfig, application_for_job, on_job_state, track_job
 
 STATES = ("new", "seen", "saved", "dismissed")
@@ -72,11 +73,22 @@ class JobDetail:
         if link is None or tier_of(link[0].source) == 1:
             return None
         posting, url = link
-        info = source_info(posting.source)
-        cls = REGISTRY.get(posting.source)
-        hosts = cls.policy.hosts if cls is not None else ()
-        sites = {_site(info.url), *(_site(f"https://{host}") for host in hosts)} - {""}
-        return info.name if _site(url) in sites else None
+        site = _site(url)
+        # Its own source first, then any other job board it links to (P-056: an HN post's Indeed link).
+        for source_id in dict.fromkeys((posting.source, *job_board_ids())):
+            if site in _board_sites(source_id):
+                return source_info(source_id).name
+        return None
+
+
+@cache
+def _board_sites(source_id: str) -> frozenset[str]:
+    """The sites a source's own pages live on: its attribution link's and its API hosts'."""
+    cls = REGISTRY.get(source_id)
+    hosts = cls.policy.hosts if cls is not None else ()
+    return frozenset(
+        {_site(source_info(source_id).url), *(_site(f"https://{host}") for host in hosts)} - {""}
+    )
 
 
 def _site(url: str) -> str:

@@ -6,6 +6,10 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 
 v1.0.0 will be tagged once the owners sign off after a fresh install with the launchers on both their machines (ACCEPTANCE §6, ROADMAP C4). CI already passes on Linux, Windows and macOS.
 
+### Fixed (with the Hacker News source)
+- A source that waits a while between runs (Hacker News a day, Himalayas 6 hours) no longer says it runs "with the next refresh" when that refresh will skip it; it says when it can run again.
+- A job's button says "Open on Indeed" (or LinkedIn, Himalayas…) when a post's link opens another job board, not "Apply on company site".
+
 ### Fixed (patch round 7)
 - When a refresh finishes, Search shows its jobs without a reload: an empty "No jobs yet" fills in by itself (right after Setup, for one), and with results already on screen a note says how many new jobs came in, with a link to see them.
 - Today no longer lists the automatic "Follow up" reminder under "Interviews coming up" once an application has moved on to Screening.
@@ -24,6 +28,7 @@ v1.0.0 will be tagged once the owners sign off after a fresh install with the la
 - Jobs from an undisclosed employer ("<UNKNOWN>", "Stealth Mode Startup") no longer give their name to the company board they link to; the board is named from its address instead.
 
 ### Added (phase 2)
+- Hacker News "Who is hiring?" as a job source: once a day it reads the newest monthly thread, where founders and hiring managers post their openings, and keeps the posts that name one of your profiles' job titles, with the company, places, remote or on-site, pay when given, and a link to the post and to the company's own job page. It's on for every profile; untick "Read Hacker News's monthly 'Who is hiring?' posts" in a profile to leave it out.
 - Superpath as a job source for copywriting: its hand-picked content marketing jobs (writers, content leads, SEO, social), with the company, location, job type and often the salary, and a link to the employer's own posting. It's on for the copywriting profile; other profiles can turn it on in the profile editor ("Search Superpath's content marketing jobs feed").
 - An optional Claude board finder (off by default, needs your own Anthropic API key): when adding a company by its careers page finds no job board, **Ask Claude to look for the board** has Claude read the company's pages and check likely boards, then shows what it found, how, and what it cost; you still click Watch. Spending is capped per company and per month (defaults $0.50 and $2.00) and checked before every step. Only the careers pages it opens are sent to Anthropic. Set it up under Settings > Claude board finder; `employmentmaxxing find-board` tries it from a terminal.
 - People you know: a list of friends, former colleagues, recruiters and hiring managers at each company, with how to reach them, notes, and where the referral stands (not asked, asked, agreed, referred, couldn't). Each Companies row links to its people and shows the furthest referral; job pages say "You know 1 person at …"; the Tracker drawer lists the people at that application's company. Adding someone at a company that isn't in your list adds the company (not watched). Kept on this computer only.

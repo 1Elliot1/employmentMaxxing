@@ -15,7 +15,12 @@ from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.db.models import Company, SourceRun
 from employmentmaxxing.ingest.budget import load_budget
 from employmentmaxxing.ingest.orchestrator import cooldown_until, source_enabled
-from employmentmaxxing.ingest.policy import effective_budget, missing_requirements
+from employmentmaxxing.ingest.policy import (
+    describe_interval,
+    effective_budget,
+    missing_requirements,
+    next_allowed_run,
+)
 
 # Runs of one source that started within this span of its latest run belong to the same refresh.
 BATCH_WINDOW = timedelta(minutes=15)
@@ -84,6 +89,10 @@ class SourceCard:
     hosts: tuple[str, ...] = field(default_factory=tuple)
     watched: int | None = None
     """Watched companies on this job-board system (None for sources that aren't one)."""
+    ready_at: datetime | None = None
+    """When the source's own minimum gap between runs ends, if that's still ahead (P-055)."""
+    min_interval_text: str | None = None
+    """That gap in words ("24 hours"), for the card's "Next run"."""
 
     @property
     def status(self) -> str:
@@ -178,6 +187,8 @@ def source_card(
         cooldown_until=until if until is not None and until > now else None,
         hosts=policy.hosts,
         watched=watched_on(session, connector.id) if connector.kind == "ats" else None,
+        ready_at=next_allowed_run(session, connector, now),
+        min_interval_text=describe_interval(policy.min_interval) if policy.min_interval else None,
     )
 
 

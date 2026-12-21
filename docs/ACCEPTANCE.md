@@ -51,7 +51,7 @@ Conventions:
 - **AT-PLAT-05** Each launcher script (`start.sh`, `start.command`, `start.ps1`/`start.bat`) is syntax-checked in CI (`bash -n`, PowerShell parse) and, on its native OS runner, starts the server and gets a 200 from `/api/health` within 120 s (with `uv` preinstalled). The "uv missing" path prompts and defaults to **No** (simulated with no TTY → exits with instructions).
 
 ### 3.2 Connectors (M1, M3, M4, M7)
-For **each** connector (`greenhouse, lever, ashby, smartrecruiters, workable, workday, jsonld, adzuna, usajobs, remotive, himalayas, jobicy, remoteok*, wwr, problogger, superpath, jobspy`), using recorded fixtures (*COULD sources only if built):
+For **each** connector (`greenhouse, lever, ashby, smartrecruiters, workable, workday, jsonld, adzuna, usajobs, remotive, himalayas, jobicy, remoteok*, wwr, problogger, superpath, hackernews, jobspy`), using recorded fixtures (*COULD sources only if built):
 - **AT-SRC-01** Parsing a fixture yields the expected count of `NormalizedPosting`s with title, company, URL, location list, employment type, salary fields (or null) and `posted_claim`/`best_posted_at` + `posted_confidence` per SOURCES.md.
 - **AT-SRC-02** Re-ingesting the same fixture produces 0 new jobs, 0 updated jobs and an unchanged `content_hash` (FR-203).
 - **AT-SRC-03** HTTP 500 → retried up to 3 times with backoff (mocked sleep). Then the run is `failed` for that target, and the other targets/sources still complete (FR-202).

@@ -5,19 +5,17 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 ## Where to pick up (read this first)
 *Updated 2026-12-21. The next steps come first; the history of what merged follows.*
 
-- **State on 2026-12-21:** `main` has everything through PR #34 (patch round 7, from a sixth
-  click-through, as the copywriter). Every PR since #31 passed CI on Linux, Windows and macOS.
+- **State on 2026-12-21:** `main` has everything through PR #35 (the Hacker News "Who is hiring?"
+  source, D-108, with P-055 and P-056). Every PR since #31 passed CI on Linux, Windows and macOS.
+- **For the owner to confirm:** D-108 keeps only Hacker News posts that name a role from a profile
+  (about 20 a month for the starter profiles) and turns the source on for every profile. If you'd
+  rather store every post, or have it only on the security profiles, say so; both are small changes.
 - **Next, in order** (the owner's picks, D-106):
-  1. **Hacker News "Who is hiring?"** (ROADMAP item 3). Researched on 2026-12-21 and then paused at
-     the owner's request, before any code: the API, the post format and counts from December's
-     thread are in `docs/SOURCES.md` ("Hacker News…"), and the choices to settle first (which posts
-     to keep, so discovery doesn't auto-watch dozens of companies; date confidence) are in the
-     ROADMAP item. Start it on a new branch with `.claude/skills/add-source-connector`.
-  2. **Hiring patterns per company** (item 5): pure queries over the history the app keeps (how
+  1. **Hiring patterns per company** (item 5): pure queries over the history the app keeps (how
      often a company reposts a title, how long its jobs stay open), shown on the company row and the
-     job page, quiet below about 5 jobs.
-  3. **C4, the v1.0.0 release**, led by the owner.
-  4. **Then the rest of the ROADMAP:** item 8 (résumé versions), then priority 2: item 1 (add a
+     job page, quiet below about 5 jobs. Hacker News adds a signal: companies that post every month.
+  2. **C4, the v1.0.0 release**, led by the owner.
+  3. **Then the rest of the ROADMAP:** item 8 (résumé versions), then priority 2: item 1 (add a
      company by its website) and item 4 (faster alerts). Item 2's enterprise systems (iCIMS, Taleo,
      SuccessFactors) are on hold until the owners' own bulk adds show a "Not supported yet" row for
      one (D-106).
@@ -179,6 +177,12 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     up" an interview (P-051), idle "Loading…" texts are hidden from screen readers (P-052), source
     cards say when the next scheduled refresh runs (P-053), and companies with matching jobs come
     first on the Companies page (P-054).
+  - **Hacker News "Who is hiring?"** (PR #35, D-108, ROADMAP item 3): the newest monthly thread once
+    a day, keeping posts that name a role from a profile's titles (21 of December's 229 for the four
+    starter profiles), each titled with that role, linked to the post and to the company's own job
+    page. On for every profile unless its box in the profile editor is unticked. Checking it live
+    found P-055 (a card's "Next run" ignored the source's own gap between runs) and P-056 ("Apply
+    on company site" for a link to Indeed), fixed in the same PR.
   - **Open problems:** P-047 (copywriter-only search examples) and P-048 (Insights' first-week
     source yield), left open by the owner as unimportant (D-106; `docs/PROBLEMS.md`).
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
@@ -187,7 +191,7 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   them.
 - **Due eventually, when the owner has the tokens for it** (the owner asked on 2026-12-17 how to tell
   the testing is good enough; start each one only when they ask, and record what each finds as
-  P-0xx items in `docs/PROBLEMS.md`, the next free number being P-055):
+  P-0xx items in `docs/PROBLEMS.md`, the next free number being P-057):
   - **An independent code review** with `/code-review`: a fresh look at the code and the tests by a
     session that didn't write them, aimed at weak assertions and bugs the tests pass over (the
     click-throughs found P-042 to P-044 and P-046 to P-049 with every test green). The biggest
@@ -259,6 +263,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Phase 2 item 3: Hacker News "Who is hiring?", D-108, with P-055 and P-056 (2026-12-21)
+- Windows, run_gate.py --milestone 8 (mains power): Q1 to Q11 **PASS**, 1414 tests (0 skipped), coverage 95.9% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
+- Changes (D-108): `connectors/api/hackernews.py` (the newest "Who is hiring?" story from the HN Search API, then the thread in one request; a post is kept when its header or a short role line names a `title_any` term of a profile that reads it; company, places, work mode, pay and links from the header; `approx` dates); registry, `sources_meta`, the profile editor's box (on unless unticked), `hackernews: true` on the four starter profiles; SOURCES, ACCEPTANCE (connector list), ROADMAP item 3. P-055: `ingest.policy.next_allowed_run` and the source card's "With the first refresh in 23 hours or later (… asks for 24 hours between runs)". P-056: `JobDetail.apply_via` names any job board the link opens (`sources_meta.job_board_ids`).
+- New tests (52): `tests/integration/connectors/test_hackernews.py` (AT-SRC-01 to 04 and 07, which posts are kept, the newest thread, header parts, company, work mode and places, role lines, links, when it runs, discovery of kept posts only, the profile editor's box, P-055 and P-056; each P test fails with its fix reverted); the privacy test now serves both Hacker News requests and expects the run. The fixtures (`hackernews/search_basic`, `thread_basic`) keep the live responses' shapes with fictional posts.
+- Checked by hand: December's saved thread (229 posts) through the connector: 21 kept for the four starter profiles (15 security, 4 copywriting, 3 marketing), titles and companies right. A live "Run now" on a throwaway copy: 6 jobs in 3.4 s, shown in Search and on job pages (with "Open on Indeed" for an Indeed link), the card's new next-run text, the profile box ticked; no server or browser-console errors.
 ### Patch round 7: P-050 to P-054, D-107 (2026-12-21)
 - Windows, run_gate.py --milestone 8 (mains power): Q1 to Q11 **PASS**, 1360 tests (0 skipped), coverage 95.8% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
 - Changes: the last `/refresh/status` poll sends `refresh-finished` with the new-job count, which reloads an empty Search page and shows a "Show the latest results" note over a full one (P-050); Today's interviews leave out the automatic "Follow up" (P-051); `.htmx-indicator` is `visibility: hidden` until a request runs (P-052); source cards say "With the next refresh, in 5 hours" from `scheduler.next_refresh_at` (P-053); the Companies list puts companies with matching jobs first, the most first, with a help line (P-054). Tests: `tests/integration/web/test_patch_round_7.py` (9; each fails with its fix reverted), `tests/e2e/test_patch_round_7_ui.py` (a refresh into an empty and a full Search page, and the hidden indicator), and the empty-state markers of the P-006 and P-036 tests and the P-049 event test updated.

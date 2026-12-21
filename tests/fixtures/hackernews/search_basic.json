@@ -1,0 +1,179 @@
+{
+  "_meta": {
+    "source": "hackernews",
+    "case": "search_basic",
+    "url": "https://hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring&hitsPerPage=6",
+    "method": "GET",
+    "request_body": null,
+    "secret_headers_sent": [],
+    "recorded_at": "2026-12-21T17:28:00+00:00",
+    "trimmed": {
+      "path": "$.hits",
+      "original_length": 6,
+      "kept": 4
+    },
+    "replacements": [],
+    "scrubbed": true,
+    "synthetic": false,
+    "anonymized": "story ids renumbered; children lists cut to the posts in thread_basic; processing timings removed"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body_format": "json",
+  "body": {
+    "exhaustive": {
+      "nbHits": true,
+      "typo": true
+    },
+    "exhaustiveNbHits": true,
+    "exhaustiveTypo": true,
+    "hits": [
+      {
+        "_highlightResult": {
+          "author": {
+            "matchLevel": "none",
+            "matchedWords": [],
+            "value": "whoishiring"
+          },
+          "title": {
+            "matchLevel": "none",
+            "matchedWords": [],
+            "value": "Ask HN: Who is hiring? (December 2026)"
+          }
+        },
+        "_tags": [
+          "story",
+          "author_whoishiring",
+          "story_90000101",
+          "ask_hn"
+        ],
+        "author": "whoishiring",
+        "children": [
+          90000201,
+          90000202,
+          90000203,
+          90000204,
+          90000205,
+          90000206,
+          90000207
+        ],
+        "created_at": "2026-12-01T16:01:40.000Z",
+        "created_at_i": 1796140900,
+        "num_comments": 395,
+        "objectID": "90000101",
+        "points": 240,
+        "story_id": 90000101,
+        "story_text": "Please state the location and include REMOTE for remote work, REMOTE (US) or similar if the country is restricted, and ONSITE when remote work is <i>not</i> an option.",
+        "title": "Ask HN: Who is hiring? (December 2026)",
+        "updated_at": "2026-12-01T16:01:40Z"
+      },
+      {
+        "_highlightResult": {
+          "author": {
+            "matchLevel": "none",
+            "matchedWords": [],
+            "value": "whoishiring"
+          },
+          "title": {
+            "matchLevel": "none",
+            "matchedWords": [],
+            "value": "Ask HN: Who wants to be hired? (December 2026)"
+          }
+        },
+        "_tags": [
+          "story",
+          "author_whoishiring",
+          "story_90000100",
+          "ask_hn"
+        ],
+        "author": "whoishiring",
+        "children": [
+          90000301
+        ],
+        "created_at": "2026-12-01T16:01:40.000Z",
+        "created_at_i": 1796140900,
+        "num_comments": 927,
+        "objectID": "90000100",
+        "points": 240,
+        "story_id": 90000100,
+        "story_text": "Please state the location and include REMOTE for remote work, REMOTE (US) or similar if the country is restricted, and ONSITE when remote work is <i>not</i> an option.",
+        "title": "Ask HN: Who wants to be hired? (December 2026)",
+        "updated_at": "2026-12-01T16:01:40Z"
+      },
+      {
+        "_highlightResult": {
+          "author": {
+            "matchLevel": "none",
+            "matchedWords": [],
+            "value": "whoishiring"
+          },
+          "title": {
+            "matchLevel": "none",
+            "matchedWords": [],
+            "value": "Ask HN: Freelancer? Seeking freelancer? (December 2026)"
+          }
+        },
+        "_tags": [
+          "story",
+          "author_whoishiring",
+          "story_90000099",
+          "ask_hn"
+        ],
+        "author": "whoishiring",
+        "children": [
+          90000302
+        ],
+        "created_at": "2026-12-01T16:01:40.000Z",
+        "created_at_i": 1796140900,
+        "num_comments": 120,
+        "objectID": "90000099",
+        "points": 240,
+        "story_id": 90000099,
+        "story_text": "Please state the location and include REMOTE for remote work, REMOTE (US) or similar if the country is restricted, and ONSITE when remote work is <i>not</i> an option.",
+        "title": "Ask HN: Freelancer? Seeking freelancer? (December 2026)",
+        "updated_at": "2026-12-01T16:01:40Z"
+      },
+      {
+        "_highlightResult": {
+          "author": {
+            "matchLevel": "none",
+            "matchedWords": [],
+            "value": "whoishiring"
+          },
+          "title": {
+            "matchLevel": "none",
+            "matchedWords": [],
+            "value": "Ask HN: Who is hiring? (November 2026)"
+          }
+        },
+        "_tags": [
+          "story",
+          "author_whoishiring",
+          "story_90000001",
+          "ask_hn"
+        ],
+        "author": "whoishiring",
+        "children": [
+          90000303
+        ],
+        "created_at": "2026-11-02T16:01:37.000Z",
+        "created_at_i": 1793635297,
+        "num_comments": 372,
+        "objectID": "90000001",
+        "points": 240,
+        "story_id": 90000001,
+        "story_text": "Please state the location and include REMOTE for remote work, REMOTE (US) or similar if the country is restricted, and ONSITE when remote work is <i>not</i> an option.",
+        "title": "Ask HN: Who is hiring? (November 2026)",
+        "updated_at": "2026-11-02T16:01:37Z"
+      }
+    ],
+    "hitsPerPage": 6,
+    "nbHits": 516,
+    "nbPages": 86,
+    "page": 0,
+    "params": "tags=story%2Cauthor_whoishiring&hitsPerPage=6&advancedSyntax=true&analyticsTags=backend",
+    "query": ""
+  }
+}
