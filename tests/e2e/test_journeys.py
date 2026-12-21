@@ -107,10 +107,11 @@ def test_E2E_04_add_company_by_url(page_strict: Page, mocked_server: str) -> Non
     page.get_by_role("button", name="Find job board").click()
     expect(page.locator("#check-result")).to_contain_text("Found Acme on Greenhouse with 4 open job(s).")
     page.get_by_role("button", name="Watch Acme").click()
-    page.wait_for_url(mocked_server + "/companies?tab=watched")
+    page.wait_for_url(re.compile(r"/companies\?tab=watched&added=\d+$"))
     row = page.locator("tr", has_text="Acme")
     expect(row).to_contain_text("Greenhouse")
-    expect(row).to_contain_text("(4 on the board)")
+    # P-046: its jobs are fetched at once, and the list updates itself when they're in (P-049).
+    expect(row.locator("td").nth(2)).to_have_text("4")
     expect(page.get_by_role("link", name="Watched (1)")).to_be_visible()
 
 
@@ -122,7 +123,7 @@ def test_rename_company_keyboard_only(page_strict: Page, mocked_server: str) -> 
     page.get_by_label("Careers page or job board address").fill("https://boards.greenhouse.io/acme")
     page.get_by_role("button", name="Find job board").click()
     page.get_by_role("button", name="Watch Acme").click()
-    page.wait_for_url(mocked_server + "/companies?tab=watched")
+    page.wait_for_url(re.compile(r"/companies\?tab=watched&added=\d+$"))
     page.locator("summary", has_text="Rename").focus()
     page.keyboard.press("Enter")
     name = page.get_by_label("New name for Acme")
@@ -137,9 +138,10 @@ def test_rename_company_keyboard_only(page_strict: Page, mocked_server: str) -> 
     page.keyboard.press("Tab")
     expect(page.get_by_role("button", name="Save name")).to_be_focused()
     page.keyboard.press("Enter")
-    page.wait_for_url(re.compile(r"/companies\?tab=watched&renamed=\d+&jobs=0&apps=0"))
+    # Its 4 jobs were fetched as soon as it was watched (P-046), so the rename updates them too.
+    page.wait_for_url(re.compile(r"/companies\?tab=watched&renamed=\d+&jobs=4&apps=0"))
     expect(page.get_by_role("status").filter(has_text="Renamed to")).to_have_text(
-        "Renamed to \u201cAcme Inc\u201d. 0 jobs and 0 Tracker entries updated."
+        "Renamed to \u201cAcme Inc\u201d. 4 jobs and 0 Tracker entries updated."
     )
     expect(page.locator("tr", has_text="Acme Inc")).to_contain_text("Greenhouse")
 

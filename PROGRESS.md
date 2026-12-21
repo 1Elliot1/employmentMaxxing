@@ -3,16 +3,17 @@
 Update this file as you work. A milestone is checked only after `milestone-gate` passes, and its gate report is pasted below it.
 
 ## Where to pick up (read this first)
-*Updated 2026-12-17. The next steps come first; the history of what merged follows.*
+*Updated 2026-12-21. The next steps come first; the history of what merged follows.*
 
 - **Next, in order:**
-  1. **The ROADMAP in order** (the owner confirmed the enterprise systems on 2026-12-17):
-     - item 2's enterprise systems (iCIMS, Taleo, SuccessFactors)
+  1. **The owner's picks** (D-106, 2026-12-21):
      - item 3's Hacker News "Who is hiring?" (Superpath, its other half, is done)
-     - item 8 (résumé versions)
-     - item 5 (hiring patterns)
+     - item 5 (hiring patterns per company)
      - C4 (owner-led release)
-     - priority 2: item 1 (add a company by its website), then item 4 (faster alerts)
+  2. **Then the rest of the ROADMAP:** item 8 (résumé versions), then priority 2: item 1 (add a
+     company by its website) and item 4 (faster alerts). Item 2's enterprise systems (iCIMS, Taleo,
+     SuccessFactors) are on hold until the owners' own bulk adds show a "Not supported yet" row for
+     one (D-106).
   - **Checks before each merge (D-104):** the full gate on Windows, plugged in, and CI green on
     Linux, Windows and macOS. The owner made the repository public on 2026-12-17, so GitHub's
     standard runners are free and PRs run all three systems again. Before that, December's
@@ -163,9 +164,14 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     runs Linux for PRs and pushes to `main`, and Windows or macOS only from "Run workflow". Before
     a merge the full gate runs on the owner's Windows machine, and `linux_gate.sh` runs Linux in
     WSL when CI can't.
-  - **Open problems:** P-046 to P-049 (`docs/PROBLEMS.md`), from a click-through as the security
-    engineer on 2026-12-17; the biggest is P-046 (a newly watched company's jobs wait for the next
-    refresh, unannounced). A good next patch round.
+  - **CI on all three systems again** (PR #31, D-104): the repository is public, so PRs run Linux,
+    Windows and macOS for free; its own run passed on all three.
+  - **Patch round 6** (PR #32, D-105), from a click-through as the security engineer: a newly
+    watched company's jobs are fetched at once, or straight after a refresh that's running, and the
+    page says so (P-046); the Companies list catches up by itself after a bulk add, and the header
+    says "Starting the refresh…" before it has checks to count (P-049).
+  - **Open problems:** P-047 (copywriter-only search examples) and P-048 (Insights' first-week
+    source yield), left open by the owner as unimportant (D-106; `docs/PROBLEMS.md`).
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
 - **Owner-led, any time:** a fresh install on both owners' machines with the launchers, then tag
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
@@ -215,6 +221,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Patch round 6: P-046 and P-049, D-105 and D-106 (2026-12-21)
+- Windows, run_gate.py --milestone 8 (on battery): Q1 to Q11 **PASS**, 1351 tests (0 skipped), coverage 95.8% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
+- Changes: `RefreshManager.fetch_companies` and `Orchestrator.refresh(company_ids=…)` fetch newly watched companies' boards at once, queued behind a running refresh (P-046); `/companies/list` and the "companies-changed" event reload the Companies tabs and table, which `app.js` skips while a Rename is open; the header says "Starting the refresh…" before any check is planned (P-049). Tests: `tests/integration/web/test_patch_round_6.py`, `tests/e2e/test_patch_round_6_ui.py`, and the add-company tests updated for the fetch.
+- Checked by hand on a throwaway copy against live boards: OpenRouter (Ashby) went from "getting 29 from the board…" to 29 open jobs in about 5 s, and a bulk add of Datadog (Greenhouse) to 315 in about 12 s, both without a reload; no server or browser-console errors.
 ### CI on all three systems again, D-104; P-046 to P-049 recorded (2026-12-17)
 - Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1341 tests (0 skipped), coverage 95.8% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
 - Changes: `.github/workflows/ci.yml` (pull requests run Linux, Windows and macOS; pushes to `main` Linux and Windows; "Run workflow" defaults to all three); ACCEPTANCE §1 and §5, ROADMAP step 6, CLAUDE.md, the ship-roadmap-item and milestone-gate skills; `docs/PROBLEMS.md` gains P-046 to P-049 from a click-through as the security engineer. No app code changed.

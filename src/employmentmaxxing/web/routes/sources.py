@@ -230,4 +230,7 @@ def refresh_status(request: Request, ctx: ContextDep, templates: TemplatesDep) -
     )
     if idle_check and state.running:  # a refresh started elsewhere: wake the Sources list too
         response.headers["HX-Trigger"] = "refresh-started"
+    elif not state.running and not idle_check and state.fetching:
+        # P-046: newly watched companies' jobs are in, so the Companies list shows their counts
+        response.headers["HX-Trigger"] = "companies-changed"
     return response

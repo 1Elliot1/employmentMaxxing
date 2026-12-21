@@ -123,6 +123,7 @@ def web(ctx: AppContext) -> Iterator[TestClient]:
     app = create_app(ctx, http_factory=lambda: make_http(router, ctx.clock), resolver=public_resolver)
     with TestClient(app, base_url=ORIGIN) as client:
         yield client
+        assert app.state.refresh_manager.wait(timeout=30)  # a finished list fetches its boards (P-046)
 
 
 def test_companies_page_bulk_add_with_live_progress(ctx: AppContext, web: TestClient) -> None:

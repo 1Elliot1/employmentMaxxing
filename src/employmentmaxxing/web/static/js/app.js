@@ -181,6 +181,17 @@
       drawerOpener = event.detail.elt;
     }
   });
+  // P-049: the Companies list reloads itself when companies are added or their jobs come in
+  // ("companies-changed"). Skip that while a Rename is open or focus is in the list, so nothing
+  // typed or focused is lost; the next change, or reloading the page, brings it up to date.
+  document.addEventListener("htmx:beforeRequest", function (event) {
+    var list = event.detail.elt;
+    if (list && list.id === "company-list") {
+      if (list.querySelector("details[open]") || list.contains(document.activeElement)) {
+        event.preventDefault();
+      }
+    }
+  });
   document.addEventListener("htmx:afterSwap", function (event) {
     var target = event.detail.target;
     if (target && target.id === "drawer") {

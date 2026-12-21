@@ -51,6 +51,9 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 - [ ] iCIMS, Oracle Taleo, SAP SuccessFactors: the big enterprise systems (hospitals, universities,
   contractors, insurers); harder, often HTML/JSON-LD rather than a clean API. The owner confirmed
   them on 2026-12-17, after Superpath and a click-through of what changed since patch round 3.
+  **On hold (owner, 2026-12-21, D-106):** none of the 72 careers pages measured in `docs/eval/` use
+  them (Comeet, twice, and Gem were the only unsupported systems). Build one when a "Not supported
+  yet" row in the owners' own bulk adds names it.
 - **Why:** many employers post only on their own system. Those jobs appear there first, with real
   dates, and many never get paid placement on LinkedIn. Applying in the first day or two is one of
   the few things that reliably helps.

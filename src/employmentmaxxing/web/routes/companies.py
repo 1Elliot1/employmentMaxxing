@@ -25,6 +25,7 @@ from employmentmaxxing.contacts import summaries
 from employmentmaxxing.db.models import Company
 from employmentmaxxing.errors import InvalidInput, NotFound
 from employmentmaxxing.ingest.http import HttpClient
+from employmentmaxxing.ingest.refresh_manager import RefreshManager
 from employmentmaxxing.profiles import load_profiles
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.search.service import matching_jobs_by_company
@@ -45,37 +46,80 @@ def http_client(request: Request) -> HttpClient:
     return client
 
 
+def refresh_manager(request: Request) -> RefreshManager:
+    """The app's single refresh manager (it fetches newly watched companies' jobs, P-046)."""
+    manager: RefreshManager = request.app.state.refresh_manager
+    return manager
+
+
+def _list_context(request: Request, ctx: AppContext, tab: str) -> dict[str, object]:
+    """The tabs and the table: the parts the page swaps in when companies change (P-049)."""
+    profiles = [p for p in load_profiles(ctx.paths).profiles if p.enabled]
+    manager = refresh_manager(request)
+    state = manager.snapshot()
+    fetching = set(manager.pending()) | (set(state.fetching) if state.running else set())
+    with ctx.session_factory() as session:
+        matching = matching_jobs_by_company(session, profiles, now=ctx.clock.now(), tz=timezone_for(ctx))
+        rows = list_companies(session, tab, matching)
+        counts = {name: len(list_companies(session, name)) for name in TABS}
+        people = summaries(session, [row.company.id for row in rows])
+    return {
+        "tab": tab,
+        "rows": rows,
+        "counts": counts,
+        "people": people,
+        "fetching": fetching,
+        "source_info": source_info,
+    }
+
+
 @router.get("/companies", response_class=HTMLResponse)
 def companies_page(
     request: Request, ctx: ContextDep, templates: TemplatesDep, tab: str = "watched"
 ) -> Response:
     """Watched / Discovered / Ignored tabs (FR-302)."""
     tab = tab if tab in TABS else "watched"
-    profiles = [p for p in load_profiles(ctx.paths).profiles if p.enabled]
     with ctx.session_factory() as session:
-        matching = matching_jobs_by_company(session, profiles, now=ctx.clock.now(), tz=timezone_for(ctx))
-        rows = list_companies(session, tab, matching)
-        counts = {name: len(list_companies(session, name)) for name in TABS}
         renamed = _renamed_notice(session, request)
-        people = summaries(session, [row.company.id for row in rows])
+        added = _added_notice(session, request)
     return templates.TemplateResponse(
         request,
         "pages/companies.html",
         {
             "active": "companies",
-            "tab": tab,
-            "rows": rows,
-            "counts": counts,
             "renamed": renamed,
-            "people": people,
-            "source_info": source_info,
+            "added": added,
+            **_list_context(request, ctx, tab),
             **_bulk_context(_bulk(request).snapshot()),
         },
     )
 
 
+@router.get("/companies/list", response_class=HTMLResponse)
+def companies_list(
+    request: Request, ctx: ContextDep, templates: TemplatesDep, tab: str = "watched"
+) -> Response:
+    """The tabs and table alone, swapped in when companies are added or their jobs come in
+    (the "companies-changed" event, P-049)."""
+    tab = tab if tab in TABS else "watched"
+    return templates.TemplateResponse(request, "partials/company_list.html", _list_context(request, ctx, tab))
+
+
 def _count(value: str | None) -> int | None:
     return int(value) if value is not None and value.isdigit() else None
+
+
+def _added_notice(session: Session, request: Request) -> dict[str, object] | None:
+    """The "Watching …" line after adding one company, saying when its jobs come in (P-046)."""
+    company_id = _count(request.query_params.get("added"))
+    company = session.get(Company, company_id) if company_id is not None else None
+    if company is None:
+        return None
+    return {
+        "name": company.name,
+        "jobs": (company.ats_meta or {}).get("confirmed_job_count"),
+        "queued": request.query_params.get("queued") == "1",
+    }
 
 
 def _renamed_notice(session: Session, request: Request) -> dict[str, object] | None:
@@ -128,6 +172,8 @@ def company_bulk_status(request: Request, templates: TemplatesDep) -> Response:
     response = templates.TemplateResponse(request, "partials/bulk_status.html", _bulk_context(state))
     if not state.running:
         response.status_code = STOP_POLLING
+        if state.count("added"):  # P-049: show the new companies below; wake the header for their jobs
+            response.headers["HX-Trigger"] = "companies-changed, refresh-started"
     return response
 
 
@@ -160,10 +206,12 @@ async def company_add(
     """Step 2: confirm with one API call and save the company as watched."""
     async with http_client(request) as http:
         result = await add_company(ctx, url, http, resolver=request.app.state.resolver)
-    if result.ok:
+    if result.ok and result.company_id is not None:
+        started = refresh_manager(request).fetch_companies([result.company_id])  # P-046
+        target = f"/companies?tab=watched&added={result.company_id}" + ("" if started else "&queued=1")
         if wants_partial(request):
-            return Response(status_code=204, headers={"HX-Redirect": "/companies?tab=watched"})
-        return RedirectResponse("/companies?tab=watched", status_code=303)
+            return Response(status_code=204, headers={"HX-Redirect": target})
+        return RedirectResponse(target, status_code=303)
     return templates.TemplateResponse(
         request, "partials/company_check.html", {"result": result, "url": url, "source_info": source_info}
     )
@@ -212,6 +260,8 @@ def company_action(company_id: int, action: str, request: Request, ctx: ContextD
             return HTMLResponse("That company is no longer in your list.", status_code=404)
         except ValueError:
             return HTMLResponse("Unknown action.", status_code=400)
+    if action in ("watch", "approve"):  # a discovered company: get its jobs now too (P-046)
+        refresh_manager(request).fetch_companies([company_id])
     if wants_partial(request):
         return Response(status_code=204, headers={"HX-Refresh": "true"})
     return RedirectResponse("/companies", status_code=303)

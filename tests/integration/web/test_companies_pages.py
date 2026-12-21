@@ -27,6 +27,8 @@ def router() -> Router:
             "https://boards-api.greenhouse.io/v1/boards/nope/jobs",
             fixture_response("greenhouse", "not_found_404"),
         )
+        # a discovered company that gets watched is fetched at once (P-046)
+        .add("https://api.lever.co/v0/postings/globex", fixture_response("lever", "board_basic"))
     )
 
 
@@ -35,6 +37,7 @@ def client(ctx: AppContext, router: Router) -> Iterator[TestClient]:
     app = create_app(ctx, http_factory=lambda: make_http(router, ctx.clock), resolver=public_resolver)
     with TestClient(app, base_url=ORIGIN) as test_client:
         yield test_client
+        assert app.state.refresh_manager.wait(timeout=30)  # watching fetches the board (P-046)
 
 
 def test_companies_page_tabs_and_empty_states(client: TestClient) -> None:
@@ -49,7 +52,8 @@ def test_companies_page_tabs_and_empty_states(client: TestClient) -> None:
 
 
 def test_add_company_check_then_confirm(client: TestClient, ctx: AppContext, router: Router) -> None:
-    """FR-301 in the UI: check shows the board and job count; confirming saves and watches it."""
+    """FR-301 in the UI: check shows the board and job count; confirming saves and watches it, and
+    its jobs are fetched at once (P-046)."""
     check = client.post("/companies/check", data={"url": "https://boards.greenhouse.io/acme"}, headers=HTMX)
     assert check.status_code == 200
     assert "Found Acme on Greenhouse with 4 open job(s)." in check.text
@@ -57,10 +61,12 @@ def test_add_company_check_then_confirm(client: TestClient, ctx: AppContext, rou
     with ctx.session_factory() as session:
         assert session.scalars(select(Company)).all() == []  # checking saves nothing
     added = client.post("/companies/add", data={"url": "https://boards.greenhouse.io/acme"}, headers=HTMX)
-    assert added.status_code == 204 and added.headers["hx-redirect"] == "/companies?tab=watched"
+    assert added.status_code == 204
+    assert added.headers["hx-redirect"].startswith("/companies?tab=watched&added=")
+    assert client.app.state.refresh_manager.wait(timeout=30)  # type: ignore[attr-defined]
     page = client.get("/companies").text
-    assert "Watched (1)" in page and ">Acme<" in page and "(4 on the board)" in page
-    assert router.count(GH_API) == 2
+    assert "Watched (1)" in page and ">Acme<" in page and "on the board" not in page
+    assert router.count(GH_API) == 3  # check, confirm, then the jobs themselves
 
 
 def test_add_company_problems_show_plain_messages(client: TestClient) -> None:
