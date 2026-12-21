@@ -2,7 +2,7 @@
 
 Bugs and rough edges found while using the app, kept here so they can be fixed in batches ("patch
 rounds") instead of interrupting roadmap work. Pick any open item, fix it on a branch with its test,
-then move it to **Fixed** with the PR number.
+then move it to **Fixed** with the PR number. Number new items from P-050 (P-049 is the highest so far).
 
 **Kind:** *bug* = something is wrong or untrue; *UX* = it works but is confusing or awkward.
 **Size:** S = under an hour or so; M = a few hours.

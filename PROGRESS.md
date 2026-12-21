@@ -5,22 +5,26 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 ## Where to pick up (read this first)
 *Updated 2026-12-21. The next steps come first; the history of what merged follows.*
 
-- **Next, in order:**
-  1. **The owner's picks** (D-106, 2026-12-21):
-     - item 3's Hacker News "Who is hiring?" (Superpath, its other half, is done)
-     - item 5 (hiring patterns per company)
-     - C4 (owner-led release)
-  2. **Then the rest of the ROADMAP:** item 8 (résumé versions), then priority 2: item 1 (add a
+- **State on 2026-12-21:** `main` has everything through PR #32 (patch round 6); no branch or PR is
+  open. Every PR since #31 passed CI on Linux, Windows and macOS.
+- **Next, in order** (the owner's picks, D-106):
+  1. **Hacker News "Who is hiring?"** (ROADMAP item 3). Researched on 2026-12-21 and then paused at
+     the owner's request, before any code: the API, the post format and counts from December's
+     thread are in `docs/SOURCES.md` ("Hacker News…"), and the choices to settle first (which posts
+     to keep, so discovery doesn't auto-watch dozens of companies; date confidence) are in the
+     ROADMAP item. Start it on a new branch with `.claude/skills/add-source-connector`.
+  2. **Hiring patterns per company** (item 5): pure queries over the history the app keeps (how
+     often a company reposts a title, how long its jobs stay open), shown on the company row and the
+     job page, quiet below about 5 jobs.
+  3. **C4, the v1.0.0 release**, led by the owner.
+  4. **Then the rest of the ROADMAP:** item 8 (résumé versions), then priority 2: item 1 (add a
      company by its website) and item 4 (faster alerts). Item 2's enterprise systems (iCIMS, Taleo,
      SuccessFactors) are on hold until the owners' own bulk adds show a "Not supported yet" row for
      one (D-106).
-  - **Checks before each merge (D-104):** the full gate on Windows, plugged in, and CI green on
-    Linux, Windows and macOS. The owner made the repository public on 2026-12-17, so GitHub's
-    standard runners are free and PRs run all three systems again. Before that, December's
-    allowance had run out (D-102); `linux_gate.sh` in WSL Ubuntu (milestone-gate skill, "On
-    Linux"; uv and PowerShell are installed there) stays the fallback for when CI can't run. Run #65 (started by hand, all three systems) passed on `main` at 0c6b637,
-    covering PRs #27 to #29: Linux, Windows, and macOS on its second try (the first never got a
-    machine, GitHub's capacity).
+  - **Checks before each merge (D-104):** the full gate on Windows (`run_gate.py --milestone 8`,
+    about 10 minutes, Q11 best on mains power) and CI green on Linux, Windows and macOS. The
+    repository is public, so GitHub's runners are free. `linux_gate.sh` in WSL Ubuntu
+    (milestone-gate skill, "On Linux") stays the fallback if CI can't run (D-102).
 
 - **v1 is done and merged into `main`** (PR #1, milestones M0–M8 plus the owner-requested work since:
   terminal/Neon Noir/Synthwave themes, the Oracle source, sample-data removal and bulk add; DECISIONS
@@ -177,18 +181,47 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   `v1.0.0` (ROADMAP C4). Free Adzuna and USAJOBS keys can be added in Setup whenever the owners want
   them.
 - **Due eventually, when the owner has the tokens for it** (the owner asked on 2026-12-17 how to tell
-  the testing is good enough; start each one only when they ask):
+  the testing is good enough; start each one only when they ask, and record what each finds as
+  P-0xx items in `docs/PROBLEMS.md`, the next free number being P-050):
   - **An independent code review** with `/code-review`: a fresh look at the code and the tests by a
     session that didn't write them, aimed at weak assertions and bugs the tests pass over (the
-    click-through found P-042 to P-044 with 1,341 tests green).
+    click-throughs found P-042 to P-044 and P-046 to P-049 with every test green). The biggest
+    recent changes are patch round 6 (`ingest/refresh_manager.py`, `bulk_add.py`,
+    `web/routes/companies.py`) and the board finder (`agent/`).
   - **Mutation testing** on `scoring/`, `match/` and `normalize/`: a tool plants small deliberate
     bugs and counts how many the tests catch, which says how well the tests catch bugs rather
-    than how much code they run. Run it in WSL Ubuntu, where mutation tools work best.
-  - (Done the same day: coverage now counts branches, D-103.)
+    than how much code they run. Run it in WSL Ubuntu (a clone in `~/emx-check`, as
+    `linux_gate.sh` makes), where mutation tools work best.
+  - **A security review** with the `local-app-security` skill's review procedure (section 6, last
+    done for M8), now that the board finder and patch rounds 4 to 6 have added code paths that
+    fetch user-supplied URLs and render third-party text. Every gate already runs the dependency
+    audit (Q8) and the fixture secret and personal-data scan (Q7).
+  - **More click-throughs** with real use, alternating the two people: five so far, only the last
+    (2026-12-17) as the security engineer; each one's findings are in `docs/PROBLEMS.md`.
+  - (Done: coverage counts branches, D-103; 95.8% overall on 2026-12-21.)
 - **Working notes from the build session** (Windows dev machine):
-  - Don't push or open PRs without the owner's go-ahead. `gh` isn't installed; PRs are opened in the
-    built-in browser pane, which is signed in to GitHub. To read a CI failure without saving files,
-    the run's report zip can be read in the page (or read the "Show gate report" step in the log).
+  - **Shipping:** the owner gave a standing go-ahead (December 2026) to commit, push, open the PR and
+    merge each item once the full gate passes and CI is green. Still ask first before spending their
+    money (board finder runs), for decisions the docs mark as the owner's, and for new scope. `gh`
+    isn't installed: PRs are opened and merged in the built-in browser pane (`ship-roadmap-item`
+    skill). Its GitHub sign-in can expire (it did on 2026-12-21): ask the owner to sign in there,
+    and never type a password. To read a CI failure, open the run's "Show gate report" step.
+  - **CI status without signing in:** the repository is public, so
+    `https://api.github.com/repos/1Elliot1/employmentMaxxing/actions/runs?head_sha=<sha>` and
+    `…/actions/runs/<id>/jobs` answer `curl` with no token. A macOS job that was never picked up by
+    a runner is GitHub's capacity: re-run the failed job from the run page.
+  - **The repository is public** (since 2026-12-17): new commits use the GitHub no-reply address set
+    in the repo's own `.git/config`; keep names, emails and other personal details out of commits,
+    docs, fixtures and PRs. A scan before it went public found no secrets in the tree or the history.
+    There is no LICENSE file yet (the owner's choice to make).
+  - **Power:** Q11 (speed budgets) has failed on battery before. Check
+    `(Get-CimInstance Win32_Battery).BatteryStatus` (2 = plugged in, 1 = battery) before the full
+    gate; a Q11 miss on battery only counts once it repeats plugged in.
+  - **Click-throughs:** run a throwaway copy with its own data folder (`uv run employmentmaxxing
+    serve --port 8799 --data-dir <scratch folder>`, through a `.claude/launch.json` entry for the
+    preview pane that is removed afterwards), set it up as one of the two people, and stop it when
+    done. Never turn on the LinkedIn/Indeed scraper plugin or run the board finder in one.
+  - **WSL:** call `wsl` from PowerShell; Git Bash rewrites `/mnt/c/…` paths.
   - Line endings: `core.autocrlf=true`, so after a checkout or pull a file can be CRLF in the working
     tree, and Git Bash's `grep` and `cat` don't show the `\r`. Check with Python (`b"\r\n" in data`),
     edit as `\n`, and write back the ending the file had with `write_bytes` (Python's `write_text` on
@@ -196,7 +229,6 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   - Board finder runs spend the owner's money: ask first, with the expected cost. The key is in the data
     folder's `.env` as `ANTHROPIC_API_KEY`; never ask for it, print it or type it anywhere. Settings
     shows the month's spend; `find-board` prints each run's cost and saves nothing.
-  - The app's PR tools (`bind_pr`) don't recognize this repository: read CI on the PR's checks page.
   - Set `PYTHONUTF8=1` for the fixture recorder, or printing its summary fails on the console.
   - E2E tests use the gitignored `.playwright-browsers` folder in the main checkout. In a separate git
     worktree, set `PLAYWRIGHT_BROWSERS_PATH` to that folder, or every E2E test errors with
