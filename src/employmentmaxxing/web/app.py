@@ -24,6 +24,7 @@ from employmentmaxxing import APP_NAME, __version__
 from employmentmaxxing.agent.manager import BoardFinderManager, ClientFactory, make_client
 from employmentmaxxing.bulk_add import BulkAddManager
 from employmentmaxxing.config import DEFAULT_HOST, DEFAULT_PORT, is_loopback_host
+from employmentmaxxing.data_admin import daily_backup
 from employmentmaxxing.demo import is_sample_url
 from employmentmaxxing.ingest.http import HttpClient
 from employmentmaxxing.ingest.refresh_manager import RefreshManager
@@ -224,6 +225,7 @@ def create_app(
                 ctx,
                 app.state.refresh_manager,
                 digest=scheduled_digest(ctx, f"http://127.0.0.1:{port}"),
+                backup=functools.partial(daily_backup, ctx),
             )
             background.start()
             app.state.scheduler = background

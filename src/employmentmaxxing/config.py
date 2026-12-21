@@ -167,6 +167,8 @@ class Settings:
     board_finder_model: str = DEFAULT_MODEL
     board_finder_monthly_cents: int = 200
     board_finder_run_cents: int = 50
+    # Every backup is also copied to this folder (OneDrive, a USB drive...) when set (D-109).
+    backup_copy_dir: str | None = None
 
     def tzinfo(self) -> ZoneInfo | None:
         """The configured zone, or None for "use the operating system's local zone"."""
@@ -244,6 +246,11 @@ def parse_settings(data: Mapping[str, Any]) -> Settings:
         raise ConfigError("board_finder_enabled must be true or false")
     if values.get("board_finder_model", DEFAULT_MODEL) not in MODELS:
         raise ConfigError(f"board_finder_model must be one of {sorted(MODELS)}")
+    copy_dir = values.get("backup_copy_dir")
+    if copy_dir in ("", None):
+        values["backup_copy_dir"] = None
+    elif not isinstance(copy_dir, str):
+        raise ConfigError("backup_copy_dir must be a folder path, like 'D:\\Backups'")
     return Settings(**values)
 
 

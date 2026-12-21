@@ -1,9 +1,11 @@
-"""The in-app scheduler (FR-208, FR-802): while EmploymentMaxxing is running it refreshes every
-`refresh_interval_hours` and sends the daily email digest at `digest_time`.
+"""The in-app scheduler (FR-208, FR-802, D-109): while EmploymentMaxxing is running it refreshes
+every `refresh_interval_hours`, sends the daily email digest at `digest_time`, and makes the day's
+automatic backup (before that tick's refresh, so it holds the data as it was).
 
 - The next refresh is due `refresh_interval_hours` after the last finished full refresh. That
   moment is stored in the database, so it survives restarts. Never refreshed: due now.
 - If a refresh is already running (from "Refresh now" or a source's "Run now"), the tick skips.
+- A failed backup is logged and doesn't stop the refresh; the next tick tries again.
 - Every decision reads the injected clock; the background thread only sleeps between ticks.
 - Nightly maintenance (link checks, full rescore) rides along with refreshes (D-049).
 
@@ -20,6 +22,7 @@ from typing import Protocol
 
 from sqlalchemy.orm import Session
 
+from employmentmaxxing.backups import BackupInfo
 from employmentmaxxing.db.models import Setting
 from employmentmaxxing.logging import get_logger
 from employmentmaxxing.runtime import AppContext
@@ -64,11 +67,13 @@ def next_refresh_at(session: Session, interval: timedelta, now: datetime) -> dat
 @dataclass(frozen=True)
 class TickResult:
     """What one tick did: refresh is started, busy (skipped) or not_due; digest is the digest's
-    outcome when it was due (sent, empty, failed, not_configured) or None."""
+    outcome when it was due (sent, empty, failed, not_configured) or None; backup is the file
+    name of the day's backup when this tick made it, "failed", or None."""
 
     refresh: str
     next_refresh_at: datetime
     digest: str | None = None
+    backup: str | None = None
 
 
 class Scheduler:
@@ -80,11 +85,13 @@ class Scheduler:
         runner: RefreshRunner,
         *,
         digest: Callable[[datetime], str | None] | None = None,
+        backup: Callable[[], BackupInfo | None] | None = None,
         tick_seconds: float = DEFAULT_TICK_SECONDS,
     ) -> None:
         self.ctx = ctx
         self.runner = runner
         self.digest = digest
+        self.backup = backup
         self.tick_seconds = tick_seconds
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -95,7 +102,9 @@ class Scheduler:
         return timedelta(hours=self.ctx.settings.refresh_interval_hours)
 
     def tick(self) -> TickResult:
-        """Start a refresh if one is due and none is running; send the digest if it's due."""
+        """Back up if today's backup isn't made yet, start a refresh if one is due and none is
+        running, and send the digest if it's due."""
+        backup = self._backup()
         now = self.ctx.clock.now()
         with self.ctx.session_factory() as session:
             due_at = next_refresh_at(session, self.interval, now)
@@ -108,7 +117,17 @@ class Scheduler:
         if refresh == "started":
             log.info("scheduled refresh started", extra={"due_at": due_at.isoformat()})
         digest = self.digest(now) if self.digest is not None else None
-        return TickResult(refresh=refresh, next_refresh_at=due_at, digest=digest)
+        return TickResult(refresh=refresh, next_refresh_at=due_at, digest=digest, backup=backup)
+
+    def _backup(self) -> str | None:
+        if self.backup is None:
+            return None
+        try:
+            made = self.backup()
+        except Exception:  # a full disk mustn't stop refreshes; it's logged and retried next tick
+            log.exception("daily backup failed")
+            return "failed"
+        return made.name if made is not None else None
 
     def start(self) -> None:
         """Run ticks in the background until `stop()`."""

@@ -7,6 +7,7 @@ from datetime import tzinfo
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from employmentmaxxing.backups import upgrade_with_backup
 from employmentmaxxing.clock import Clock, SystemClock, local_timezone
 from employmentmaxxing.config import (
     Paths,
@@ -18,7 +19,6 @@ from employmentmaxxing.config import (
     resolve_data_dir,
     user_agent,
 )
-from employmentmaxxing.db.migrate import upgrade_to_head
 from employmentmaxxing.db.session import create_db_engine, make_session_factory
 from employmentmaxxing.logging import configure_logging, get_logger
 
@@ -63,7 +63,8 @@ def open_context(
     """Resolve the data dir, load settings and secrets, set up logging, and open the database.
 
     With `migrate=True` (the default) pending migrations are applied, so a fresh data dir is
-    ready to use. Raises ConfigError for invalid settings and MigrationError if the upgrade fails.
+    ready to use; a database from an older version is backed up first (D-109). Raises ConfigError
+    for invalid settings and MigrationError if the upgrade fails (the data is put back first).
     """
     paths = Paths(resolve_data_dir(data_dir))
     paths.ensure()
@@ -76,15 +77,16 @@ def open_context(
     settings = load_settings(paths)
     email = contact_email(settings)
     url = database_url(paths)
+    clock = clock or SystemClock()
     if migrate:
-        upgrade_to_head(url)
+        upgrade_with_backup(paths, url, clock.now(), copy_dir=settings.backup_copy_dir)
     log.info("data folder ready", extra={"data_dir": str(paths.data_dir)})
     engine = create_db_engine(url)
     return AppContext(
         paths=paths,
         settings=settings,
         secrets=secrets,
-        clock=clock or SystemClock(),
+        clock=clock,
         db_url=url,
         engine=engine,
         session_factory=make_session_factory(engine),

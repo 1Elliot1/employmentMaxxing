@@ -313,6 +313,15 @@ textarea {
   border-radius: var(--radius);
 }
 
+/* Settings > Backups: the copy folder form under "Back up now" (D-109). */
+.backup-copy {
+  margin-top: 1rem;
+}
+
+.backup-copy button {
+  margin-top: 0.5rem;
+}
+
 fieldset {
   margin: 0.75rem 0 0;
   padding: 0.5rem 0.75rem 0.75rem;
