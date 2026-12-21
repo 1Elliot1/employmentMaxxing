@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 from typing import Annotated, Any, cast
 from zoneinfo import available_timezones
 
@@ -17,6 +18,8 @@ from starlette.datastructures import UploadFile
 from employmentmaxxing.agent.manager import API_KEY as FINDER_KEY
 from employmentmaxxing.agent.pricing import MODELS, dollars
 from employmentmaxxing.agent.spend import month_spent_micro_usd
+from employmentmaxxing.backups import BackupInfo, check_copy_dir, copy_backup
+from employmentmaxxing.backups import list_backups as backups_in
 from employmentmaxxing.data_admin import (
     CONFIRM_WORDS,
     create_backup,
@@ -28,7 +31,7 @@ from employmentmaxxing.data_admin import (
     restore_backup,
 )
 from employmentmaxxing.demo import demo_loaded, remove_demo, sample_job_ids
-from employmentmaxxing.errors import ConfigError, InvalidInput, NotFound
+from employmentmaxxing.errors import ConfigError, InvalidInput, MigrationError, NotFound
 from employmentmaxxing.ingest.refresh_manager import RefreshManager
 from employmentmaxxing.notify.mailer import PASSWORD_KEY
 from employmentmaxxing.runtime import AppContext
@@ -113,6 +116,7 @@ def _context(ctx: AppContext, **extra: Any) -> dict[str, Any]:
         "s": ctx.settings,
         "data_dir": ctx.paths.data_dir,
         "backups": list_backups(ctx),
+        "backup_copy": _copy_status(ctx),
         "zones": zones,
         "password_set": bool(ctx.secrets.get(PASSWORD_KEY)),
         "finder_key_set": bool(ctx.secrets.get(FINDER_KEY)),
@@ -124,6 +128,24 @@ def _context(ctx: AppContext, **extra: Any) -> dict[str, Any]:
         "problem": None,
         **extra,
     }
+
+
+def _copy_status(ctx: AppContext) -> dict[str, Any] | None:
+    """The copy folder, whether it can be reached now, and its newest backup."""
+    folder = ctx.settings.backup_copy_dir
+    if not folder:
+        return None
+    reachable = Path(folder).is_dir()
+    copies = backups_in(Path(folder)) if reachable else []
+    return {"dir": folder, "reachable": reachable, "newest": copies[0] if copies else None}
+
+
+def _copied_note(info: BackupInfo) -> str:
+    if info.copied is None:
+        return ""
+    if info.copied:
+        return " A copy is in your copy folder too."
+    return " It couldn't be copied to your copy folder (is it connected?); it's in the data folder."
 
 
 def _sample_jobs(ctx: AppContext) -> int | None:
@@ -197,7 +219,27 @@ async def save_preferences(request: Request, ctx: ContextDep, templates: Templat
 def backup_now(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Response:
     """Back up now."""
     info = create_backup(ctx)
-    return _render(request, templates, ctx, notice=f"Backup saved: {info.name}.")
+    return _render(request, templates, ctx, notice=f"Backup saved: {info.name}.{_copied_note(info)}")
+
+
+@router.post("/settings/backup-copy", response_class=HTMLResponse)
+async def save_copy_folder(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Response:
+    """Set or clear the folder every backup is also copied to (D-109)."""
+    form = await request.form()
+    try:
+        folder = check_copy_dir(str(form.get("backup_copy_dir") or ""), ctx.paths)
+        settings = save_settings(ctx.paths, {"backup_copy_dir": folder or ""})
+    except ConfigError as exc:
+        return _render(request, templates, ctx, problem=f"Nothing was saved: {exc}.")
+    apply_to_context(ctx, settings, None)
+    if folder is None:
+        return _render(request, templates, ctx, notice="Backups are now kept in the data folder only.")
+    newest = list_backups(ctx)
+    copied = copy_backup(newest[0].path, folder) if newest else True
+    done = " Your newest backup was copied there now." if newest and copied else ""
+    if not copied:
+        done = " Your newest backup couldn't be copied there; check the folder can be written to."
+    return _render(request, templates, ctx, notice=f"Every backup will also be copied to {folder}.{done}")
 
 
 @router.post("/settings/restore/{name}", response_class=HTMLResponse)
@@ -213,6 +255,8 @@ def restore(name: str, request: Request, ctx: ContextDep, templates: TemplatesDe
         return _render(request, templates, ctx, problem="That backup no longer exists.")
     except InvalidInput as exc:
         return _render(request, templates, ctx, problem=str(exc).capitalize() + ".")
+    except MigrationError as exc:
+        return _render(request, templates, ctx, problem=f"That backup couldn't be restored: {exc}.")
     if wants_partial(request):
         return Response(status_code=204, headers={"HX-Redirect": "/settings?restored=1"})
     return RedirectResponse("/settings?restored=1", status_code=303)

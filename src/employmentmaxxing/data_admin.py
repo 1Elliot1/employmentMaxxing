@@ -1,12 +1,11 @@
 """Looking after the data folder (FR-1103, FR-105, AT-PRIV-02): backups, restore, setup
 export/import, job export, and "delete all data".
 
-- A backup is a zip in `<data_dir>/backups/`: a consistent copy of the database (SQLite's own
-  backup API, safe while the app runs) plus config.toml, role_profiles.yaml and scoring.yaml.
-  `.env` is never included: keys and passwords stay out of backups and exports (AT-SEC-05).
-  The newest 10 backups are kept.
+- Backups are written by `backups.py` (what's in one, how many of each kind are kept, the copy
+  folder); here they're made for the app: by hand, once a day while it runs, before a restore.
 - Restoring first backs up the current state, then swaps the database and settings files in and
-  migrates the database if the backup came from an older version.
+  migrates the database if the backup came from an older version. If that migration fails, the
+  state from before the restore is put back.
 - Setup export is a JSON file with role profiles, watched companies and saved searches, so two
   people can share watchlists; never secrets.
 - "Delete all data" removes the database, logs, backups, imports and every settings file,
@@ -17,12 +16,9 @@ from __future__ import annotations
 
 import csv
 import io
-import json
 import shutil
-import sqlite3
 import zipfile
 from dataclasses import dataclass
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote_plus
@@ -30,11 +26,21 @@ from urllib.parse import quote_plus
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from employmentmaxxing import __version__
-from employmentmaxxing.config import CONFIG_FILENAME, ROLE_PROFILES_FILENAME, sqlite_file_from_url
+from employmentmaxxing import __version__, backups
+from employmentmaxxing.backups import (
+    BEFORE_RESTORE,
+    DAILY,
+    DB_ENTRY,
+    KEEP_BACKUPS,
+    SETTINGS_FILES,
+    BackupInfo,
+    daily_due,
+    put_back_database,
+)
+from employmentmaxxing.config import sqlite_file_from_url
 from employmentmaxxing.db.migrate import upgrade_to_head
 from employmentmaxxing.db.models import Company, Job, Posting, SavedSearch
-from employmentmaxxing.errors import InvalidInput, NotFound
+from employmentmaxxing.errors import InvalidInput, MigrationError, NotFound
 from employmentmaxxing.logging import configure_logging, get_logger
 from employmentmaxxing.normalize.company import company_key
 from employmentmaxxing.profiles import save_profiles_text
@@ -44,22 +50,10 @@ from employmentmaxxing.sources_meta import source_name
 
 log = get_logger(__name__)
 
-KEEP_BACKUPS = 10
-SCORING_FILENAME = "scoring.yaml"
-SETTINGS_FILES = (CONFIG_FILENAME, ROLE_PROFILES_FILENAME, SCORING_FILENAME)
-DB_ENTRY = "employmentmaxxing.db"
+__all__ = ["KEEP_BACKUPS", "BackupInfo", "create_backup", "daily_backup", "list_backups"]
+
 CONFIRM_WORDS = "DELETE EVERYTHING"
 SETUP_FORMAT = "employmentmaxxing-setup"
-
-
-@dataclass(frozen=True)
-class BackupInfo:
-    """One backup file."""
-
-    name: str
-    path: Path
-    size: int
-    created: datetime
 
 
 def _db_file(ctx: AppContext) -> Path:
@@ -70,60 +64,25 @@ def _db_file(ctx: AppContext) -> Path:
 
 
 def create_backup(ctx: AppContext, label: str = "") -> BackupInfo:
-    """Write a backup zip and prune old ones. Safe while the app is running."""
-    folder = ctx.paths.backups_dir
-    folder.mkdir(parents=True, exist_ok=True)
-    stamp = ctx.clock.now().strftime("%Y%m%d-%H%M%S")
-    suffix = f"-{label}" if label else ""
-    target = folder / f"employmentmaxxing-{stamp}{suffix}.zip"
-    n = 1
-    while target.exists():
-        n += 1
-        target = folder / f"employmentmaxxing-{stamp}{suffix}-{n}.zip"
-    snapshot = folder / f".snapshot-{stamp}.db"
-    source = sqlite3.connect(_db_file(ctx))
-    try:
-        dest = sqlite3.connect(snapshot)
-        try:
-            source.backup(dest)
-        finally:
-            dest.close()
-    finally:
-        source.close()
-    try:
-        with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            archive.write(snapshot, DB_ENTRY)
-            for name in SETTINGS_FILES:
-                path = ctx.paths.data_dir / name
-                if path.is_file():
-                    archive.write(path, name)
-            archive.writestr("about.json", json.dumps({"app_version": __version__, "created": stamp}))
-    finally:
-        snapshot.unlink(missing_ok=True)
-    _prune(folder)
-    log.info("backup written", extra={"file": target.name})
-    return _info(target)
+    """Write a backup zip (also to the copy folder, if one is set) and prune old ones. Safe while
+    the app is running."""
+    return backups.write_backup(
+        ctx.paths, _db_file(ctx), ctx.clock.now(), label, copy_dir=ctx.settings.backup_copy_dir
+    )
 
 
-def _info(path: Path) -> BackupInfo:
-    stat = path.stat()
-    return BackupInfo(path.name, path, stat.st_size, datetime.fromtimestamp(stat.st_mtime).astimezone())
-
-
-def _prune(folder: Path) -> None:
-    backups = sorted(folder.glob("employmentmaxxing-*.zip"), key=lambda p: p.name, reverse=True)
-    for old in backups[KEEP_BACKUPS:]:
-        old.unlink(missing_ok=True)
+def daily_backup(ctx: AppContext) -> BackupInfo | None:
+    """The day's automatic backup, if none was made yet today (the scheduler asks every minute)."""
+    if sqlite_file_from_url(ctx.db_url) is None:
+        return None
+    if not daily_due(ctx.paths.backups_dir, ctx.clock.now(), ctx.timezone()):
+        return None
+    return create_backup(ctx, DAILY)
 
 
 def list_backups(ctx: AppContext) -> list[BackupInfo]:
     """Backups, newest first."""
-    folder = ctx.paths.backups_dir
-    if not folder.is_dir():
-        return []
-    return [
-        _info(p) for p in sorted(folder.glob("employmentmaxxing-*.zip"), key=lambda p: p.name, reverse=True)
-    ]
+    return backups.list_backups(ctx.paths.backups_dir)
 
 
 def _backup_path(ctx: AppContext, name: str) -> Path:
@@ -144,21 +103,32 @@ def restore_backup(ctx: AppContext, name: str) -> BackupInfo:
         members = set(archive.namelist())
         if DB_ENTRY not in members:
             raise InvalidInput("that file isn't an EmploymentMaxxing backup", "backup")
-        safety = create_backup(ctx, "before-restore")
+        safety = create_backup(ctx, BEFORE_RESTORE)
         db_file = _db_file(ctx)
         ctx.engine.dispose()
-        for extra in (db_file.with_name(db_file.name + "-wal"), db_file.with_name(db_file.name + "-shm")):
-            extra.unlink(missing_ok=True)
-        with archive.open(DB_ENTRY) as stored, db_file.open("wb") as out:
-            shutil.copyfileobj(stored, out)
-        for settings_name in SETTINGS_FILES:
-            target = ctx.paths.data_dir / settings_name
-            if settings_name in members:
-                with archive.open(settings_name) as stored, target.open("wb") as out:
-                    shutil.copyfileobj(stored, out)
-    upgrade_to_head(ctx.db_url)
+        _swap_in(archive, members, db_file, ctx.paths.data_dir)
+    try:
+        upgrade_to_head(ctx.db_url)
+    except MigrationError as exc:
+        with zipfile.ZipFile(safety.path) as archive:
+            _swap_in(archive, set(archive.namelist()), db_file, ctx.paths.data_dir, exact=True)
+        raise MigrationError(f"{exc}. Nothing was restored: your data is as it was before") from exc
     log.info("backup restored", extra={"file": name})
     return safety
+
+
+def _swap_in(
+    archive: zipfile.ZipFile, members: set[str], db_file: Path, data_dir: Path, *, exact: bool = False
+) -> None:
+    """Put a backup's database and settings files in place (every connection must be closed).
+    With `exact`, settings files the backup doesn't have are removed too (putting a state back)."""
+    put_back_database(Path(str(archive.filename)), db_file)
+    for settings_name in SETTINGS_FILES:
+        if settings_name in members:
+            with archive.open(settings_name) as stored, (data_dir / settings_name).open("wb") as out:
+                shutil.copyfileobj(stored, out)
+        elif exact:
+            (data_dir / settings_name).unlink(missing_ok=True)
 
 
 def delete_all_data(ctx: AppContext, typed: str) -> None:

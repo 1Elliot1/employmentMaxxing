@@ -119,6 +119,13 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 - **Notes:** reuse `normalize/salary.py` and the metro list; exclude `predicted` salaries or label them;
   never show a range from fewer than 5 postings.
 
+### C5. Keep data safe across new versions (S, added 2026-12-21)
+- [x] (PR #36, D-109) The app backs up the database before an update changes it and puts it back if
+  the update fails; one automatic backup a day while it's open; each kind of backup keeps its own
+  newest few; an optional second folder (OneDrive, a USB drive) gets a copy of each. A test applies
+  every migration to filled tables and fails if a row or value is lost. The owner chose to keep the
+  app local, one copy per person, refreshing only while open.
+
 ### C4. Release v1.0.0 (owner-led, S)
 - [ ] Fresh install on the owner's Windows machine and the copywriter's Mac using only the
   launchers (README "Quick start"), then tag `v1.0.0` and move the CHANGELOG "Unreleased" section

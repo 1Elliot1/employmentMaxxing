@@ -5,11 +5,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 ## Where to pick up (read this first)
 *Updated 2026-12-21. The next steps come first; the history of what merged follows.*
 
-- **State on 2026-12-21:** `main` has everything through PR #35 (the Hacker News "Who is hiring?"
-  source, D-108, with P-055 and P-056). Every PR since #31 passed CI on Linux, Windows and macOS.
-- **For the owner to confirm:** D-108 keeps only Hacker News posts that name a role from a profile
-  (about 20 a month for the starter profiles) and turns the source on for every profile. If you'd
-  rather store every post, or have it only on the security profiles, say so; both are small changes.
+- **State on 2026-12-21:** `main` has everything through PR #36 (data kept safe across new
+  versions, D-109). Every PR since #31 passed CI on Linux, Windows and macOS.
+- **The owner's calls on 2026-12-21:** D-108 confirmed (Hacker News keeps only posts naming a
+  profile's terms, on for every profile). The app stays local: one copy per person, refreshes only
+  while it's open, no hosting (D-109).
 - **Next, in order** (the owner's picks, D-106):
   1. **Hiring patterns per company** (item 5): pure queries over the history the app keeps (how
      often a company reposts a title, how long its jobs stay open), shown on the company row and the
@@ -183,6 +183,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     page. On for every profile unless its box in the profile editor is unticked. Checking it live
     found P-055 (a card's "Next run" ignored the source's own gap between runs) and P-056 ("Apply
     on company site" for a link to Indeed), fixed in the same PR.
+  - **Data kept safe across new versions** (PR #36, D-109, ROADMAP C5): a backup before an update
+    changes the database, put back if the update fails; a daily backup while the app is open; each
+    kind keeps its own newest few; an optional copy folder; a test that every migration keeps every
+    row and value. The owner chose to stay local rather than host it.
   - **Open problems:** P-047 (copywriter-only search examples) and P-048 (Insights' first-week
     source yield), left open by the owner as unimportant (D-106; `docs/PROBLEMS.md`).
   - Ideas the owner wants kept for later, not scheduled, are listed in the ROADMAP under "Ideas for later".
@@ -263,6 +267,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### ROADMAP C5: data kept safe across new versions, D-109 (2026-12-21)
+- Windows, run_gate.py --milestone 8 (mains power): Q1 to Q11 **PASS**, 1429 tests (0 skipped), coverage 96.0% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs. The run before it failed Q4 on one existing rule (placeholders start with "e.g.", P-027; fixed) and Q10 on 60 of 72 E2E tests from one point on, as if the shared demo server stopped answering; the whole E2E suite then passed 72 of 72 on its own and again in this gate, so that looks like a one-off on this machine. Worth watching if it comes back.
+- Changes (D-109): new `backups.py` (writing, listing and pruning backups per kind: 7 daily, 5 before-upgrade, 10 others; written as `.partial` and renamed; `upgrade_with_backup`, which `runtime.open_context` now calls, backs up an older database before migrating and puts it back if the migration fails; `check_copy_dir`, `copy_backup`, `daily_due`). `data_admin` delegates to it, adds `daily_backup`, and a restore whose migration fails puts the earlier state back exactly. The scheduler makes the day's backup before that tick's refresh (failures logged, refresh still runs). `Settings.backup_copy_dir` and Settings > Backups: why each backup was made, sizes in MB, the copy folder form and its status. README, ROADMAP C5, CHANGELOG.
+- New tests (16): `tests/integration/test_safe_upgrades.py`: every migration keeps every row and value (fills every table, steps through each migration; covers future ones), the backup before an upgrade and what's in it, none for new or current databases, a failed upgrade put back, a newer database refused untouched, a failed restore changing nothing (also through the page), one daily backup per day in the user's zone, the scheduler's order and a failing backup, each kind's retention, a half-written backup leaving nothing, names, the copy folder (copied, pruned, unreachable), `check_copy_dir`, and the Settings page. Reverting the put-back, a retention number or the `.partial` rename fails its test; a fake migration that deletes a row or changes a value fails the migration test.
+- Checked by hand on a throwaway copy of the owner's data set one version back (85 MB, 2,802 jobs, no keys copied): start-up made a 25 MB "Before an update" backup in about 5 s and upgraded; the first scheduler tick made the daily one; the copy folder got a copy; restoring the "Before an update" backup swapped it in and upgraded it with every job and company; no server or browser-console errors. The copy was deleted afterwards.
 ### Phase 2 item 3: Hacker News "Who is hiring?", D-108, with P-055 and P-056 (2026-12-21)
 - Windows, run_gate.py --milestone 8 (mains power): Q1 to Q11 **PASS**, 1414 tests (0 skipped), coverage 95.9% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
 - Changes (D-108): `connectors/api/hackernews.py` (the newest "Who is hiring?" story from the HN Search API, then the thread in one request; a post is kept when its header or a short role line names a `title_any` term of a profile that reads it; company, places, work mode, pay and links from the header; `approx` dates); registry, `sources_meta`, the profile editor's box (on unless unticked), `hackernews: true` on the four starter profiles; SOURCES, ACCEPTANCE (connector list), ROADMAP item 3. P-055: `ingest.policy.next_allowed_run` and the source card's "With the first refresh in 23 hours or later (… asks for 24 hours between runs)". P-056: `JobDetail.apply_via` names any job board the link opens (`sources_meta.job_board_ids`).

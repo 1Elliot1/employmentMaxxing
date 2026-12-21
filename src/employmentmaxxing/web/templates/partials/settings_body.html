@@ -173,20 +173,36 @@
   {% endif %}
   <section aria-labelledby="backup-heading">
     <h2 id="backup-heading">Backups</h2>
-    <p class="help">A backup copies your jobs, tracker and settings into the data folder's backups folder. Keys and passwords aren't included. The newest 10 are kept.</p>
+    <p class="help">A backup copies your jobs, tracker and settings into the data folder's backups folder. Keys and passwords aren't included. While EmploymentMaxxing is open it makes one a day by itself, and one before an update changes your data; if an update ever fails, it puts your data back from that backup. It keeps the newest 7 daily backups, 5 from before updates and 10 of the others.</p>
     <form method="post" action="/settings/backup" hx-post="/settings/backup" hx-target="#settings-body" hx-swap="outerHTML">
       <button type="submit">Back up now</button>
     </form>
+    <form method="post" action="/settings/backup-copy" hx-post="/settings/backup-copy" hx-target="#settings-body" hx-swap="outerHTML" class="backup-copy">
+      <label for="backup-copy-dir">Also copy every backup to this folder (optional)</label>
+      <p class="help" id="backup-copy-help">A folder on another drive or in OneDrive keeps your data safe if this computer's disk fails. Use a folder only you use. Leave it empty to keep backups in the data folder only.</p>
+      <input id="backup-copy-dir" name="backup_copy_dir" type="text" spellcheck="false" autocomplete="off" aria-describedby="backup-copy-help" value="{{ s.backup_copy_dir or '' }}" placeholder="e.g. C:\Users\you\OneDrive\EmploymentMaxxing backups">
+      <button type="submit" class="secondary">Save copy folder</button>
+    </form>
+    {% if backup_copy %}
+    {% if not backup_copy.reachable %}
+    <p class="notice notice--problem">The copy folder <code>{{ backup_copy.dir }}</code> can't be reached right now (is the drive connected?). Backups are still saved in the data folder.</p>
+    {% elif backup_copy.newest %}
+    <p class="muted">Newest copy in <code>{{ backup_copy.dir }}</code>: {{ time_tag(backup_copy.newest.created) }}.</p>
+    {% else %}
+    <p class="muted">No backups copied to <code>{{ backup_copy.dir }}</code> yet.</p>
+    {% endif %}
+    {% endif %}
     {% if backups %}
     <div class="table-scroll" role="region" aria-label="Backups" tabindex="0">
     <table class="backups">
-      <thead><tr><th scope="col">Backup</th><th scope="col">Made</th><th scope="col">Size</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <thead><tr><th scope="col">Backup</th><th scope="col">Why</th><th scope="col">Made</th><th scope="col">Size</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
       <tbody>
         {% for b in backups %}
         <tr>
           <th scope="row"><code>{{ b.name }}</code></th>
+          <td>{{ b.kind_label }}</td>
           <td>{{ time_tag(b.created) }}</td>
-          <td>{{ (b.size / 1024)|round(0)|int }} KB</td>
+          <td>{% if b.size >= 1048576 %}{{ (b.size / 1048576)|round(1) }} MB{% else %}{{ (b.size / 1024)|round(0)|int }} KB{% endif %}</td>
           <td>
             <form method="post" action="/settings/restore/{{ b.name }}" hx-post="/settings/restore/{{ b.name }}" hx-target="#settings-body" hx-swap="outerHTML" hx-confirm="Restore this backup? Your current data is backed up first, then replaced.">
               <button type="submit" class="secondary small">Restore<span class="visually-hidden"> {{ b.name }}</span></button>

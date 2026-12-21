@@ -6,6 +6,11 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 
 v1.0.0 will be tagged once the owners sign off after a fresh install with the launchers on both their machines (ACCEPTANCE §6, ROADMAP C4). CI already passes on Linux, Windows and macOS.
 
+### Added (data kept safe across new versions, D-109)
+- Before an update changes your data, EmploymentMaxxing backs it up; if the update fails, it puts your data back and tells you, so updating can't lose your jobs or tracker.
+- While it's open it also makes one backup a day by itself. Settings lists each backup with why it was made, and keeps the newest 7 daily backups, 5 from before updates and 10 of the others.
+- Optional: copy every backup to a second folder (OneDrive, a USB drive) from Settings > Backups, so a failed disk doesn't take your data with it.
+
 ### Fixed (with the Hacker News source)
 - A source that waits a while between runs (Hacker News a day, Himalayas 6 hours) no longer says it runs "with the next refresh" when that refresh will skip it; it says when it can run again.
 - A job's button says "Open on Indeed" (or LinkedIn, Himalayas…) when a post's link opens another job board, not "Apply on company site".
