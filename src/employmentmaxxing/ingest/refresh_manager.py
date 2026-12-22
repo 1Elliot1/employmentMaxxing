@@ -16,7 +16,8 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 from employmentmaxxing.ingest.http import HttpClient
-from employmentmaxxing.ingest.orchestrator import Orchestrator, RunResult
+from employmentmaxxing.ingest.orchestrator import Orchestrator
+from employmentmaxxing.ingest.runs import RunResult
 from employmentmaxxing.ingest.ssrf import Resolver
 from employmentmaxxing.logging import get_logger
 from employmentmaxxing.runtime import AppContext
@@ -89,6 +90,7 @@ class RefreshManager:
         self._state = RefreshState()
         self._thread: threading.Thread | None = None
         self._pending: set[int] = set()  # companies to fetch once the running refresh ends
+        self._failed_at: datetime | None = None
 
     def start(self, sources: Collection[str] | None = None) -> bool:
         """Begin a refresh (all enabled sources, or just these). False if one is already running."""
@@ -129,6 +131,12 @@ class RefreshManager:
         """True while a refresh runs (the scheduler skips its tick then, FR-208)."""
         with self._lock:
             return self._state.running
+
+    def failed_at(self) -> datetime | None:
+        """When the last full refresh stopped early, or None if it finished (the scheduler waits a
+        while before the next try, P-057)."""
+        with self._lock:
+            return self._failed_at
 
     def wait(self, timeout: float | None = None) -> bool:
         """Block until the current refresh, and any company fetch queued behind it, ends (tests).
@@ -190,6 +198,8 @@ class RefreshManager:
             self._state.running = False
             self._state.finished_at = self.ctx.clock.now()
             self._state.error = error
+            if sources is None and not company_ids:
+                self._failed_at = self._state.finished_at if error else None
             if self._pending:  # companies watched while this ran: fetch them now (P-046)
                 ids, self._pending = tuple(sorted(self._pending)), set()
                 self._begin(None, ids)

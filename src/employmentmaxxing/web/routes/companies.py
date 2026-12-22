@@ -30,7 +30,7 @@ from employmentmaxxing.profiles import load_profiles
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.search.service import matching_jobs_by_company
 from employmentmaxxing.sources_meta import source_info
-from employmentmaxxing.web.deps import get_context, get_templates
+from employmentmaxxing.web.deps import get_context, get_templates, refresh_state
 from employmentmaxxing.web.routes.search import timezone_for, wants_partial
 
 router = APIRouter()
@@ -56,7 +56,7 @@ def _list_context(request: Request, ctx: AppContext, tab: str) -> dict[str, obje
     """The tabs and the table: the parts the page swaps in when companies change (P-049)."""
     profiles = [p for p in load_profiles(ctx.paths).profiles if p.enabled]
     manager = refresh_manager(request)
-    state = manager.snapshot()
+    state = refresh_state(request)
     fetching = set(manager.pending()) | (set(state.fetching) if state.running else set())
     with ctx.session_factory() as session:
         matching = matching_jobs_by_company(session, profiles, now=ctx.clock.now(), tz=timezone_for(ctx))

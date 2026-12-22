@@ -166,6 +166,15 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 
 Noted so they aren't lost; not agreed or sized yet. Talk them through with the owner before starting.
 
+### Automated security scanning, with the fixes written up (idea, 2026-12-22)
+- [ ] Scan the app's code and its dependencies automatically on GitHub, on every pull request and on a
+  schedule, and publish a write-up of what was found and how it was fixed.
+- **What exists already:** ruff's security rules (`S`) and `pip-audit` run in the quality gate, on this
+  machine and in CI, so a change with a simple mistake or a known-vulnerable package fails. Nothing
+  warns about a package between changes, and no tool follows data through the code.
+- **To settle first:** which tools (they must be free for a public repository), what blocks a merge, and
+  where the write-up lives. The code review's findings and fixes in `docs/PROBLEMS.md` are material for it.
+
 ### Find up-and-coming companies in the owners' fields (idea, 2026-12-11; brainstormed 2026-12-11)
 - [ ] A rundown of companies that are hiring hard right now, or are newly successful and still hiring,
   in the owners' fields (security, engineering, ML/AI and data for one owner; copywriting, advertising

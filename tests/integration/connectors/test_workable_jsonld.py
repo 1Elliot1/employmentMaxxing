@@ -151,7 +151,8 @@ def test_AT_SRC_01_parse_jsonld(ctx: AppContext) -> None:
     ux = jobs["UX Writer"]
     assert ux.remote_type == "remote" and ux.employment_type == "part_time"
     assert (ux.salary_min, ux.salary_period, ux.salary_annual_min) == (45, "hour", 45 * 2080)
-    assert postings["UX Writer"].valid_through == datetime(2026, 11, 30, tzinfo=UTC)
+    # A bare date is the end of that day, wherever in the US that is last (P-071).
+    assert postings["UX Writer"].valid_through == datetime(2026, 12, 1, 9, 59, 59, tzinfo=UTC)
     assert JsonLdConnector().board_url(CAREERS, {"careers_url": CAREERS}) == CAREERS
 
 

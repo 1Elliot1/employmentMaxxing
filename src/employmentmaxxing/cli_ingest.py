@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import timedelta
 from pathlib import Path
 from typing import Annotated
 
@@ -12,7 +13,8 @@ from employmentmaxxing.cli import DataDirOption, app
 from employmentmaxxing.config import user_agent
 from employmentmaxxing.connectors.registry import connector_ids
 from employmentmaxxing.errors import EmploymentMaxxingError
-from employmentmaxxing.ingest.orchestrator import Orchestrator, RefreshReport
+from employmentmaxxing.ingest.orchestrator import Orchestrator
+from employmentmaxxing.ingest.runs import RefreshReport
 from employmentmaxxing.runtime import AppContext, open_context
 
 
@@ -116,7 +118,10 @@ def rescore(data_dir: DataDirOption = None) -> None:
         if weights.error:
             typer.echo(f"scoring.yaml was ignored ({weights.error}); using the default weights.", err=True)
         with ctx.session_factory() as session, session.begin():
-            stats = rescore_jobs(session, ctx.clock.now(), weights, tz=ctx.timezone())
+            stale_after = timedelta(days=ctx.settings.stale_after_days)
+            stats = rescore_jobs(
+                session, ctx.clock.now(), weights, tz=ctx.timezone(), stale_after=stale_after
+            )
     finally:
         ctx.close()
     typer.echo(f"Rescored {stats.scored} jobs; {stats.events} moved by 10 points or more.")

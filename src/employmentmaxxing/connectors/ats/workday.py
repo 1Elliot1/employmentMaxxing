@@ -90,7 +90,10 @@ class WorkdayConnector(BaseConnector):
                     raise NotFound(f"workday: no site {site!r} for tenant {tenant!r}")
                 if response.status_code != 200:
                     raise SourceError(f"workday: HTTP {response.status_code} for {tenant}/{site}")
-                payload = response.json()
+                try:
+                    payload = response.json()
+                except ValueError as exc:
+                    raise SourceError("workday: response was not valid JSON") from exc
                 postings = payload.get("jobPostings") if isinstance(payload, dict) else None
                 if not isinstance(postings, list):
                     raise SourceError("workday: response has no 'jobPostings' list")

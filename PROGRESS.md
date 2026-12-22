@@ -5,13 +5,13 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 ## Where to pick up (read this first)
 *Updated 2026-12-22. The next steps come first; the history of what merged follows.*
 
-- **State on 2026-12-21:** `main` has everything through PR #36 (data kept safe across new
-  versions, D-109). Every PR since #31 passed CI on Linux, Windows and macOS.
+- **State on 2026-12-22:** `main` has everything through PR #39 (refreshes and matching, D-111).
+  Every PR since #31 passed CI on Linux, Windows and macOS.
 - **The independent code review is done** (2026-12-22, PR #37): P-057 to P-160 in `docs/PROBLEMS.md`,
   22 of them marked "Blocks v1.0.0". The seven that could lose what the user entered (P-080, P-081,
-  P-097 to P-101) are fixed in PR #38 (D-110). **15 blockers are left before C4:** refreshes and
-  matching (P-057 to P-061, P-070 to P-072), the board finder's spending limits (P-121 to P-123), and
-  scoring and normalizing (P-142 to P-145).
+  P-097 to P-101) are fixed in PR #38 (D-110), and the eight in refreshes and matching (P-057 to
+  P-061, P-070 to P-072) in PR #39 (D-111). **7 blockers are left before C4:** the board finder's
+  spending limits (P-121 to P-123), and scoring and normalizing (P-142 to P-145).
 - **The owner's calls on 2026-12-21:** D-108 confirmed (Hacker News keeps only posts naming a
   profile's terms, on for every profile). The app stays local: one copy per person, refreshes only
   while it's open, no hosting (D-109).
@@ -19,7 +19,7 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   1. **Hiring patterns per company** (item 5): pure queries over the history the app keeps (how
      often a company reposts a title, how long its jobs stay open), shown on the company row and the
      job page, quiet below about 5 jobs. Hacker News adds a signal: companies that post every month.
-  2. **C4, the v1.0.0 release**, led by the owner, once the 15 blockers above are fixed.
+  2. **C4, the v1.0.0 release**, led by the owner, once the 7 blockers above are fixed.
   3. **Then the rest of the ROADMAP:** item 8 (résumé versions), then priority 2: item 1 (add a
      company by its website) and item 4 (faster alerts). Item 2's enterprise systems (iCIMS, Taleo,
      SuccessFactors) are on hold until the owners' own bulk adds show a "Not supported yet" row for
@@ -269,6 +269,12 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### The eight blockers in refreshes and matching: P-057 to P-061, P-070 to P-072, D-111, with P-161 (2026-12-22)
+- Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1556 tests (0 skipped), coverage 96.2% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs. The run before it failed Q10 on one of 73 browser tests, a real and older timing bug on the Companies page, now fixed (P-161).
+- Changes (D-111): `ingest/orchestrator.py` keeps any error inside its source, item or batch, with recording runs moved to the new `ingest/runs.py`; `scheduler.RETRY_AFTER_FAILURE` (15 minutes). `ingest/store.py` parses and matches before the first write, with the new `ingest/company_jobs.py`; reposts by the owner's rule; stand-in company names matched only by a board link. `ingest/liveness.py`: boards unseen for `stale_after_days` vouch for nothing, closed jobs can open again, link checks read visible text only (`html_scan.visible_text`), and the sweep's choices moved into SQL. `normalize/dates.parse_closing`; `normalize/text.repair_text`. `web/deps.refresh_state` reads the refresh state once per request (P-161). No migration.
+- New tests (75): `tests/integration/test_refresh_survives.py` (P-057, P-070), `tests/integration/test_open_and_closed.py` (P-058 to P-061, P-071, P-072), `tests/unit/ingest/test_visible_text.py`, closing dates and text repair in `test_text_dates_posting.py`, P-161 in `test_patch_round_6.py`. 30 old behaviours were put back one at a time in a throwaway copy, and P-161's in place; each failed at least one new test. Two connector tests now expect the later closing time, and AT-SCORE-03 runs its command on the test's date.
+- Measured on this machine: the first read of 900 made-up postings locks the database for 2.2 s (13.4 s before); the sweep over 50,000 jobs takes 0.8 s, then 0.3 s (9.2 s and 7.7 s before).
+- Not done: no refresh against live sources, and no click-through by hand on a copy of real data.
 ### The seven data-loss blockers from the code review: P-080, P-081, P-097 to P-101, D-110 (2026-12-22)
 - Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1481 tests (0 skipped), coverage 96.0% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
 - Changes (D-110): `backups.py` (`unpacked`, `staged_file`, `swap_database`) and `data_admin.restore_backup` check and migrate a backup beside the database before replacing it in one step, then apply its settings; `errors.BackupError`. Setup refuses to save over a profiles file it can't read and links to the YAML editor, which now opens a file that isn't UTF-8. New `tracker/snapshots.py` (moved out of `tracker/service.py`) records the fields the user typed and keeps them when the snapshot is retaken; `on_job_state` removes only an untouched application; the details form's `was_...` fields and its "Save and mark … done" button. No migration.

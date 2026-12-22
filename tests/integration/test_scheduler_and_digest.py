@@ -59,6 +59,7 @@ class FakeRunner:
     def __init__(self) -> None:
         self.running = False
         self.starts = 0
+        self.failed: datetime | None = None
 
     def start(self) -> bool:
         if self.running:
@@ -69,6 +70,9 @@ class FakeRunner:
 
     def is_running(self) -> bool:
         return self.running
+
+    def failed_at(self) -> datetime | None:
+        return self.failed
 
 
 def _finish(ctx: AppContext, runner: FakeRunner) -> None:

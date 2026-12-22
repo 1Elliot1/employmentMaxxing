@@ -6,6 +6,16 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 
 v1.0.0 will be tagged once the owners sign off after a fresh install with the launchers on both their machines (ACCEPTANCE §6, ROADMAP C4). CI already passes on Linux, Windows and macOS.
 
+### Fixed (refreshes and matching, D-111)
+- One site answering with something unexpected no longer stops the whole refresh, or makes it start over every minute. That site is marked "Failed" on Sources, and the others carry on.
+- Reading a big company's board for the first time no longer locks the app for many seconds, so Save and Mark applied keep working meanwhile.
+- The daily check of your saved and applied jobs no longer closes jobs that are still open, and a job it closed gets a second look if the job board still lists it.
+- A job whose closing date is extended opens again, and jobs stay open to the end of their closing day.
+- Jobs of a company whose board is gone, or that you stopped watching, turn "Possibly stale" after 10 days and no longer say "On company site".
+- A role a company lists several times at once is no longer called a repost. Listing it again later still is.
+- Jobs from different employers that hide their names are no longer merged into one.
+- The Companies page no longer gets stuck on "getting its jobs…" when the jobs arrive just as the page opens.
+
 ### Fixed (nothing you typed gets lost, D-110)
 - Restoring a damaged or unsuitable backup no longer harms your current data: the backup is checked and brought up to date first, and only then replaces what you have. If something is wrong with it, Settings says what.
 - After a restore, the restored settings are used right away. Before, the app kept the old ones and could save them over the restored ones.

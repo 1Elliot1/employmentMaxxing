@@ -63,7 +63,10 @@ class WorkableConnector(BaseConnector):
             raise NotFound(f"workable: no account named {target.slug!r}")
         if response.status_code != 200:
             raise SourceError(f"workable: HTTP {response.status_code} for {target.slug!r}")
-        body = response.json()
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise SourceError("workable: response was not valid JSON") from exc
         jobs = body.get("jobs") if isinstance(body, dict) else None
         if not isinstance(jobs, list):
             raise SourceError("workable: response has no 'jobs' list")

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta, timezone, tzinfo
 from email.utils import parsedate_to_datetime
 
 from employmentmaxxing.domain import PostedConfidence
@@ -13,26 +13,54 @@ from employmentmaxxing.domain import PostedConfidence
 CREDIBILITY_SLACK = timedelta(days=1)  # date-only claims can sit up to a day after first sight
 REFRESH_THRESHOLD = timedelta(days=3)  # FR-408: a newer board date by more than 3 days = refreshed
 FIRST_SEEN = "first_seen"
+LAST_US_ZONE = timezone(timedelta(hours=-10))  # Hawaii: where a day in the US ends last
 
 _RANK = {PostedConfidence.EXACT: 0, PostedConfidence.APPROX: 1, PostedConfidence.LOWER_BOUND: 2}
 _WORKDAY = re.compile(r"(?i)posted\s+(today|yesterday|(\d+)\+?\s+days?\s+ago)")
 
 
-def parse_iso(value: str | None) -> datetime | None:
-    """ISO 8601 date or datetime -> aware UTC. Naive values are taken as UTC; garbage -> None."""
+def _read_iso(value: str | None) -> datetime | None:
+    """ISO 8601 as written: naive when it names no time zone. A bare date is midnight."""
     if not value or not isinstance(value, str):
         return None
     text = value.strip()
     try:
-        parsed = datetime.fromisoformat(text)
+        return datetime.fromisoformat(text)
     except ValueError:
         try:
-            parsed = datetime.combine(date.fromisoformat(text[:10]), time.min)
+            return datetime.combine(date.fromisoformat(text[:10]), time.min)
         except ValueError:
             return None
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=UTC)
-    return parsed.astimezone(UTC)
+
+
+def _to_utc(moment: datetime, zone: tzinfo) -> datetime | None:
+    """`moment` in UTC, read in `zone` when it names none. None when it's off the calendar."""
+    aware = moment if moment.tzinfo is not None else moment.replace(tzinfo=zone)
+    try:
+        return aware.astimezone(UTC)
+    except OverflowError:  # 9999-12-31, some sites' way of saying "never"
+        return None
+
+
+def parse_iso(value: str | None) -> datetime | None:
+    """ISO 8601 date or datetime -> aware UTC. Naive values are taken as UTC; garbage -> None."""
+    parsed = _read_iso(value)
+    return _to_utc(parsed, UTC) if parsed is not None else None
+
+
+def parse_closing(value: str | None, zone: tzinfo = LAST_US_ZONE) -> datetime | None:
+    """When applications close -> aware UTC, never earlier than the employer can have meant (P-071).
+
+    A bare date is the end of that day, and so is midnight with no time zone or in UTC, which is how
+    sites write a date they keep as a time. A time with no zone is read in `zone`: the source's own
+    where it's known, else the last one in the US. A date off the calendar -> None (never closes).
+    """
+    parsed = _read_iso(value)
+    if parsed is None:
+        return None
+    if parsed.time() == time.min and not parsed.utcoffset():
+        parsed = datetime.combine(parsed.date(), time(23, 59, 59))
+    return _to_utc(parsed, zone)
 
 
 def from_epoch(value: float | int | str | None, *, milliseconds: bool = False) -> datetime | None:

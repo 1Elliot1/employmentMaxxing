@@ -219,7 +219,8 @@ def test_AT_SRC_01_parse_usajobs() -> None:
     )
     assert first.posted_claim_at == datetime(2026, 12, 2, tzinfo=UTC)
     assert first.posted_confidence is PostedConfidence.EXACT
-    assert first.valid_through is not None and first.valid_through.date().isoformat() == "2026-12-16"
+    # "2026-12-16T23:59:59.9970" is Washington time, five hours behind UTC in December (P-071).
+    assert first.valid_through == datetime(2026, 12, 17, 4, 59, 59, 997000, tzinfo=UTC)
     assert first.locations_raw == ("Washington, District of Columbia",)
     assert (first.salary_min, first.salary_max, first.salary_period) == (86962.0, 113047.0, "Per Year")
     assert first.direct_url == first.url == "https://www.usajobs.gov/job/800000001"

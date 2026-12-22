@@ -26,7 +26,7 @@ from employmentmaxxing.connectors.base import (
 from employmentmaxxing.errors import NotFound, SourceError
 from employmentmaxxing.ingest.html_scan import job_links, job_postings, scan_page
 from employmentmaxxing.ingest.ssrf import polite_safe_fetch
-from employmentmaxxing.normalize.dates import parse_iso
+from employmentmaxxing.normalize.dates import parse_closing, parse_iso
 
 MAX_JOB_PAGES = 50
 
@@ -108,7 +108,7 @@ class JsonLdConnector(BaseConnector):
             posted_claim_at=posted,
             posted_confidence=PostedConfidence.EXACT if posted else None,
             posted_claim_text=_text(item.get("datePosted")) if posted else None,
-            valid_through=parse_iso(_text(item.get("validThrough"))),
+            valid_through=parse_closing(_text(item.get("validThrough"))),
             salary_min=salary.get("min"),
             salary_max=salary.get("max"),
             salary_currency=salary.get("currency"),

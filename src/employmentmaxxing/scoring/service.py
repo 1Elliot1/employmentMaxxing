@@ -24,6 +24,7 @@ from employmentmaxxing.scoring.weights import Weights
 from employmentmaxxing.sources_meta import source_name
 
 CONTRADICTION_WINDOW = timedelta(hours=48)
+STALE_AFTER = timedelta(days=10)  # the default of the `stale_after_days` setting
 SCORE_EVENT_DELTA = 10
 CHUNK = 500
 COMPLETE_FETCH_KEY = "complete_fetch_at"
@@ -111,6 +112,12 @@ def _mass_locations(session: Session) -> dict[tuple[int | None, str], int]:
     return {(company_id, title): count for company_id, title, count in rows}
 
 
+def on_company_site(posting: Posting, seen_since: datetime) -> bool:
+    """FR-503: the posting shows its job is on the employer's own site: it comes from there, it isn't
+    closed, and it has been seen since `seen_since` (P-060: a board nobody reads proves nothing)."""
+    return tier_of(posting.source) == 1 and posting.closed_at is None and posting.last_seen_at >= seen_since
+
+
 def job_inputs(
     job: Job,
     postings: list[Posting],
@@ -118,9 +125,10 @@ def job_inputs(
     board_check: tuple[datetime, str] | None = None,
     mass_locations: int = 1,
     tz: tzinfo = UTC,
+    stale_after: timedelta = STALE_AFTER,
 ) -> tuple[ScoreInputs, str]:
     """The formula's inputs for one job, plus the disclosure kind found in its text."""
-    live_tier1 = [p for p in postings if tier_of(p.source) == 1 and p.closed_at is None]
+    live_tier1 = [p for p in postings if on_company_site(p, now - stale_after)]
     contradicted = (
         not live_tier1
         and not any(tier_of(p.source) == 1 for p in postings)
@@ -171,6 +179,7 @@ def rescore_jobs(
     weights: Weights,
     job_ids: Collection[int] | None = None,
     tz: tzinfo = UTC,
+    stale_after: timedelta = STALE_AFTER,
 ) -> RescoreStats:
     """Score open and stale jobs (all, or just `job_ids`). The caller commits.
 
@@ -193,7 +202,7 @@ def rescore_jobs(
         for job in jobs:
             board = checks.get(job.company_id) if job.company_id is not None else None
             count = mass.get((job.company_id, job.normalized_title), 1)
-            inputs, kind = job_inputs(job, postings[job.id], now, board, count, tz)
+            inputs, kind = job_inputs(job, postings[job.id], now, board, count, tz, stale_after)
             result = compute_score(inputs, weights)
             stats.events += _store(session, job, inputs, kind, result, now)
             stats.scored += 1

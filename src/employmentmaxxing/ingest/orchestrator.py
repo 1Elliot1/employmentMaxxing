@@ -1,17 +1,17 @@
 """Refresh: run every enabled connector against its targets (FR-201, FR-202, FR-204).
 
 Failure isolation: each target runs on its own, and its outcome becomes one `source_run` row
-(`ok`, `partial`, `failed`, `rate_limited` or `skipped`). One source failing never stops the rest.
-Each target's postings are written in a single transaction (NFR-REL-1).
+(`ok`, `partial`, `failed`, `rate_limited` or `skipped`). One source failing never stops the rest,
+whatever it answered: an error nobody planned for is logged and recorded as that target's failed run
+(P-057). Each target's postings are written in a single transaction (NFR-REL-1, `ingest/runs.py`).
 """
 
 from __future__ import annotations
 
 import asyncio
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Any, Protocol
+from typing import Protocol
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -26,7 +26,6 @@ from employmentmaxxing.domain import NormalizedPosting
 from employmentmaxxing.errors import BlockedURL, BudgetExhausted, NotFound, RateLimited, SourceError
 from employmentmaxxing.ingest.budget import Budget, load_budget, save_budget
 from employmentmaxxing.ingest.http import HttpClient
-from employmentmaxxing.ingest.liveness import record_board_fetch
 from employmentmaxxing.ingest.policy import (
     effective_budget,
     is_budgeted,
@@ -37,11 +36,17 @@ from employmentmaxxing.ingest.policy import (
     source_secrets,
     too_soon,
 )
+from employmentmaxxing.ingest.runs import (
+    COOLDOWN_KEY,
+    RefreshReport,
+    RunResult,
+    cooldown_for,
+    store_run,
+    unexpected,
+)
 from employmentmaxxing.ingest.ssrf import Resolver, default_resolver
-from employmentmaxxing.ingest.store import ATS_SOURCES, Ingestor
 from employmentmaxxing.logging import get_logger
-from employmentmaxxing.maintenance import MaintenanceReport, after_refresh, nightly_due, run_nightly
-from employmentmaxxing.match.ats_urls import AtsBoard
+from employmentmaxxing.maintenance import after_refresh, nightly_due, run_nightly
 from employmentmaxxing.normalize.titles import normalize_title
 from employmentmaxxing.profiles import RoleProfile, load_profiles
 from employmentmaxxing.runtime import AppContext
@@ -50,51 +55,10 @@ from employmentmaxxing.scheduler import record_full_refresh
 log = get_logger(__name__)
 
 DEFAULT_WINDOW = timedelta(days=14)
-DEFAULT_COOLDOWN = timedelta(hours=1)
 NOT_FOUND_RETRY = timedelta(days=7)
 MAX_CONCURRENT_TARGETS = 16
 MAX_SEARCH_TERMS = 10
-COOLDOWN_KEY = "cooldown:{source}"
 ENABLED_KEY = "source_enabled:{source}"
-
-
-@dataclass
-class RunResult:
-    """The outcome of one source x target."""
-
-    source: str
-    target: str
-    status: str
-    fetched: int = 0
-    new: int = 0
-    updated: int = 0
-    closed: int = 0
-    error: str | None = None
-    http_calls: int = 0
-    not_found: bool = False
-    cooldown: timedelta | None = None
-    persisted: bool = False
-    discovered: list[tuple[AtsBoard, str]] = field(default_factory=list)
-    touched: set[int] = field(default_factory=set)
-    board_company: int | None = None
-
-
-@dataclass
-class RefreshReport:
-    """Everything one refresh did."""
-
-    started_at: datetime
-    finished_at: datetime | None = None
-    runs: list[RunResult] = field(default_factory=list)
-    maintenance: MaintenanceReport | None = None
-    nightly: MaintenanceReport | None = None
-
-    def by_status(self) -> dict[str, int]:
-        """Count of runs per status."""
-        counts: dict[str, int] = {}
-        for run in self.runs:
-            counts[run.status] = counts.get(run.status, 0) + 1
-        return counts
 
 
 class ProgressListener(Protocol):
@@ -129,15 +93,6 @@ def cooldown_until(session: Session, source: str) -> datetime | None:
     if row is None or not row.value:
         return None
     return datetime.fromisoformat(str(row.value))
-
-
-def _set_cooldown(session: Session, source: str, until: datetime) -> None:
-    key = COOLDOWN_KEY.format(source=source)
-    row = session.get(Setting, key)
-    if row is None:
-        session.add(Setting(key=key, value=until.isoformat()))
-    else:
-        row.value = until.isoformat()
 
 
 class Orchestrator:
@@ -325,96 +280,78 @@ class Orchestrator:
                     result.fetched += 1
                     try:
                         postings.append(connector.normalize(raw, started))
-                    except (KeyError, TypeError, ValueError) as exc:
+                    except Exception as exc:  # an item in a shape nobody expected: keep the others
                         failures += 1
                         log.warning(
-                            "could not read an item", extra={"source": connector.id, "error": str(exc)}
+                            "could not read an item",
+                            extra={"source": connector.id, "error": f"{type(exc).__name__}: {exc}"},
                         )
             except NotFound as exc:
                 result.status, result.error, result.not_found = "failed", str(exc), True
             except RateLimited as exc:
                 result.status, result.error = "rate_limited", str(exc)
-                wait = exc.retry_after_seconds
-                result.cooldown = timedelta(seconds=wait) if wait and wait > 0 else DEFAULT_COOLDOWN
+                result.cooldown = cooldown_for(exc.retry_after_seconds)
                 self._stopped.add(connector.id)
             except BudgetExhausted as exc:
                 result.status, result.error = "skipped", f"budget: {exc}"
             except (SourceError, BlockedURL) as exc:
                 result.status, result.error = "failed", str(exc)
+            except Exception as exc:  # P-057: one source's surprise mustn't stop the others
+                log.exception("source failed", extra={"source": connector.id, "target": target.key})
+                result.status, result.error = "failed", unexpected(exc)
             result.http_calls = http.calls
             if result.status == "ok" and failures:
                 result.status = "partial"
                 result.error = f"{failures} item(s) could not be read"
-            async with self._db_lock:
-                await asyncio.to_thread(
-                    self._write,
-                    connector,
-                    target,
-                    result,
-                    postings,
-                    fetch_ctx.meta_updates,
-                    started,
-                    fetch_ctx.complete,
-                )
+            result = await self._store(target, result, postings, fetch_ctx, started)
             if self.listener is not None:
                 self.listener.finished(result)
             return result
 
-    def _write(
+    async def _store(
         self,
-        connector: BaseConnector,
         target: FetchTarget,
         result: RunResult,
         postings: list[NormalizedPosting],
-        meta_updates: dict[str, Any],
+        fetch_ctx: FetchContext,
         started: datetime,
-        complete: bool = True,
-    ) -> None:
-        """One transaction: postings, board liveness, company check status, source_run row."""
-        now = self.ctx.clock.now()
-        with self.ctx.session_factory() as session, session.begin():
-            company = session.get(Company, target.company_id) if target.company_id else None
-            if result.status in ("ok", "partial"):
-                stats = Ingestor(session, now).ingest(connector.id, company, postings)
-                result.new, result.updated = stats.new_postings, stats.updated_postings
-                result.discovered = stats.discovered
-                result.touched = set(stats.job_ids)
-                if company is not None and connector.id in ATS_SOURCES:
-                    live = record_board_fetch(
-                        session,
-                        source=connector.id,
-                        company=company,
-                        seen_ids=stats.seen_ids,
-                        now=now,
-                        complete=complete and result.status == "ok",
-                        stale_after=timedelta(days=self.ctx.settings.stale_after_days),
-                    )
-                    result.closed = live.closed_postings
-                    result.touched |= live.touched
-                    result.board_company = company.id
-            if company is not None:
-                company.last_checked_at = now
-                company.last_check_status = "not_found" if result.not_found else result.status
-                if meta_updates:
-                    company.ats_meta = {**company.ats_meta, **meta_updates}
-            if result.cooldown is not None:
-                _set_cooldown(session, connector.id, now + result.cooldown)
-            session.add(
-                SourceRun(
-                    source=connector.id,
-                    target=target.key,
-                    started_at=started,
-                    finished_at=now,
-                    status=result.status,
-                    fetched=result.fetched,
-                    new=result.new,
-                    updated=result.updated,
-                    closed=result.closed,
-                    error=result.error,
-                    http_calls=result.http_calls,
-                )
+    ) -> RunResult:
+        """Write the run down. If its postings can't be stored, none of them are, and the run becomes
+        a failed one (P-057)."""
+
+        async def write(run: RunResult, kept: list[NormalizedPosting]) -> None:
+            await asyncio.to_thread(
+                store_run,
+                self.ctx,
+                target,
+                run,
+                kept,
+                started,
+                meta_updates=fetch_ctx.meta_updates,
+                complete=fetch_ctx.complete,
             )
-        result.persisted = True
+
+        async with self._db_lock:
+            try:
+                await write(result, postings)
+                return result
+            except Exception as exc:
+                log.exception("could not store a run", extra={"source": result.source, "target": target.key})
+                failed = RunResult(
+                    result.source,
+                    result.target,
+                    "failed",
+                    fetched=result.fetched,
+                    error=unexpected(exc),
+                    http_calls=result.http_calls,
+                    not_found=result.not_found,
+                    cooldown=result.cooldown,
+                )
+            try:
+                await write(failed, [])
+            except Exception:  # `_persist` tries once more, when every source is done
+                log.exception("could not record a failed run", extra={"source": result.source})
+            return failed
 
     def _load_profiles(self, only: str | None = None) -> None:
         """Enabled profiles shape what gets fetched (FR-205) and which details are worth a request."""

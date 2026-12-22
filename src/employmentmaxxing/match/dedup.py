@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from functools import lru_cache
 
 from rapidfuzz import fuzz
 
@@ -79,6 +80,7 @@ class MatchCandidate:
     best_posted_at: datetime
 
 
+@lru_cache(maxsize=8192)  # a board's titles are compared with each other many times over
 def role_nouns(normalized_title: str) -> frozenset[str]:
     """Role nouns in a normalized title: "copy editor" -> {"editor"}."""
     return frozenset(word for word in normalized_title.split() if word in ROLE_NOUNS)

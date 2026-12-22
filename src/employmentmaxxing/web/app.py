@@ -40,6 +40,7 @@ from employmentmaxxing.tracker.service import TrackerConfig
 from employmentmaxxing.tracker.statuses import method_label, status_label
 from employmentmaxxing.tracker.views import due_count
 from employmentmaxxing.web import timefmt
+from employmentmaxxing.web.deps import refresh_state
 from employmentmaxxing.web.routes import (
     api,
     api_tracker,
@@ -110,7 +111,7 @@ def _build_templates(ctx: AppContext, server: ServerInfo) -> Jinja2Templates:
                 values["tracker_due"] = 0
         manager = getattr(request.app.state, "refresh_manager", None)
         if manager is not None and request.method == "GET" and not request.headers.get("HX-Request"):
-            values.update(sources.refresh_context(ctx, manager.snapshot()))  # the header widget
+            values.update(sources.refresh_context(ctx, refresh_state(request)))  # the header widget
         return values
 
     def time_tag(when: datetime | None, live: bool = False) -> Markup:
