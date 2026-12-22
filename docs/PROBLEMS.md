@@ -2,7 +2,7 @@
 
 Bugs and rough edges found while using the app, kept here so they can be fixed in batches ("patch
 rounds") instead of interrupting roadmap work. Pick any open item, fix it on a branch with its test,
-then move it to **Fixed** with the PR number. Number new items from P-057 (P-056 is the highest so far).
+then move it to **Fixed** with the PR number. Number new items from P-161 (P-160 is the highest so far).
 
 **Kind:** *bug* = something is wrong or untrue; *UX* = it works but is confusing or awkward.
 **Size:** S = under an hour or so; M = a few hours.
@@ -15,6 +15,544 @@ with both security profiles, New York and Remote (US), a 24-hour refresh; six ca
 Tracker; Insights; Sources; People. P-046 and P-049, from the same run, are fixed (see Fixed).
 
 ### Bugs
+
+Found 2026-12-22 in an independent code review of `ingest/` and its tests (area 1 of the review under
+"Due eventually" in `PROGRESS.md`), by a session that didn't write the code. Each one was reproduced
+with a throwaway script, mocked answers and a temporary data folder. The eight
+marked "Blocks v1.0.0" (P-057 to P-061 and P-070 to P-072) come first and should be fixed before
+v1.0.0 is tagged; the rest can wait for a patch round.
+
+- **P-057 · Bug · M · One unexpected answer stops the whole refresh, and it starts again every
+  minute. Blocks v1.0.0.** Only the app's own errors are caught when a source is read
+  (`ingest/orchestrator.py:323-343`), and nothing is caught when its jobs are written (line 349), so
+  anything else ends the refresh for every source (against FR-202): jobs already saved aren't scored,
+  call budgets aren't saved, and the finish isn't recorded. The scheduler then finds the refresh still
+  due and starts it again a minute later: five full refreshes in five minutes, for as long as the bad
+  answer lasts. Seen with Workable and SmartRecruiters answering 200 with a web page
+  (`connectors/ats/workable.py:66`, `smartrecruiters.py:90`; `workday.py:93` reads its answer the same
+  way), a job title with half an emoji (`ingest/store.py:109`), a huge `Retry-After`, and a saved job's
+  page with damaged compression in the nightly link check (`ingest/liveness.py:237`). Fix: record any
+  other error as that target's failed run, with the details in the log; guard each nightly link check
+  the same way; and have the scheduler wait (15 minutes, say) after a refresh that failed. The tests
+  miss it because AT-SRC-03 only tries HTTP 500, and AT-SCHED-01's stand-in refresh always finishes.
+- **P-058 · Bug · S · The daily link check closes saved and applied jobs that are still open. Blocks
+  v1.0.0.** Two causes in `closure_reason` (`ingest/liveness.py:177-186`). It looks for phrases such as
+  "job not found" in the whole page, scripts included, and many sites ship those texts in their code on
+  every page. And any changed address ending in `/careers` or `/jobs` counts as "a general page", so
+  `acme.com/careers?gh_jid=4567` moving to `www.acme.com/careers?gh_jid=4567` closes the job, as does
+  http moving to https. Fix: search the visible text only, and accept a redirect that keeps the path
+  and the query. The tests only have pages that should close, plus one simple live page.
+- **P-059 · Bug · S · A job closed by the link check or its closing date never reopens. Blocks
+  v1.0.0 (it makes P-058 permanent).** `_seen_again` (`ingest/store.py:347-354`) reopens a closed job
+  only when its posting was closed too, and these two paths close only the job. A Remotive job stayed
+  closed through three more refreshes that listed it; a USAJOBS job stayed closed after its closing
+  date moved to a later day. Fix: reopen when the closing date is in the future again, and check
+  link-closed jobs that their source still lists once more before leaving them closed.
+- **P-060 · Bug · M · Jobs from a board that's gone stay open and "✓ On company site" for good. Blocks
+  v1.0.0.** `sweep` skips every job with an open board posting (`ingest/liveness.py:146-148`), without
+  asking whether the board is still read. When a company's board answers 404, the company is no longer
+  watched, or its source is turned off, nothing closes its jobs: 90 days later one was still open and
+  confirmed. Fix: when a board posting hasn't been seen for `stale_after_days`, let the job go stale
+  and stop counting it as confirmed (`scoring/service.py`, `live_tier1`). D-046 says such jobs follow
+  the board, so this needs a short decision entry.
+- **P-061 · Bug · S · One role listed several times at once is called a repost. Blocks v1.0.0.** Ids
+  2, 3 and 4 of a role in a board's very first read each count as a repost (`ingest/store.py:323-339`):
+  "Security Engineer" listed four times, all remote, became one job marked "Reposted ×3", 16 points
+  lower, though nothing was reposted. Large employers often list a role once per place. The count is
+  stored, so a later fix won't correct jobs already read. Fix: count a new id as a repost only if the
+  job had closed or the id wasn't there at the board's previous read; D-047 needs a line for this.
+  **Decided 2026-12-22 (owner):** a second id that appears later, while the first is still up, counts
+  only if the listing is exactly the same: same title, places and description. Anything else is another
+  listing of the role, not a repost, so `test_repost_while_the_old_id_is_still_listed` should cover both.
+- **P-070 · Bug · M · Reading a big board for the first time locks the database for many seconds.
+  Blocks v1.0.0.** For every new posting, `_find_job` loads all of that company's jobs again
+  (`ingest/store.py:276-301`), inside one transaction that holds SQLite's only write lock. 300 new jobs
+  took 3 s and 900 took 16 s on this machine; meanwhile a write from elsewhere, as Save or Mark applied
+  makes, failed after 5 s with "database is locked". Fix: load the company's jobs once per batch, with
+  only the columns matching needs, and parse the postings before the first write.
+- **P-071 · Bug · S · Closing dates close jobs up to a day early. Blocks v1.0.0.** A date without a
+  time is read as midnight UTC at the start of that day, and USAJOBS times, which name no time zone, as
+  UTC (`normalize/dates.py` `parse_iso`, used by `ingest/liveness.py:162`). A careers page's job valid
+  through December 16 was closed at 8 pm Eastern on December 15; a USAJOBS job closing December 16 at
+  23:59 was closed at 8 pm Eastern that day. P-059 then keeps it closed. Fix: read a bare closing date
+  as the end of that day, with slack for US time zones, and USAJOBS times as US Eastern.
+- **P-072 · Bug · S · Jobs from different employers that hide their names are merged into one. Blocks
+  v1.0.0.** Every nameless job of a source gets the same stand-in company, such as "Unknown
+  (Superpath)", which matching takes for one employer (`ingest/store.py:257-303`). Two remote
+  Copywriter jobs from two undisclosed companies became one, with the second's description and
+  "Reposted ×1", so one opening is never seen. Fix: when `is_placeholder` is true for the name, match
+  only by the link to an employer's board.
+- **P-062 · Bug · S · A source that's off or paused is still asked for new boards.** Boards found
+  through another source's links are fetched at once (`ingest/orchestrator.py:457-464`) without the
+  checks a normal refresh makes. With Greenhouse turned off, and again while it had asked the app to
+  wait five hours, the refresh still called it. Fix: check `source_enabled` and `cooldown_until` there.
+- **P-063 · Bug · M · Two careers pages with the same job number overwrite each other's job.** The id
+  of a job read from a company's own page is the page's bare identifier (`connectors/ats/jsonld.py:126`)
+  and postings are matched by source and id alone (`ingest/store.py:204`). Acme's job 1001 and Globex's
+  job 1001 became one job, titled for Globex and filed under Acme. Fix: put the site's host in the id,
+  as BambooHR does with its company name, with a migration for the rows already there.
+- **P-064 · Bug · S · A refresh across midnight UTC at a month's end uses up the new month's calls.**
+  `save_budget` (`ingest/budget.py:69-80`) writes the old month's count under the new month: with 195
+  of Adzuna's 200 calls used on December 31, January started with 3 left. The daily count does the same
+  each midnight. Fix: carry over only the calls made since the new period began.
+- **P-065 · Bug · S · Some bad addresses give "Something went wrong" in Add a company.** A host such as
+  `acme..com`, a redirect to a malformed address, or a page with damaged compression raises an error
+  that `safe_fetch` doesn't turn into a message (`ingest/ssrf.py:79`, `:124`, `:134-137`), though
+  `detect` promises never to raise. The two page cases were seen as error 500 on `/companies/check`.
+  Fix: raise `BlockedURL` or `SourceError` for these, which also covers the link check in P-057.
+- **P-066 · Bug · S · The "nothing changed" shortcut (ETag, FR-206) never helps, and fails if used.**
+  Its memory lives in the HTTP client, and every refresh makes a new one
+  (`ingest/refresh_manager.py:198`), so every board is downloaded in full each time. If a compressed
+  answer were ever replayed (`ingest/http.py:186-188`), it would raise a decoding error, since the saved
+  copy is already unpacked but still marked as compressed. Its test uses an uncompressed answer. Fix:
+  drop the encoding and length headers from the saved copy, and keep the cache between refreshes, or
+  remove it.
+- **P-067 · Bug · S · One malformed link hides every later link on a careers page.** `urljoin` raises on
+  a link like `http://[oops`, and `scan_page` stops reading there (`ingest/html_scan.py:46`, `:91`), so
+  a job board linked further down isn't found. Fix: skip that link and read on.
+- **P-068 · Bug · S · Three limits on fetching web pages could be removed without a test failing.**
+  Breaking each one in memory left the tests that touch it green: the 5 MB page limit and the
+  five-redirect limit as actually used (`test_ssrf.py` passes its own smaller limits), and the wait
+  between requests and call count when reading company careers pages (`polite_safe_fetch`). Fix: test
+  the default limits, and assert spacing and `http_calls` for a careers page with several job pages.
+- **P-069 · Bug · S · One failed start of the E2E demo server fails 60 tests and hides why.** Probably
+  what happened in the gate run of 2026-12-21 (60 of 72 failed). Exactly 60 of the 72 tests use the
+  shared `demo_server` (`tests/e2e/conftest.py:110`). pytest tries it once and repeats the failure for
+  every test that uses it: making only that start fail gave the same 60 errors and 12 passes. That run's
+  output is gone, so this isn't proven. A full output pipe is ruled out, because the server's output is
+  discarded (lines 80-81), and so is the reason it didn't start. Fix: send the output to a file in the
+  data folder, put its last lines in the "did not start" error, and try once more on a new port. If it
+  comes back, "errors" from the first test point to this; "failed" after some passes points to the
+  server or the browser stopping midway.
+
+- **P-073 · Bug · S · A newly watched company's jobs get no score until the next refresh.** The fetch
+  that follows watching (P-046) runs without scoring (`ingest/refresh_manager.py:202`), and any view with
+  a minimum score leaves out jobs without one. So Search with no minimum shows them, but the saved
+  searches Setup makes (score 55 and up) and Today don't, for up to 6 hours by default. Fix: score the
+  jobs that fetch touched, still without the nightly pass.
+- **P-074 · Bug · S · Rate limits can keep some searches from ever running.** Queries skipped because
+  the source said "too many requests" count as done when the next starting point is saved
+  (`ingest/orchestrator.py:499-505`). With six queries and a limit at the third, three refreshes in a
+  row ran only the first two. Affects sources with a call budget. Fix: don't count those skips.
+- **P-075 · Bug · S · A slow name lookup freezes every page.** `check_url` looks the host up with a
+  blocking call (`ingest/ssrf.py:33`, `:79`), and Add a company runs it on the web server's own loop.
+  With a lookup that takes 2 s, a request to `/api/health` waited 2 s too. Fix: run the lookup in a
+  thread (`asyncio.to_thread`).
+- **P-076 · Bug · S · The 10-second limit on fetching a page is per read, not in total.** A page that
+  sends a little at a time holds the check or the refresh open (`ingest/ssrf.py:119`): with the limit
+  set to 0.5 s, a slow local server kept it busy for 4 s. Fix: put `asyncio.timeout` round the fetch.
+- **P-077 · Bug · S · Checking a company's own careers page can take most of a minute.** `confirm` asks
+  for one page and no details (`ingest/detect.py:166-177`), but `connectors/ats/jsonld.py:71` opens up to
+  50 linked job pages, a second apart, whatever it was asked: 51 requests and 50 s of waiting for a page
+  with 60 links, and again on Add. Fix: read only the careers page when `max_details` is 0.
+- **P-078 · Bug · S · Watching a company whose source is off says its jobs are coming.**
+  `fetch_companies` reports that it started (`ingest/refresh_manager.py:101-113`), but the refresh skips
+  a source that's turned off: no request, no error. Fix: check that first, and say the source is off.
+- **P-079 · Bug · S · A queued company fetch wipes a refresh's error message.** If a refresh stops early
+  while a newly watched company waits, the queued fetch replaces the state holding the error
+  (`ingest/refresh_manager.py:189-195`), so it ends with no error to show. Fix: carry the error over.
+
+Found 2026-12-22 in area 2 of the same review: backups, restore, "Delete all data", start-up and
+updates, the scheduler and `db/`. Reproduced the same way, on Windows. P-080 and P-081 should be fixed
+before v1.0.0 is tagged; the rest can wait for a patch round.
+
+- **P-080 · Bug · M · Restoring a damaged backup destroys the current database. Blocks v1.0.0.**
+  `put_back_database` empties the live file before it has read the backup (`backups.py:213`), and
+  `restore_backup` undoes only a `MigrationError` (`data_admin.py:112`). With 40 damaged bytes in the
+  zip, Restore answered 500 with "Your data is safe", every company was gone, and Search and Settings
+  answered 500 too, so the "Before a restore" backup couldn't be put back from the app. A zip whose
+  database isn't one does the same. Fix: unpack to a temporary file, check that it opens and passes
+  `PRAGMA quick_check`, swap it in with `os.replace`, and put the safety backup back on any error.
+- **P-081 · Bug · S · Restored settings are ignored, then overwritten. Blocks v1.0.0.** A restore
+  replaces `config.toml`, but the running app keeps its old settings (`data_admin.py:97-117`; nothing
+  reloads `ctx.settings`). Settings still shows the old values, and saving any preference writes them
+  all over the restored file. This hits everyone who moves to another computer as the README says to.
+  Restarting the app before saving anything avoids it. Fix: load and apply the settings after a restore.
+- **P-082 · Bug · M · An interrupted update leaves a database that never starts again.** Only a
+  `MigrationError` puts the backup back (`backups.py:243`), so closing the program halfway, or any other
+  error, leaves the database half-changed. Stopped after migration 0005's first statement, every later
+  start failed with "table agent_run already exists" and "nothing was lost". Each start also backs up
+  the half-changed file, and only five of those are kept, so the good one is soon deleted. Fix: migrate
+  a copy of the database and swap it in only when that worked.
+- **P-083 · Bug · M · A damaged database can't be recovered in the app.** `migration_status` lets
+  SQLAlchemy's error out (`db/migrate.py:102`), so the app exits with a traceback, and Restore exists
+  only on the Settings page of a running app. Fix: say plainly that the database is damaged and name
+  the newest backup, and add `employmentmaxxing restore`.
+- **P-084 · Bug · S · Daily backups copy a damaged database and push out the good ones.** Nothing checks
+  the copy before old ones are deleted (`backups.py:141-163`). With two pages of the database damaged,
+  Today, Search and Settings still loaded; seven days later every daily backup was damaged and the last
+  good one was gone. Fix: run `PRAGMA quick_check` on the copy; if it fails, keep the old ones and say so.
+- **P-085 · Bug · S · Two installs with one copy folder delete each other's backups.** Pruning there
+  counts every backup, whoever made it (`backups.py:178`). A new, empty install pointed at the old
+  OneDrive folder deleted all seven real daily copies in seven days. Fix: a subfolder or an id per data
+  folder, and prune only those.
+- **P-086 · Bug · M · A restore or "Delete all data" doesn't stop the app's other work.** They only
+  check whether a refresh is running at that moment (`web/routes/settings_page.py:248`, `:341`). With
+  something writing in the background, 12 of 15 restores failed with a general error page (nothing was
+  lost), and a scheduler tick during a restore started a refresh. The board finder and a bulk add aren't
+  checked either. Fix: one lock that holds back new work and waits for what's running, or says why not.
+- **P-087 · Bug · S · Failing daily backups are never shown.** The scheduler logs the error and tries
+  again every minute (`scheduler.py:127-129`); Today, Settings and Status say nothing. Fix: show the last
+  failure on Today and Settings, and wait longer between tries.
+- **P-088 · Bug · S · An old backup in use can stop the app from starting.** If an old backup can't be
+  deleted because another program has it open, `prune` raises (`backups.py:117`, called at `:163`). Back
+  up now then shows an error although the backup was made, and the first start after an update exits with
+  a traceback. Fix: log it and carry on.
+- **P-089 · Bug · S · "Delete all data" can leave backups without saying so.** `rmtree` ignores errors
+  (`data_admin.py:151`): with one backup open in another program, the page went on to Setup as if all was
+  deleted, and the zip was still there. Copies in the copy folder also stay, which the page doesn't
+  mention. Fix: check what's left, name it, and mention the copy folder.
+- **P-090 · Bug (security) · S · A setup file can point the app at addresses on your own network.**
+  `import_setup` keeps `ats_meta` as it comes (`data_admin.py:230`), and Oracle and Workday build their
+  address from it without the check that guards other links (NFR-SEC-5). An Oracle company with host
+  `127.0.0.1:9999` was requested on the next refresh. It takes a tampered file from someone else. Fix:
+  accept only hosts that belong to that system.
+- **P-091 · Bug · S · A restore resets the board finder's monthly spend.** It's kept only in the
+  database (`agent_run`), so with $1.90 of $2.00 spent, restoring an older backup makes it 0 and the
+  limit can be spent again. Fix: carry this month's rows over.
+- **P-092 · Bug · S · A clock that was once ahead stops automatic refreshes.** `next_refresh_at`
+  (`scheduler.py:61-64`) trusts a last refresh in the future: after one a year ahead, the next was due in
+  December 2027. Refresh now corrects it. Fix: treat a time later than now as due.
+- **P-093 · Bug · S · A missed copy to the copy folder isn't tried again that day.** Only the data
+  folder decides whether a daily backup is due (`data_admin.py:78`), so a USB drive plugged in after the
+  day's backup never gets one. Fix: copy the newest backup once the folder is back.
+- **P-094 · Bug · S · Closing the app during a backup leaves large hidden files.** A 60 MB
+  `.snapshot-….db` and a `.partial` file were still there three backups later (`backups.py:139-162`).
+  Fix: remove leftovers before each backup, and clean up when the snapshot step fails too.
+- **P-095 · Bug · S · Local times are an hour off across a clock change.** With the time zone left on
+  "local", today's offset is used for every date (`runtime.py:48`, `clock.py` `local_timezone`): 00:30 on
+  October 20 in New York reads as 23:30 on October 19 in December. Choosing the zone by name in Settings
+  avoids it. Fix: use the system's named zone.
+- **P-096 · Bug · S · `config.toml` in another encoding gives a traceback.** Saved as UTF-16 (what
+  Windows PowerShell's `>` writes) or an older Windows encoding, the app exits with `UnicodeDecodeError`
+  (`config.py` `load_settings`). Fix: catch it and say to save the file as UTF-8.
+
+Found 2026-12-22 in area 3 of the same review: `web/` (routes, templates, `app.js`, security checks) and
+the Tracker, Search, Triage and People code behind it. Reproduced the same way, on Windows, with a
+headless browser where the page itself matters; an entry says so where a part was only read. The five
+marked "Blocks v1.0.0" (P-097 to P-101) lose or change what the user entered and should be fixed before
+v1.0.0 is tagged; the rest can wait for a patch round.
+
+- **P-097 · Bug · S · Setup erases a profiles file that has a mistake in it. Blocks v1.0.0.** With a
+  bracket left open in `role_profiles.yaml`, Setup shows only the starter profiles and says nothing;
+  saving it replaces the file with the ticked starters, so every profile the user wrote is gone, with no
+  copy. `_build_profiles` treats the unreadable file as an empty list (`web/routes/setup.py:183`), while
+  the profile editor and its buttons refuse in the same state. Fix: stop when `load_profiles` returns an
+  error, show it on the Setup page and link to the YAML editor.
+- **P-098 · Bug · S · Marking a job applied discards details the user typed. Blocks v1.0.0.** `_enter`
+  replaces the whole snapshot with a fresh copy of the job (`tracker/service.py:232`) after the typed
+  title, company, pay, link or description was put in, and the page says "Saved." It happens when an
+  application is added with a link the app knows, when a saved job is corrected and set to Applied in one
+  save, and when it is corrected first and marked applied later. Typing an applied date avoids it. Fix:
+  retake the snapshot first (D-053), then put the user's fields back on top.
+- **P-099 · Bug · S · "Mark … done" in the Tracker's details drops an unsaved note. Blocks v1.0.0.** The
+  button is a form of its own, and the answer redraws the whole drawer from the database
+  (`web/routes/tracker.py:116`): a note typed but not saved is replaced by the old text under "Saved."
+  Fix: put the button inside the edit form so both are saved, or redraw only the next-step part.
+- **P-100 · Bug · S · Unsaving or dismissing a job deletes its notes. Blocks v1.0.0.** One click on
+  "Saved ✓" or Dismiss removes the Tracker entry with its notes, contacts and next step, without asking
+  (`tracker/service.py:313`); the Tracker's own Delete button does ask. Reproduced for unsave; Dismiss
+  uses the same function. **Decided 2026-12-22 (the owner left it to the reviewer):** never delete what
+  the user typed. Fix: remove the entry only when it is untouched; when it has notes, contacts, a next
+  step or any other typed detail, keep it in the Tracker and say so on the page, where Delete already
+  asks first. D-052 decided the removal but doesn't mention typed notes, so it needs a line for this.
+- **P-101 · Bug · S · Saving an open drawer moves the card back. Blocks v1.0.0.** With an application's
+  details open, moving its card redraws only the board (`web/routes/tracker.py:119`). The drawer still
+  holds the old status and sends it with the next save, so adding a note put an Interviewing card back
+  in Applied and wrote that into its history, which Insights reads. Fix: refresh or close the drawer when
+  its application changes, or change the status only when the user altered that field.
+- **P-102 · Bug · S · Repeated edits or removals on People seem to do nothing.** The answer redirects to
+  an address with a `#` part (`web/routes/people.py:49`); when it equals the one already open, the
+  browser only scrolls. After removing Jo and then Kim, Kim stayed on the page, and pressing Remove again
+  gave "error 404"; a second edit of one person left the old text. Renaming a company twice returns the
+  same address too (`web/routes/companies.py:244`; not run in a browser). Fix: make each address unique,
+  or send `HX-Refresh` when the target is the current page, with a browser test.
+- **P-103 · Bug · S · Saved searches match every job once their profile is gone.** `matching_ids` treats
+  a profile it can't find as no profile (`search/service.py:373`). After the profile was deleted, or
+  the profiles file broken, a saved search went from 30 jobs to 98 and Triage queued 86, with no
+  warning. The daily email uses the same lookup. Fix: match nothing and say the profile is missing, and
+  name the affected searches before a profile is deleted.
+- **P-104 · Bug · S · Cards and Triage open the closed listing after a repost.** `source_links` keeps
+  the oldest posting per source and ignores `closed_at` (`web/cards.py:131`), so a job closed and posted
+  again on the same site opens the dead listing; the job page and the Tracker open the new one. Fix: sort
+  closed postings last within a tier.
+- **P-105 · Bug · S · Holding a Triage key acts on job after job.** The shortcut handler never checks
+  `event.repeat` (`web/static/js/app.js:235`). Holding `d` for about a second dismissed all 19 jobs in a
+  queue; `a` would mark each one applied. Fix: ignore repeats for save, dismiss and mark applied.
+- **P-106 · Bug · S · The YAML editor never shows what is wrong.** It answers 400
+  (`web/routes/profiles.py:110`), which HTMX doesn't put on the page, so the user sees only "Something
+  went wrong (error 400)". The board finder's start route does the same with its messages
+  (`web/routes/board_finder.py:72`; read, not run). The test reads the 400 answer itself, so it can't
+  notice. Fix: answer HTMX with 200, as the other forms do, and test it in a browser.
+- **P-107 · Bug · S · Clearing "Applied on" says "Saved." but keeps the date.** `_apply_fields` ignores
+  an empty date (`tracker/service.py:375`), so after a mistaken Mark applied, set back to Saved, the job
+  still counts in today's goal; only deleting the application undoes it. The JSON API ignores a null date
+  too. Fix: clear the date when the status doesn't need one, or say why it was kept.
+- **P-108 · Bug · S · Jobs in many cities refuse every edit in the Tracker.** The snapshot keeps all the
+  locations at any length, and saving then applies the 300-character limit to that untouched text
+  (`tracker/service.py:412`): with 22 cities, a note couldn't be saved. Over-long titles and links meet
+  the same check. Fix: shorten them in the snapshot, or check only the fields the user changed.
+- **P-109 · Bug · S · Setup turns sources back on after any mistake.** When the form comes back with an
+  error, only the profiles, email and locations are kept (`web/routes/setup.py:170`). All 19 sources
+  were ticked again after being unticked; the remote preference, refresh interval and scraper tick go
+  back too, and typed keys are cleared. Fix: show every submitted choice again, and say that keys need
+  pasting again.
+- **P-110 · Bug · S · "Nothing was saved" appears after settings were saved.** `config.toml` is written
+  before the password is checked (`web/routes/settings_page.py:200`; Setup does the same with keys,
+  `setup.py:151`). With a rejected password, the new daily goal was in the file and takes effect at the
+  next start. `test_wizard_errors_change_nothing` never looks at `config.toml`. Fix: check the secrets
+  before writing anything, and compare `config.toml` in the test.
+- **P-111 · Bug · S · "Clear all filters" puts the role profile back.** The link goes to `/search`, which
+  redirects to the last profile used (`web/routes/search.py:185`, D-093), so an empty result page can
+  lead back to "No jobs match". Fix: link to `/search?profile=` in `results.html` and `search.html`.
+- **P-112 · Bug · S · A profile's "Minimum yearly salary" does nothing.** `min_salary` is only stored and
+  shown (`web/templates/pages/profile_edit.html:58`): a $500,000 minimum still matched the same 12 jobs.
+  Fix: apply it wherever a profile filters jobs, keeping jobs that state no pay, or remove the field.
+- **P-113 · Bug · M · "Never these companies" is forgotten after one search.** SPEC FR-602 also keeps the
+  list as a global blocklist in Settings, but nothing in the app writes that setting
+  (`web/routes/search.py:75`), and the daily email wouldn't use it. Found by reading. Fix: save it, offer
+  it in Settings and pass it to the email, or reword the label and the spec.
+- **P-114 · Bug · S · Imported applications without a date count as not sent.** Three rows imported as
+  Applied, Interview and Rejected showed in Insights as "3 saved but not sent" and are left out of every
+  rate (`tracker/csv_io.py:407`); the import report doesn't mention it. Fix: say how many rows lack a
+  date and why it matters, and word the Insights line by status.
+- **P-115 · Bug · S · Setup resets a custom refresh interval to 3 hours.** Settings accepts 1 to 168
+  hours, but Setup lists only 3, 6, 12 and 24 (`web/routes/setup.py:57`). With 48 set, no option is
+  selected, so a browser sends the first, 3 (standard behaviour, not run). Fix: add the current value to
+  the list.
+- **P-116 · Bug · S · A large tracker export can't be imported again.** Each row holds the description
+  twice, as text and HTML: about 13 kB with a 6,400-character description, so some 800 applications pass
+  the 10 MB import limit (`tracker/csv_io.py:41`) and the app refuses its own file. Fix: raise the limit
+  well above what an export can reach, or leave the HTML copy out.
+- **P-117 · Bug · S · The YAML editor crashes on a file not saved as UTF-8.** `load_profiles` copes with a
+  file in an older Windows encoding, but the editor reads it again as strict UTF-8
+  (`web/routes/profiles.py:93`) and answers 500, although other pages send the user there to fix it. Fix:
+  fall back to the Windows encoding, or replacement characters, and show the reason.
+- **P-118 · Bug · S · Page 2 of a saved search marks old jobs as New.** The page links leave out `saved`
+  and `new_since` (`web/templates/partials/results.html:16`), so the badge falls back to "not opened
+  yet": page 1 said "0 new", and page 2 marked all 25 jobs New. Fix: carry both values in the links.
+- **P-119 · Bug · S · The date a referral was asked is tomorrow in the evening.** `contacts.py:97` and
+  `:111` take the date in UTC, so 8:30 pm on December 9 in New York is recorded as December 10. Fix: use
+  the date in the user's time zone.
+- **P-120 · Bug · S · No test covers skipping Applied in the Tracker.** D-053 says that moving a saved job
+  straight to Interviewing, or any later status, records the applied date and a fresh snapshot
+  (`tracker/service.py:228`). It works, but with that rule cut down to Applied alone, the web, tracker,
+  import, triage, Today and Insights tests all still passed. Fix: test each status in `SENT_STATUSES`,
+  and that Withdrawn sets no date.
+
+Found 2026-12-22 in area 4 of the same review: `agent/`, the Claude board finder, its limits and caps,
+with its web page and the `find-board` command. Reproduced on Windows with a scripted stand-in for Claude
+and mocked pages: no real search was run and nothing was spent. The three marked "Blocks v1.0.0" (P-121
+to P-123) break the promise that a search never costs more than the limits; the rest can wait for a patch
+round.
+
+- **P-121 · Bug · M · The size estimate is too low for non-Latin pages, so a search can pass its limit.
+  Blocks v1.0.0.** The company check says a search costs "never more than" the limit per company. Before
+  each call the app counts one token per three characters (`agent/board_finder.py:167`), meant to err
+  high, but Japanese or Chinese text and percent-encoded links are much denser. Four Japanese pages with
+  80 such links each: the last call was estimated at 41,652 tokens. At one token per character (assumed,
+  not measured with the API) it is 124,956, and the run costs $0.66 with a $0.50 limit; at 1.5 characters
+  per token it stays within. The monthly limit uses the same estimate. Fix: ask the API's free token
+  counting endpoint before each call, or count from UTF-8 bytes and scale by the usage the last call
+  reported.
+- **P-122 · Bug · S · `find-board` goes on after calls that time out, and never counts them. Blocks
+  v1.0.0.** A call that times out may still be billed, but is recorded as $0.00, and only the monthly
+  limit stops the list (`cli_agent.py:135`), so that limit never moves. Five pages with every call timing
+  out made five calls and ended with "Claude cost $0.00 in all". `docs/BOARD_FINDER.md` accepts one such
+  call, not one per page; in the web app it is one per click. Fix: record a timed-out call at its worst
+  case, and stop the list after an API error.
+- **P-123 · Bug · S · A busy database loses the cost of a paid call. Blocks v1.0.0.** `record_usage`
+  (`agent/spend.py:52`) tries once for 5 seconds, and a big refresh can hold the lock that long (P-070).
+  With the database locked for 11.5 seconds, a call worth about $0.28 ended the search with "database is
+  locked", and the month's spend still read 0. `finish_run` doesn't save the cost either. Fix: retry the
+  write, keep the unsaved amount in memory, count it in `month_spent`, and let the search go on.
+- **P-124 · Bug · S · Two searches at once can pass the monthly limit.** "One at a time" holds only
+  inside the running app, so `find-board` in a terminal runs beside it, and `month_spent_micro_usd`
+  (`agent/spend.py:20`) counts only calls that have finished. With a $0.10 monthly limit, two runs
+  started together ended the month at $0.18. Fix: save each call's reservation in its `agent_run` row
+  before sending it, in the same transaction as the check, then replace it with the real cost.
+- **P-125 · Bug · S · A confirmed board is dropped when a search stops early.** When a limit, the
+  eight-call maximum or an API error ends the run after `check_board_link` has confirmed a board
+  (`agent/board_finder.py:229`), the result has no board and no Watch button, only a line in the folded
+  steps ("Acme, 4 open jobs"). The user has paid for it. Fix: offer the boards in `toolbox.confirmed`,
+  saying that Claude hadn't finished checking that it's the right company.
+- **P-126 · Bug · S · An unexpected answer ends a paid search.** `ToolBox.run` says it never raises, but
+  only the app's own errors are caught (`agent/tools.py:289`). A job board that answers with a web page,
+  damaged compression, and links like `http://[acme]/jobs` each stopped the run with an error after money
+  was spent; `acme..example` does the same through P-065. In `find-board` the whole list ends. The causes
+  are P-057 and P-065. Fix: catch any other exception there, log it and give Claude a tool error.
+- **P-127 · Bug · M · A small, badly formed page can keep the finder busy for minutes or hours
+  (security).** Python's HTML parser gets very slow on unfinished tags, and `digest_page`
+  (`agent/tools.py:183`) parses up to 5 MB with no time limit. With Python 3.12.5, 25 kB of repeated
+  unfinished `<a` tags took 16.5 seconds, and 80 kB of repeated `<!--` took 5.1 seconds, four times as
+  long for each doubling. Until it ends, every new search is told that Claude is already looking.
+  `scan_page` in the ordinary check uses the same parser (read, not timed). Fix: limit how much HTML is
+  parsed, run the parse with a deadline, and check whether a newer 3.12 release cures it.
+- **P-128 · Bug · S · Leaving or reloading Companies loses a paid search's result.** The page always
+  starts with an empty result area (`web/templates/pages/companies.html:19`) and never asks whether a
+  search is running or has just finished, though the app still has the answer. The user would pay for the
+  same search again. Fix: show the current or last search there when the page loads, and keep polling
+  while it runs.
+- **P-129 · Bug · S · A wrong API key or no credit reads as "didn't answer".** Every failure gets "The
+  Anthropic API didn't answer." and a class name such as (AuthenticationError)
+  (`agent/board_finder.py:128`), also when the API said "Your credit balance is too low". Fix: separate
+  messages for a refused key, no credit or a spending limit at Anthropic, too many requests, and no
+  connection.
+- **P-130 · Bug · M · Tests miss five of the finder's spending rules.** Each was broken in memory and all
+  89 board finder tests still passed: no automatic retries (two retries mean up to three requests for one
+  recorded call), the 60,000-token limit in a real run, a run's own spend counting toward the month,
+  spend saved between calls, and a failed search letting the next one start
+  (`tests/integration/test_board_finder.py`). Fix: a test for each.
+- **P-131 · Bug · S · One malformed link hides the rest of the page from Claude.** `urljoin` raises on
+  `http://[site]/x` and `digest_page` stops reading there (`agent/tools.py:124`), so a Greenhouse link
+  after it never reached Claude. `scan_page` has the same mistake (P-067). Fix: skip that link and read
+  on, with one helper for both.
+- **P-132 · Bug · S · Pages without `</head>` reach Claude with no text.** HTML allows leaving that tag
+  out, but `_Digest` skips everything up to it (`agent/tools.py:103`), so the text was empty and every
+  link had an empty name. Fix: stop skipping when `<body>` or any other body element starts.
+- **P-133 · Bug · S · The page's `<base href>` is ignored.** Relative links are joined to the page's own
+  address (`agent/tools.py:124`), so on a page with that tag Claude is offered addresses that don't
+  exist, and the right ones would be refused. `scan_page` doesn't read the tag either. Fix: use the first
+  `<base href>` in both places.
+- **P-134 · Bug · S · Another company's board can come without a warning.** Any board link on any page
+  that Claude opened counts as seen on the company's pages (`agent/tools.py:332`), and Claude may open
+  partners' sites. Acme's page linked a partner whose page linked Globex's board: the result was "found",
+  without the "guessed" note, and the name check from P-038 isn't applied here. Fix: count only boards
+  seen on the company's own domain, and show the P-038 warning here too.
+- **P-135 · Bug · S · A board reached by redirect is called a guess.** When the company's "Open
+  positions" link redirects to its job board, the final address isn't added to the boards seen
+  (`agent/tools.py:291`), so the page says Claude guessed the link from the company's name. Fix: add
+  `page.url` when it is a board link.
+- **P-136 · Bug · S · A front page is refused over a trailing slash.** `normalize_url`
+  (`agent/tools.py:82`) treats `https://acme.example` and `https://acme.example/` as different, so Claude
+  can be refused the start address itself, and each refusal costs a paid step. Fix: turn an empty path
+  into `/`.
+- **P-137 · Bug · S · Settings accepts a limit too low for any search.** The limit per company may be
+  $0.05 and the monthly one $0.10 (`config.py:191`), but the first call with Claude Opus 5.5 alone
+  reserves about $0.09. At $0.05 every search stops at once with a message that reads as if money had
+  been spent. Fix: refuse a limit below the chosen model's first call, or say that it is too low for that
+  model.
+- **P-138 · Bug · S · Turning the finder off doesn't stop a running search.** The key and limits are read
+  once, when the run starts (`agent/manager.py:131`), and the page has no Stop button. Turned off during
+  the first call, the run made two more paid calls. Fix: check `finder_ready` and the current limits
+  before each call, and add a Stop button.
+- **P-139 · Bug · S · A brief overload at Anthropic ends a paid search.** Retries are off because a call
+  that times out may be billed (`agent/manager.py:68`), but that also covers 429 and 529, where the
+  request was turned away. Fix: retry those two once or twice after the wait the API asks for; keep
+  timeouts without a retry.
+- **P-140 · Bug · S · `ANTHROPIC_CUSTOM_HEADERS` can replace the saved key (security).** The SDK reads
+  that environment variable even when the key and address are given (`agent/manager.py:65`), and an
+  `Authorization` line in it was sent instead of the saved key, against AT-AGENT-08. It takes someone who
+  already sets variables on this computer. Fix: pass that header explicitly in `default_headers`, and
+  test with the variable set.
+- **P-141 · Bug · S · `find-board --file` crashes on a list not saved as UTF-8.** Only `OSError` is
+  caught (`cli_agent.py:44`), and Windows PowerShell's `>` writes UTF-16. Fix: catch `UnicodeDecodeError`
+  too and say to save the file as UTF-8.
+
+Found 2026-12-22 in area 5, the last of the same review: `scoring/`, `match/` and `normalize/`.
+Reproduced on Windows, most through a fake job board, scoring and Search. The four marked "Blocks v1.0.0"
+(P-142 to P-145) keep real jobs out of the user's results without a word; the rest can wait for a patch
+round. Titles, places, pay, type and years are worked out only when a posting is new or changes
+(`ingest/store.py:215`), so a fix to any of those also needs a one-time pass over the stored jobs. Merged
+jobs can't be split that way: their postings must be matched again.
+
+- **P-142 · Bug · M · Different openings at one company are merged into one job. Blocks v1.0.0.**
+  `token_set_ratio` gives 100 whenever all words of one title appear in the other (`match/dedup.py:134`).
+  "Security Engineer" and "Senior Security Engineer", both remote, on one Greenhouse board became one job
+  with the second's title, marked "Reposted" and 8 points lower; so did "Marketing Manager" and "Product
+  Marketing Manager" in New York. The other opening is never seen. Fix: never merge two ids that are open
+  on the same board unless the listing is exactly the same (the P-061 decision), never merge different
+  seniority, and compare with `token_sort_ratio`. SPEC FR-407 names the current ratio, so this needs an
+  entry in `docs/DECISIONS.md`.
+- **P-143 · Bug · S · Specialisms are cut from titles as if they were places. Blocks v1.0.0.**
+  `looks_like_location` is true when a part of the title merely contains a word like "distributed",
+  "global", "virtual" or "hybrid" (`normalize/titles.py:56`). "Software Engineer, Distributed Systems",
+  "…, Global Payments" and "…, Virtual Reality" in New York became one job, "Reposted ×2" and 16 points
+  lower, and a title search for "hybrid cloud" misses "Security Engineer, Hybrid Cloud". Fix: drop a part
+  only when every word in it is a place, a work style or filler.
+- **P-144 · Bug · S · Mentioning interns or freelancers hides a full-time job. Blocks v1.0.0.**
+  Descriptions should count only when they speak about the role itself (D-017), but "internship",
+  "freelance" and "1099" match anywhere (`normalize/employment.py:68`). "This is a full-time role. You
+  will mentor interns in our internship program." was stored as an internship. With the starter profiles,
+  a security job that mentions "freelance testers" and a copywriter job where "a previous internship is a
+  plus" didn't appear. It happens where the board gives no type, as on Greenhouse. Fix: ask for wording
+  about this role, as the part-time and contract rules do, and look for full-time statements first.
+- **P-145 · Bug · S · "At least 18 years of age" is read as 18 years of experience. Blocks v1.0.0.** Any
+  number of years after "at least" or "minimum", or with a "+", counts (`normalize/seniority.py:90`).
+  "You must be at least 18 years of age" gave 18 required years and "With 25+ years in business" gave 25,
+  so both jobs were missing from the starter security profile (limit 6). Fix: skip "years of age", "in
+  business" and the like, and accept a number without experience wording only when nothing says
+  otherwise.
+- **P-146 · Bug · S · Jobs in OR, IN and OK lose their state.** "Or" splits places in any case
+  (`normalize/locations.py:22`), and "in" and "ok" are removed as filler (line 25). "Portland, OR",
+  "Indianapolis, IN" and "Tulsa, OK" were stored without a state, "Portland, OR, USA" became two places,
+  and searching for "Portland, OR" found nothing. Fix: read these as states after a city and a comma,
+  before splitting and removing words.
+- **P-147 · Bug · M · Two-letter country codes are read as US states.** JSON-LD pages often give the
+  country as a code, and the connectors join city, region and country into one line. "Berlin, BE, DE"
+  became Berlin, Delaware, and "Toronto, ON, CA" became Toronto, California, both open to the US when
+  remote (`normalize/locations.py:68`). "London, GB" lost its country, so it passes the US-only filter.
+  Fix: have connectors pass the country separately, or write its name out before parsing.
+- **P-148 · Bug · S · Pay ranges with cents, a currency or a unit keep only the low end.** "$120,000.00 -
+  $150,000.00", "$60,000 USD - $75,000 USD", "$28.50/hr - $32.00/hr" and "between $60,000 and $75,000"
+  were all read as their first figure (`normalize/salary.py:33`). A search for at least $130,000 hides
+  the first one. Fix: allow cents, a currency code and a unit after either figure, and "between … and …".
+- **P-149 · Bug · S · A signing bonus or a budget is taken for the salary.** The first plausible amount
+  in the description wins (`normalize/salary.py:125`). "$20,000 signing bonus. Pay range: $130,000 -
+  $150,000." was stored as $20,000 a year, and "We manage $250,000 budgets. Pay is $30/hr" as $250,000;
+  both earn 8 points for disclosed pay. Fix: skip amounts next to words such as bonus, budget, insurance,
+  stipend or revenue, and prefer a range or an amount near "salary" or "pay".
+- **P-150 · Bug · S · Ordinary wording costs jobs 15 points as talent-pool wording.** Phrases match
+  inside words and sentences (`scoring/engine.py:139`). "Join our talented team", "general application
+  security knowledge" and "plan evergreen content" each took a fresh job from 85 (Strong) to 70 (Good).
+  Fix: match whole words, and make the short phrases longer, such as "evergreen requisition".
+  `docs/SCORING.md` lists the phrases, so change both.
+- **P-151 · Bug · S · Jobs that are on the employer's board are called missing from it.** `contradicted`
+  only means that matching didn't join two listings (`scoring/service.py:124`). Acme's board had "Senior
+  Copywriter" in New York; the same title from Remotive with the place "USA" scored 30, "Likely
+  stale/ghost", with "this job isn't on it". Fix: leave V2 out when the company's board has an open job
+  with the same normalized title, and add that to `docs/SCORING.md`.
+- **P-152 · Bug · S · A long run of digits in a posting can stall a refresh (security).**
+  `_TRAILING_CODE` (`normalize/salary.py:46`) tries the rest of the run again from every digit, and
+  descriptions have no length limit there. One posting took 0.75 s with 5,000 digits, 3 s with 10,000 and
+  12.5 s with 20,000, while the refresh holds the database. Anyone who can post on a source the app reads
+  can do it. Fix: allow only a few digits in a figure, and limit the text that is parsed.
+- **P-153 · Bug · S · Boston searches include Cambridge, England.** The metro condition accepts a place
+  with a matching city and no state, and never looks at the country (`search/service.py:95`); `metro_of`
+  (`normalize/locations.py:179`) does the same for the pay ranges. A job in "Cambridge, UK" appeared
+  under "Boston, MA" and in the starter security profile. Fix: in both, refuse a place whose country is
+  known and isn't the US.
+- **P-154 · Bug · S · "California, United States" loses its state.** The rule that lets "Washington, DC"
+  be a city takes any state name before a region as a city, also when the region is a country
+  (`normalize/locations.py:85`). "California, United States" and "Texas, US" got a city of that name and
+  no state, so a search for the state misses them. Fix: apply the rule only when the next part is a
+  state.
+- **P-155 · Bug · S · Companies without Latin letters in their name are merged.** `company_key` drops
+  everything outside ASCII (`normalize/company.py:46`), so all such names get the same empty key. Remote
+  Copywriter jobs from two such companies became one, under the first one's name. The fix for P-072
+  doesn't cover this. Fix: keep the letters of every script, and never match on an empty key.
+- **P-156 · Bug · S · Descriptions the app never read count as very short.** Workday, BambooHR, Oracle,
+  SmartRecruiters and Jobvite read the details only for matching titles, at most 50 per refresh, but Q1
+  asks only whether the source has full descriptions in general (`scoring/service.py:49`). Such jobs lose
+  5 points for "0 characters". Fix: leave Q1 out when the details weren't read.
+- **P-157 · Bug · S · One listing with many places isn't a mass posting.** `_mass_locations` counts only
+  each job's first place (`scoring/service.py:103`), so one listing with 16 Texas cities got no "Same job
+  posted in many places". `docs/SCORING.md` says 15 or more places. Fix: count the distinct places of all
+  open jobs with that title, or say there that one listing doesn't count.
+- **P-158 · Bug · S · Workday links ending in `/apply` don't match their job.** The whole path goes into
+  the key (`match/ats_urls.py:341`), so an Adzuna listing with such a link and the place "USA" became a
+  second job; with the plain link it joined the first. Fix: drop `/apply` and what follows, as for Lever
+  and Ashby.
+- **P-159 · Bug · S · Some mistakes in `scoring.yaml` stop scoring.** An invalid file should only show a
+  banner, but `.nan` and `.inf` pass as numbers (`scoring/weights.py:73`), and an impossible date raises
+  an error that isn't caught. With `base: .nan` a refresh ended with ValueError and the new job had no
+  score. Fix: refuse numbers that aren't finite, and catch `ValueError` too.
+- **P-160 · Bug · S · Tests don't pin when titles match or when a job is in many places.** With the title
+  threshold changed from 92 to 60 or to 99.5, or the 15 places to 5, all 439 scoring, matching,
+  normalizing, ingest and liveness tests still passed. Fix: a table of title pairs that must and must not
+  merge (`tests/unit/match/test_dedup.py`), and a test that 14 places don't count.
+
+Found in the 2026-12-17 click-through above:
 
 - **P-048 · Bug · S · Insights' source yield counts a new install's first refresh as a week's new
   jobs.** "New jobs a week" is the jobs first seen in the last 28 days divided by four
