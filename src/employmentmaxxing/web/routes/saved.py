@@ -26,7 +26,7 @@ from employmentmaxxing.saved_searches import (
     update_saved,
 )
 from employmentmaxxing.scheduler import last_full_refresh
-from employmentmaxxing.tracker.service import TrackerConfig, track_job
+from employmentmaxxing.tracker.service import TrackerConfig, application_for_job, track_job
 from employmentmaxxing.triage import load_queue, show, start_queue
 from employmentmaxxing.web.cards import build_card
 from employmentmaxxing.web.deps import get_context, get_templates
@@ -242,12 +242,15 @@ def triage_act(
     if action not in TRIAGE_ACTIONS:
         return HTMLResponse("Unknown action.", status_code=400)
     now = ctx.clock.now()
+    kept = False
     try:
         with ctx.session_factory() as session, session.begin():
             if action == "save":
                 set_state(session, job_id, "saved", now)
             elif action == "dismiss":
                 set_state(session, job_id, "dismissed", now, reason or None)
+                app = application_for_job(session, job_id)
+                kept = app is not None and app.status == "saved"
             else:
                 track_job(session, job_id, "applied", now, TrackerConfig.from_context(ctx))
     except NotFound:
@@ -256,6 +259,8 @@ def triage_act(
     if context is None:
         return Response(status_code=204, headers={"HX-Redirect": "/triage"})
     done = {"save": "Saved", "dismiss": "Dismissed", "applied": "Marked applied"}[action]
+    if kept:  # P-100: what the user typed is never removed along with the job
+        done = "Dismissed. It's still in your tracker, with what you added to it"
     if pos + 1 >= context["total"]:
         context.update(card=None, finished=True, message=f"{done}. That was the last job in this queue.")
     else:

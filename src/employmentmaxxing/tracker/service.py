@@ -1,12 +1,13 @@
 """Creating and changing applications (FR-901..904, FR-906).
 
 - Saving a job puts it in the tracker as `saved`. Unsaving or dismissing it takes it out again,
-  but only while it is still just saved. "Mark applied" creates or moves its application.
+  but only while it is still just saved and nothing was added to it (P-100): what the user typed
+  is only ever removed with Delete. "Mark applied" creates or moves its application.
 - Every status change writes exactly one `application_event`. Creating an application writes one
   too, with no `from_status`. Any status can move to any other.
 - The snapshot (title, company, location, link, pay, description, score, posted date, source) is
   taken when the application is created and once more when it is first sent, so it shows what
-  you actually applied to, even after the posting changes or disappears.
+  you actually applied to, even after the posting changes or disappears (`snapshots.py`).
 - Moving into `applied` with no follow-up set creates "Follow up" due in `followup_days`.
 """
 
@@ -21,31 +22,22 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
-from employmentmaxxing.connectors.registry import tier_of
 from employmentmaxxing.db.models import Application, ApplicationEvent, Job, Posting, UserJobState
-from employmentmaxxing.domain import Location
 from employmentmaxxing.errors import InvalidInput, NotFound
 from employmentmaxxing.match.ats_urls import parse_ats_job_url
+from employmentmaxxing.tracker.snapshots import (
+    EDITABLE_SNAPSHOT,
+    empty_snapshot,
+    has_typed_fields,
+    retake_snapshot,
+    snapshot_job,
+    with_typed,
+)
 from employmentmaxxing.tracker.statuses import METHODS, SENT_STATUSES, STATUSES
-from employmentmaxxing.web.cards import salary_text
 
 if TYPE_CHECKING:
     from employmentmaxxing.runtime import AppContext
 
-SNAPSHOT_KEYS = (
-    "title",
-    "company",
-    "location",
-    "url",
-    "salary",
-    "description_text",
-    "description_html",
-    "score_at_apply",
-    "best_posted_at_at_apply",
-    "discovery_source",
-)
-# Snapshot fields the user may correct by hand (the description stays as captured).
-EDITABLE_SNAPSHOT = ("title", "company", "location", "url", "salary")
 TEXT_LIMITS = {
     "resume_version": 200,
     "referral_contact": 200,
@@ -60,6 +52,21 @@ TEXT_LIMITS = {
     "salary": 100,
 }
 FOLLOW_UP = "Follow up"
+# Application columns that saving a job leaves empty (P-100).
+_USER_FIELDS = (
+    "notes",
+    "tags",
+    "applied_at",
+    "method",
+    "resume_version",
+    "cover_letter",
+    "referral_contact",
+    "contact_name",
+    "contact_email",
+    "salary_expectation",
+    "next_action",
+    "next_action_due",
+)
 _TRACKING_PARAMS = ("utm_", "gh_src", "source", "ref", "lever-source", "src")
 
 
@@ -153,44 +160,6 @@ def check_method(value: str | None) -> str | None:
     return value
 
 
-def _best_url(postings: Iterable[Posting]) -> str | None:
-    ranked = sorted(postings, key=lambda p: (tier_of(p.source), p.closed_at is not None, p.first_seen_at))
-    for posting in ranked:
-        url = posting.apply_url or posting.direct_url or posting.url
-        if url:
-            return url
-    return None
-
-
-def discovery_source(postings: Iterable[Posting]) -> str | None:
-    """Where the job was first found: the source of its earliest posting."""
-    earliest = min(postings, key=lambda p: (p.first_seen_at, p.id), default=None)
-    return earliest.source if earliest is not None else None
-
-
-def snapshot_job(session: Session, job: Job) -> dict[str, Any]:
-    """What the job looks like right now, kept with the application (FR-902)."""
-    postings = list(session.scalars(select(Posting).where(Posting.job_id == job.id)))
-    places = dict.fromkeys(Location.from_dict(loc).display() for loc in job.locations)
-    return {
-        "title": blank(job.title),
-        "company": blank(job.company_name),
-        "location": blank("; ".join(places)),
-        "url": _best_url(postings),
-        "salary": salary_text(job),
-        "description_text": blank(job.description_text),
-        "description_html": blank(job.description_html),
-        "score_at_apply": job.score,
-        "best_posted_at_at_apply": job.best_posted_at.isoformat(),
-        "discovery_source": discovery_source(postings),
-    }
-
-
-def empty_snapshot() -> dict[str, Any]:
-    """A snapshot with every key present and nothing filled in."""
-    return dict.fromkeys(SNAPSHOT_KEYS)
-
-
 def get_application(session: Session, app_id: int) -> Application:
     """The application, or NotFound."""
     app = session.get(Application, app_id)
@@ -229,7 +198,7 @@ def _enter(session: Session, app: Application, status: str, now: datetime, confi
         app.applied_at = now
         job = session.get(Job, app.job_id) if app.job_id is not None else None
         if job is not None:
-            app.snapshot = snapshot_job(session, job)
+            retake_snapshot(session, app, job)
     if status == "applied" and app.next_action_due is None:
         app.next_action = app.next_action or FOLLOW_UP
         app.next_action_due = config.today(now) + timedelta(days=config.followup_days)
@@ -306,13 +275,26 @@ def on_job_state(session: Session, job_id: int, state: str) -> None:
     """Keep the tracker in step with Save/Unsave/Dismiss on a job (called by `jobs.set_state`).
 
     Saving is handled by `track_job`; here, leaving "saved" removes an application that was
-    still only saved. Anything further along stays, because it records real history."""
+    still only saved. Anything further along stays, because it records real history, and so does
+    one with anything the user added to it (P-100)."""
     if state == "saved":
         return
     app = application_for_job(session, job_id)
-    if app is not None and app.status == "saved":
+    if app is not None and app.status == "saved" and not has_details(session, app):
         session.execute(delete(ApplicationEvent).where(ApplicationEvent.application_id == app.id))
         session.delete(app)
+
+
+def has_details(session: Session, app: Application) -> bool:
+    """True if an application holds more than Save put there: a note, a contact, a next step, a
+    corrected title, a move to another status and back..."""
+    if any(getattr(app, name) for name in _USER_FIELDS):
+        return True
+    events = events_for(session, app.id)
+    if len(events) > 1 or any(e.note for e in events):
+        return True
+    job = session.get(Job, app.job_id) if app.job_id is not None else None
+    return job is not None and has_typed_fields(session, app, job)
 
 
 def _url_variants(url: str) -> set[str]:
@@ -389,11 +371,11 @@ def create_application(
         raise InvalidInput("Give at least a job title, a company or a link.", "title")
     job_id = find_job_by_url(session, typed["url"])
     job = session.get(Job, job_id) if job_id is not None else None
-    snapshot = snapshot_job(session, job) if job is not None else empty_snapshot()
-    snapshot.update({key: value for key, value in typed.items() if value is not None})
+    filled: dict[str, Any] = {key: value for key, value in typed.items() if value is not None}
     description = blank(data.description)
-    if description is not None:
-        snapshot["description_text"] = description
+    if description is not None:  # shown in place of the job's own, which would hide it
+        filled |= {"description_text": description, "description_html": None}
+    snapshot = with_typed(snapshot_job(session, job) if job is not None else empty_snapshot(), filled)
     app = _new_application(session, data.status, snapshot, now, job_id)
     _apply_fields(app, data, config)
     _enter(session, app, data.status, now, config)
@@ -407,9 +389,8 @@ def update_application(
     session: Session, app: Application, data: ApplicationInput, now: datetime, config: TrackerConfig
 ) -> None:
     """Save edits from the application drawer. A status change writes its event."""
-    snapshot = dict(app.snapshot or empty_snapshot())
-    for key in EDITABLE_SNAPSHOT:
-        snapshot[key] = check_text(key, getattr(data, key))
+    typed = {key: check_text(key, getattr(data, key)) for key in EDITABLE_SNAPSHOT}
+    snapshot = with_typed(app.snapshot or empty_snapshot(), typed)
     _apply_fields(app, data, config)
     app.snapshot = snapshot
     app.updated_at = now
