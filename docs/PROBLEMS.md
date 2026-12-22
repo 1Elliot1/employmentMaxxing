@@ -2,7 +2,7 @@
 
 Bugs and rough edges found while using the app, kept here so they can be fixed in batches ("patch
 rounds") instead of interrupting roadmap work. Pick any open item, fix it on a branch with its test,
-then move it to **Fixed** with the PR number. Number new items from P-142 (P-141 is the highest so far).
+then move it to **Fixed** with the PR number. Number new items from P-161 (P-160 is the highest so far).
 
 **Kind:** *bug* = something is wrong or untrue; *UX* = it works but is confusing or awkward.
 **Size:** S = under an hour or so; M = a few hours.
@@ -448,6 +448,109 @@ round.
 - **P-141 · Bug · S · `find-board --file` crashes on a list not saved as UTF-8.** Only `OSError` is
   caught (`cli_agent.py:44`), and Windows PowerShell's `>` writes UTF-16. Fix: catch `UnicodeDecodeError`
   too and say to save the file as UTF-8.
+
+Found 2026-12-22 in area 5, the last of the same review: `scoring/`, `match/` and `normalize/`.
+Reproduced on Windows, most through a fake job board, scoring and Search. The four marked "Blocks v1.0.0"
+(P-142 to P-145) keep real jobs out of the user's results without a word; the rest can wait for a patch
+round. Titles, places, pay, type and years are worked out only when a posting is new or changes
+(`ingest/store.py:215`), so a fix to any of those also needs a one-time pass over the stored jobs. Merged
+jobs can't be split that way: their postings must be matched again.
+
+- **P-142 · Bug · M · Different openings at one company are merged into one job. Blocks v1.0.0.**
+  `token_set_ratio` gives 100 whenever all words of one title appear in the other (`match/dedup.py:134`).
+  "Security Engineer" and "Senior Security Engineer", both remote, on one Greenhouse board became one job
+  with the second's title, marked "Reposted" and 8 points lower; so did "Marketing Manager" and "Product
+  Marketing Manager" in New York. The other opening is never seen. Fix: never merge two ids that are open
+  on the same board unless the listing is exactly the same (the P-061 decision), never merge different
+  seniority, and compare with `token_sort_ratio`. SPEC FR-407 names the current ratio, so this needs an
+  entry in `docs/DECISIONS.md`.
+- **P-143 · Bug · S · Specialisms are cut from titles as if they were places. Blocks v1.0.0.**
+  `looks_like_location` is true when a part of the title merely contains a word like "distributed",
+  "global", "virtual" or "hybrid" (`normalize/titles.py:56`). "Software Engineer, Distributed Systems",
+  "…, Global Payments" and "…, Virtual Reality" in New York became one job, "Reposted ×2" and 16 points
+  lower, and a title search for "hybrid cloud" misses "Security Engineer, Hybrid Cloud". Fix: drop a part
+  only when every word in it is a place, a work style or filler.
+- **P-144 · Bug · S · Mentioning interns or freelancers hides a full-time job. Blocks v1.0.0.**
+  Descriptions should count only when they speak about the role itself (D-017), but "internship",
+  "freelance" and "1099" match anywhere (`normalize/employment.py:68`). "This is a full-time role. You
+  will mentor interns in our internship program." was stored as an internship. With the starter profiles,
+  a security job that mentions "freelance testers" and a copywriter job where "a previous internship is a
+  plus" didn't appear. It happens where the board gives no type, as on Greenhouse. Fix: ask for wording
+  about this role, as the part-time and contract rules do, and look for full-time statements first.
+- **P-145 · Bug · S · "At least 18 years of age" is read as 18 years of experience. Blocks v1.0.0.** Any
+  number of years after "at least" or "minimum", or with a "+", counts (`normalize/seniority.py:90`).
+  "You must be at least 18 years of age" gave 18 required years and "With 25+ years in business" gave 25,
+  so both jobs were missing from the starter security profile (limit 6). Fix: skip "years of age", "in
+  business" and the like, and accept a number without experience wording only when nothing says
+  otherwise.
+- **P-146 · Bug · S · Jobs in OR, IN and OK lose their state.** "Or" splits places in any case
+  (`normalize/locations.py:22`), and "in" and "ok" are removed as filler (line 25). "Portland, OR",
+  "Indianapolis, IN" and "Tulsa, OK" were stored without a state, "Portland, OR, USA" became two places,
+  and searching for "Portland, OR" found nothing. Fix: read these as states after a city and a comma,
+  before splitting and removing words.
+- **P-147 · Bug · M · Two-letter country codes are read as US states.** JSON-LD pages often give the
+  country as a code, and the connectors join city, region and country into one line. "Berlin, BE, DE"
+  became Berlin, Delaware, and "Toronto, ON, CA" became Toronto, California, both open to the US when
+  remote (`normalize/locations.py:68`). "London, GB" lost its country, so it passes the US-only filter.
+  Fix: have connectors pass the country separately, or write its name out before parsing.
+- **P-148 · Bug · S · Pay ranges with cents, a currency or a unit keep only the low end.** "$120,000.00 -
+  $150,000.00", "$60,000 USD - $75,000 USD", "$28.50/hr - $32.00/hr" and "between $60,000 and $75,000"
+  were all read as their first figure (`normalize/salary.py:33`). A search for at least $130,000 hides
+  the first one. Fix: allow cents, a currency code and a unit after either figure, and "between … and …".
+- **P-149 · Bug · S · A signing bonus or a budget is taken for the salary.** The first plausible amount
+  in the description wins (`normalize/salary.py:125`). "$20,000 signing bonus. Pay range: $130,000 -
+  $150,000." was stored as $20,000 a year, and "We manage $250,000 budgets. Pay is $30/hr" as $250,000;
+  both earn 8 points for disclosed pay. Fix: skip amounts next to words such as bonus, budget, insurance,
+  stipend or revenue, and prefer a range or an amount near "salary" or "pay".
+- **P-150 · Bug · S · Ordinary wording costs jobs 15 points as talent-pool wording.** Phrases match
+  inside words and sentences (`scoring/engine.py:139`). "Join our talented team", "general application
+  security knowledge" and "plan evergreen content" each took a fresh job from 85 (Strong) to 70 (Good).
+  Fix: match whole words, and make the short phrases longer, such as "evergreen requisition".
+  `docs/SCORING.md` lists the phrases, so change both.
+- **P-151 · Bug · S · Jobs that are on the employer's board are called missing from it.** `contradicted`
+  only means that matching didn't join two listings (`scoring/service.py:124`). Acme's board had "Senior
+  Copywriter" in New York; the same title from Remotive with the place "USA" scored 30, "Likely
+  stale/ghost", with "this job isn't on it". Fix: leave V2 out when the company's board has an open job
+  with the same normalized title, and add that to `docs/SCORING.md`.
+- **P-152 · Bug · S · A long run of digits in a posting can stall a refresh (security).**
+  `_TRAILING_CODE` (`normalize/salary.py:46`) tries the rest of the run again from every digit, and
+  descriptions have no length limit there. One posting took 0.75 s with 5,000 digits, 3 s with 10,000 and
+  12.5 s with 20,000, while the refresh holds the database. Anyone who can post on a source the app reads
+  can do it. Fix: allow only a few digits in a figure, and limit the text that is parsed.
+- **P-153 · Bug · S · Boston searches include Cambridge, England.** The metro condition accepts a place
+  with a matching city and no state, and never looks at the country (`search/service.py:95`); `metro_of`
+  (`normalize/locations.py:179`) does the same for the pay ranges. A job in "Cambridge, UK" appeared
+  under "Boston, MA" and in the starter security profile. Fix: in both, refuse a place whose country is
+  known and isn't the US.
+- **P-154 · Bug · S · "California, United States" loses its state.** The rule that lets "Washington, DC"
+  be a city takes any state name before a region as a city, also when the region is a country
+  (`normalize/locations.py:85`). "California, United States" and "Texas, US" got a city of that name and
+  no state, so a search for the state misses them. Fix: apply the rule only when the next part is a
+  state.
+- **P-155 · Bug · S · Companies without Latin letters in their name are merged.** `company_key` drops
+  everything outside ASCII (`normalize/company.py:46`), so all such names get the same empty key. Remote
+  Copywriter jobs from two such companies became one, under the first one's name. The fix for P-072
+  doesn't cover this. Fix: keep the letters of every script, and never match on an empty key.
+- **P-156 · Bug · S · Descriptions the app never read count as very short.** Workday, BambooHR, Oracle,
+  SmartRecruiters and Jobvite read the details only for matching titles, at most 50 per refresh, but Q1
+  asks only whether the source has full descriptions in general (`scoring/service.py:49`). Such jobs lose
+  5 points for "0 characters". Fix: leave Q1 out when the details weren't read.
+- **P-157 · Bug · S · One listing with many places isn't a mass posting.** `_mass_locations` counts only
+  each job's first place (`scoring/service.py:103`), so one listing with 16 Texas cities got no "Same job
+  posted in many places". `docs/SCORING.md` says 15 or more places. Fix: count the distinct places of all
+  open jobs with that title, or say there that one listing doesn't count.
+- **P-158 · Bug · S · Workday links ending in `/apply` don't match their job.** The whole path goes into
+  the key (`match/ats_urls.py:341`), so an Adzuna listing with such a link and the place "USA" became a
+  second job; with the plain link it joined the first. Fix: drop `/apply` and what follows, as for Lever
+  and Ashby.
+- **P-159 · Bug · S · Some mistakes in `scoring.yaml` stop scoring.** An invalid file should only show a
+  banner, but `.nan` and `.inf` pass as numbers (`scoring/weights.py:73`), and an impossible date raises
+  an error that isn't caught. With `base: .nan` a refresh ended with ValueError and the new job had no
+  score. Fix: refuse numbers that aren't finite, and catch `ValueError` too.
+- **P-160 · Bug · S · Tests don't pin when titles match or when a job is in many places.** With the title
+  threshold changed from 92 to 60 or to 99.5, or the 15 places to 5, all 439 scoring, matching,
+  normalizing, ingest and liveness tests still passed. Fix: a table of title pairs that must and must not
+  merge (`tests/unit/match/test_dedup.py`), and a test that 14 places don't count.
 
 Found in the 2026-12-17 click-through above:
 
