@@ -2,7 +2,7 @@
 
 Bugs and rough edges found while using the app, kept here so they can be fixed in batches ("patch
 rounds") instead of interrupting roadmap work. Pick any open item, fix it on a branch with its test,
-then move it to **Fixed** with the PR number. Number new items from P-097 (P-096 is the highest so far).
+then move it to **Fixed** with the PR number. Number new items from P-121 (P-120 is the highest so far).
 
 **Kind:** *bug* = something is wrong or untrue; *UX* = it works but is confusing or awkward.
 **Size:** S = under an hour or so; M = a few hours.
@@ -224,6 +224,117 @@ before v1.0.0 is tagged; the rest can wait for a patch round.
 - **P-096 · Bug · S · `config.toml` in another encoding gives a traceback.** Saved as UTF-16 (what
   Windows PowerShell's `>` writes) or an older Windows encoding, the app exits with `UnicodeDecodeError`
   (`config.py` `load_settings`). Fix: catch it and say to save the file as UTF-8.
+
+Found 2026-12-22 in area 3 of the same review: `web/` (routes, templates, `app.js`, security checks) and
+the Tracker, Search, Triage and People code behind it. Reproduced the same way, on Windows, with a
+headless browser where the page itself matters; an entry says so where a part was only read. The five
+marked "Blocks v1.0.0" (P-097 to P-101) lose or change what the user entered and should be fixed before
+v1.0.0 is tagged; the rest can wait for a patch round.
+
+- **P-097 · Bug · S · Setup erases a profiles file that has a mistake in it. Blocks v1.0.0.** With a
+  bracket left open in `role_profiles.yaml`, Setup shows only the starter profiles and says nothing;
+  saving it replaces the file with the ticked starters, so every profile the user wrote is gone, with no
+  copy. `_build_profiles` treats the unreadable file as an empty list (`web/routes/setup.py:183`), while
+  the profile editor and its buttons refuse in the same state. Fix: stop when `load_profiles` returns an
+  error, show it on the Setup page and link to the YAML editor.
+- **P-098 · Bug · S · Marking a job applied discards details the user typed. Blocks v1.0.0.** `_enter`
+  replaces the whole snapshot with a fresh copy of the job (`tracker/service.py:232`) after the typed
+  title, company, pay, link or description was put in, and the page says "Saved." It happens when an
+  application is added with a link the app knows, when a saved job is corrected and set to Applied in one
+  save, and when it is corrected first and marked applied later. Typing an applied date avoids it. Fix:
+  retake the snapshot first (D-053), then put the user's fields back on top.
+- **P-099 · Bug · S · "Mark … done" in the Tracker's details drops an unsaved note. Blocks v1.0.0.** The
+  button is a form of its own, and the answer redraws the whole drawer from the database
+  (`web/routes/tracker.py:116`): a note typed but not saved is replaced by the old text under "Saved."
+  Fix: put the button inside the edit form so both are saved, or redraw only the next-step part.
+- **P-100 · Bug · S · Unsaving or dismissing a job deletes its notes. Blocks v1.0.0.** One click on
+  "Saved ✓" or Dismiss removes the Tracker entry with its notes, contacts and next step, without asking
+  (`tracker/service.py:313`); the Tracker's own Delete button does ask. Reproduced for unsave; Dismiss
+  uses the same function. Fix: keep the entry, or ask first, when the user has added anything to it.
+  **Owner to confirm:** D-052 decided the removal, but doesn't mention typed notes.
+- **P-101 · Bug · S · Saving an open drawer moves the card back. Blocks v1.0.0.** With an application's
+  details open, moving its card redraws only the board (`web/routes/tracker.py:119`). The drawer still
+  holds the old status and sends it with the next save, so adding a note put an Interviewing card back
+  in Applied and wrote that into its history, which Insights reads. Fix: refresh or close the drawer when
+  its application changes, or change the status only when the user altered that field.
+- **P-102 · Bug · S · Repeated edits or removals on People seem to do nothing.** The answer redirects to
+  an address with a `#` part (`web/routes/people.py:49`); when it equals the one already open, the
+  browser only scrolls. After removing Jo and then Kim, Kim stayed on the page, and pressing Remove again
+  gave "error 404"; a second edit of one person left the old text. Renaming a company twice returns the
+  same address too (`web/routes/companies.py:244`; not run in a browser). Fix: make each address unique,
+  or send `HX-Refresh` when the target is the current page, with a browser test.
+- **P-103 · Bug · S · Saved searches match every job once their profile is gone.** `matching_ids` treats
+  a profile it can't find as no profile (`search/service.py:373`). After the profile was deleted, or
+  the profiles file broken, a saved search went from 30 jobs to 98 and Triage queued 86, with no
+  warning. The daily email uses the same lookup. Fix: match nothing and say the profile is missing, and
+  name the affected searches before a profile is deleted.
+- **P-104 · Bug · S · Cards and Triage open the closed listing after a repost.** `source_links` keeps
+  the oldest posting per source and ignores `closed_at` (`web/cards.py:131`), so a job closed and posted
+  again on the same site opens the dead listing; the job page and the Tracker open the new one. Fix: sort
+  closed postings last within a tier.
+- **P-105 · Bug · S · Holding a Triage key acts on job after job.** The shortcut handler never checks
+  `event.repeat` (`web/static/js/app.js:235`). Holding `d` for about a second dismissed all 19 jobs in a
+  queue; `a` would mark each one applied. Fix: ignore repeats for save, dismiss and mark applied.
+- **P-106 · Bug · S · The YAML editor never shows what is wrong.** It answers 400
+  (`web/routes/profiles.py:110`), which HTMX doesn't put on the page, so the user sees only "Something
+  went wrong (error 400)". The board finder's start route does the same with its messages
+  (`web/routes/board_finder.py:72`; read, not run). The test reads the 400 answer itself, so it can't
+  notice. Fix: answer HTMX with 200, as the other forms do, and test it in a browser.
+- **P-107 · Bug · S · Clearing "Applied on" says "Saved." but keeps the date.** `_apply_fields` ignores
+  an empty date (`tracker/service.py:375`), so after a mistaken Mark applied, set back to Saved, the job
+  still counts in today's goal; only deleting the application undoes it. The JSON API ignores a null date
+  too. Fix: clear the date when the status doesn't need one, or say why it was kept.
+- **P-108 · Bug · S · Jobs in many cities refuse every edit in the Tracker.** The snapshot keeps all the
+  locations at any length, and saving then applies the 300-character limit to that untouched text
+  (`tracker/service.py:412`): with 22 cities, a note couldn't be saved. Over-long titles and links meet
+  the same check. Fix: shorten them in the snapshot, or check only the fields the user changed.
+- **P-109 · Bug · S · Setup turns sources back on after any mistake.** When the form comes back with an
+  error, only the profiles, email and locations are kept (`web/routes/setup.py:170`). All 19 sources
+  were ticked again after being unticked; the remote preference, refresh interval and scraper tick go
+  back too, and typed keys are cleared. Fix: show every submitted choice again, and say that keys need
+  pasting again.
+- **P-110 · Bug · S · "Nothing was saved" appears after settings were saved.** `config.toml` is written
+  before the password is checked (`web/routes/settings_page.py:200`; Setup does the same with keys,
+  `setup.py:151`). With a rejected password, the new daily goal was in the file and takes effect at the
+  next start. `test_wizard_errors_change_nothing` never looks at `config.toml`. Fix: check the secrets
+  before writing anything, and compare `config.toml` in the test.
+- **P-111 · Bug · S · "Clear all filters" puts the role profile back.** The link goes to `/search`, which
+  redirects to the last profile used (`web/routes/search.py:185`, D-093), so an empty result page can
+  lead back to "No jobs match". Fix: link to `/search?profile=` in `results.html` and `search.html`.
+- **P-112 · Bug · S · A profile's "Minimum yearly salary" does nothing.** `min_salary` is only stored and
+  shown (`web/templates/pages/profile_edit.html:58`): a $500,000 minimum still matched the same 12 jobs.
+  Fix: apply it wherever a profile filters jobs, keeping jobs that state no pay, or remove the field.
+- **P-113 · Bug · M · "Never these companies" is forgotten after one search.** SPEC FR-602 also keeps the
+  list as a global blocklist in Settings, but nothing in the app writes that setting
+  (`web/routes/search.py:75`), and the daily email wouldn't use it. Found by reading. Fix: save it, offer
+  it in Settings and pass it to the email, or reword the label and the spec.
+- **P-114 · Bug · S · Imported applications without a date count as not sent.** Three rows imported as
+  Applied, Interview and Rejected showed in Insights as "3 saved but not sent" and are left out of every
+  rate (`tracker/csv_io.py:407`); the import report doesn't mention it. Fix: say how many rows lack a
+  date and why it matters, and word the Insights line by status.
+- **P-115 · Bug · S · Setup resets a custom refresh interval to 3 hours.** Settings accepts 1 to 168
+  hours, but Setup lists only 3, 6, 12 and 24 (`web/routes/setup.py:57`). With 48 set, no option is
+  selected, so a browser sends the first, 3 (standard behaviour, not run). Fix: add the current value to
+  the list.
+- **P-116 · Bug · S · A large tracker export can't be imported again.** Each row holds the description
+  twice, as text and HTML: about 13 kB with a 6,400-character description, so some 800 applications pass
+  the 10 MB import limit (`tracker/csv_io.py:41`) and the app refuses its own file. Fix: raise the limit
+  well above what an export can reach, or leave the HTML copy out.
+- **P-117 · Bug · S · The YAML editor crashes on a file not saved as UTF-8.** `load_profiles` copes with a
+  file in an older Windows encoding, but the editor reads it again as strict UTF-8
+  (`web/routes/profiles.py:93`) and answers 500, although other pages send the user there to fix it. Fix:
+  fall back to the Windows encoding, or replacement characters, and show the reason.
+- **P-118 · Bug · S · Page 2 of a saved search marks old jobs as New.** The page links leave out `saved`
+  and `new_since` (`web/templates/partials/results.html:16`), so the badge falls back to "not opened
+  yet": page 1 said "0 new", and page 2 marked all 25 jobs New. Fix: carry both values in the links.
+- **P-119 · Bug · S · The date a referral was asked is tomorrow in the evening.** `contacts.py:97` and
+  `:111` take the date in UTC, so 8:30 pm on December 9 in New York is recorded as December 10. Fix: use
+  the date in the user's time zone.
+- **P-120 · Bug · S · No test covers skipping Applied in the Tracker.** D-053 says that moving a saved job
+  straight to Interviewing, or any later status, records the applied date and a fresh snapshot
+  (`tracker/service.py:228`). It works, but with that rule cut down to Applied alone, the web, tracker,
+  import, triage, Today and Insights tests all still passed. Fix: test each status in `SENT_STATUSES`,
+  and that Withdrawn sets no date.
 
 Found in the 2026-12-17 click-through above:
 
