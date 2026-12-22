@@ -61,7 +61,9 @@ v1.0.0 is tagged; the rest can wait for a patch round.
   lower, though nothing was reposted. Large employers often list a role once per place. The count is
   stored, so a later fix won't correct jobs already read. Fix: count a new id as a repost only if the
   job had closed or the id wasn't there at the board's previous read; D-047 needs a line for this.
-  **Owner to confirm:** a second id appearing later beside the first still counts (as a test has it).
+  **Decided 2026-12-22 (owner):** a second id that appears later, while the first is still up, counts
+  only if the listing is exactly the same: same title, places and description. Anything else is another
+  listing of the role, not a repost, so `test_repost_while_the_old_id_is_still_listed` should cover both.
 - **P-070 · Bug · M · Reading a big board for the first time locks the database for many seconds.
   Blocks v1.0.0.** For every new posting, `_find_job` loads all of that company's jobs again
   (`ingest/store.py:276-301`), inside one transaction that holds SQLite's only write lock. 300 new jobs
@@ -250,8 +252,10 @@ v1.0.0 is tagged; the rest can wait for a patch round.
 - **P-100 · Bug · S · Unsaving or dismissing a job deletes its notes. Blocks v1.0.0.** One click on
   "Saved ✓" or Dismiss removes the Tracker entry with its notes, contacts and next step, without asking
   (`tracker/service.py:313`); the Tracker's own Delete button does ask. Reproduced for unsave; Dismiss
-  uses the same function. Fix: keep the entry, or ask first, when the user has added anything to it.
-  **Owner to confirm:** D-052 decided the removal, but doesn't mention typed notes.
+  uses the same function. **Decided 2026-12-22 (the owner left it to the reviewer):** never delete what
+  the user typed. Fix: remove the entry only when it is untouched; when it has notes, contacts, a next
+  step or any other typed detail, keep it in the Tracker and say so on the page, where Delete already
+  asks first. D-052 decided the removal but doesn't mention typed notes, so it needs a line for this.
 - **P-101 · Bug · S · Saving an open drawer moves the card back. Blocks v1.0.0.** With an application's
   details open, moving its card redraws only the board (`web/routes/tracker.py:119`). The drawer still
   holds the old status and sends it with the next save, so adding a note put an Interviewing card back
