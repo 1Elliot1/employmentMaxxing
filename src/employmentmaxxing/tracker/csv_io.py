@@ -27,15 +27,13 @@ from employmentmaxxing.errors import InvalidInput
 from employmentmaxxing.scoring.disclosure import parse_date
 from employmentmaxxing.sources_meta import source_id_for
 from employmentmaxxing.tracker.service import (
-    SNAPSHOT_KEYS,
     TrackerConfig,
     blank,
     check_text,
     clean_tags,
-    empty_snapshot,
     find_job_by_url,
-    snapshot_job,
 )
+from employmentmaxxing.tracker.snapshots import SNAPSHOT_KEYS, empty_snapshot, snapshot_job
 from employmentmaxxing.tracker.statuses import METHODS, STATUSES
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024

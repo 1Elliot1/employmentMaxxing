@@ -15,6 +15,10 @@ class MigrationError(EmploymentMaxxingError):
     """The database schema is missing, ahead of this version, or failed to upgrade."""
 
 
+class BackupError(EmploymentMaxxingError):
+    """A backup can't be read or put in place. The current data wasn't changed."""
+
+
 class SourceError(EmploymentMaxxingError):
     """A job source failed (bad response, parse failure, unexpected shape)."""
 

@@ -7,6 +7,9 @@
   {% if app and app.status != "saved" %}
   <p class="tracked">In your tracker: <a href="/tracker/{{ app.id }}">{{ status_label(app.status) }}</a>{% if app.next_action_due and app.status == "applied" %} · {{ app.next_action or 'Follow up' }} due {{ app.next_action_due|day }}{% endif %}</p>
   {% else %}
+  {% if app and state != "saved" %}
+  <p class="tracked">Still in your tracker, with what you added to it: <a href="/tracker/{{ app.id }}">open it</a> to change or delete it.</p>
+  {% endif %}
   {% if state == "saved" %}
   <form method="post" action="{{ action_url }}" hx-post="{{ action_url }}" hx-target="#actions-{{ job_id }}" hx-swap="outerHTML">
     <input type="hidden" name="state" value="seen">

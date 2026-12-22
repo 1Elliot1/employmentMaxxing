@@ -96,6 +96,41 @@ def test_AT_TRACK_07_keyboard_only_move(page_strict: Page, demo_server: str) -> 
     expect(page.locator(f"[data-kanban-column=interviewing] #{card_id}")).to_be_visible()
 
 
+def test_P099_P101_typed_notes_and_moved_cards_survive_the_open_details(
+    page_strict: Page, demo_server: str
+) -> None:
+    """With an application's details open: moving its card and then saving a note leaves the card
+    where it was put; Enter in a field only saves; "Save and mark ... done" saves the note too."""
+    page = page_strict
+    page.goto(demo_server + "/tracker")
+    link = page.locator("[data-kanban-column=applied] li.app-card h3 a").first
+    app_id = (link.get_attribute("href") or "").rsplit("/", 1)[1]
+    link.click()
+    drawer = page.locator("#drawer")
+    drawer.get_by_label("Next step", exact=True).fill("Send portfolio")
+    drawer.get_by_label("Next step due").fill("2027-01-15")
+    drawer.get_by_role("button", name="Save changes").click()
+    expect(drawer.get_by_role("status")).to_have_text("Saved.")
+
+    drawer.get_by_role("textbox", name="Notes").fill("Spoke to Dana")
+    page.locator(f"#move-{app_id}").select_option("interviewing")
+    page.locator(f"#app-{app_id}").get_by_role("button", name=re.compile("^Move")).click()
+    moved = page.locator(f"[data-kanban-column=interviewing] #app-{app_id}")
+    expect(moved).to_be_visible()
+    with page.expect_response(lambda r: r.url.endswith(f"/tracker/{app_id}") and r.status == 200):
+        drawer.get_by_label("Tags").press("Enter")
+    expect(drawer.get_by_label("Status")).to_have_value("interviewing")
+    expect(drawer.get_by_role("textbox", name="Notes")).to_have_value("Spoke to Dana")
+    expect(drawer.get_by_label("Next step", exact=True)).to_have_value("Send portfolio")
+    expect(moved).to_be_visible()
+
+    drawer.get_by_role("textbox", name="Notes").fill("Spoke to Dana, sent it")
+    drawer.get_by_role("button", name="Save and mark “Send portfolio” done").click()
+    expect(drawer.get_by_label("Next step", exact=True)).to_have_value("")
+    expect(drawer.get_by_role("textbox", name="Notes")).to_have_value("Spoke to Dana, sent it")
+    expect(drawer.get_by_role("button", name=re.compile("done$"))).to_have_count(0)
+
+
 def test_tracker_drawer_table_and_insights(page_strict: Page, demo_server: str) -> None:
     """The drawer opens beside the board and closes back to its card; table view and Insights render."""
     page = page_strict

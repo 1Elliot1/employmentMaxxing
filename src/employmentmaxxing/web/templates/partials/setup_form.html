@@ -1,5 +1,11 @@
 {# The setup wizard form (FR-101). Swapped in place when HTMX gets validation errors back. #}
 <form id="setup-form" class="setup-form" method="post" action="/setup" hx-post="/setup" hx-target="#setup-form" hx-swap="outerHTML" novalidate>
+  {% if profiles_error %}
+  <div class="notice notice--problem" role="alert" tabindex="-1" data-focus-on-swap>
+    <p><strong>Your profiles file has a problem, so Setup can't be saved yet:</strong> {{ profiles_error }}</p>
+    <p>Your own profiles aren't in the list below, but they're still in the file. <a href="/profiles/yaml">Fix the file</a>, then come back here.</p>
+  </div>
+  {% endif %}
   {% if errors %}
   <div class="notice notice--problem" role="alert" tabindex="-1" data-focus-on-swap>
     <p><strong>Please fix this first:</strong></p>

@@ -30,15 +30,15 @@
   </div>
   {% endif %}
 
-  {% if app.next_action_due %}
-  <form class="inline-form" method="post" action="/tracker/{{ app.id }}/done" hx-post="/tracker/{{ app.id }}/done" hx-target="#application-detail" hx-swap="outerHTML">
-    <button type="submit" class="secondary small">Mark “{{ app.next_action or 'next step' }}” done</button>
-  </form>
-  {% endif %}
-
   <form class="application-form" method="post" action="/tracker/{{ app.id }}" hx-post="/tracker/{{ app.id }}" hx-target="#application-detail" hx-swap="outerHTML">
+    {# What this form showed, so saving it can't undo a move made on the board meanwhile (P-101). #}
+    {% for name, value in was.items() %}<input type="hidden" name="was_{{ name }}" value="{{ value or '' }}">{% endfor %}
     {% with f=form, with_description=False %}{% include "partials/application_fields.html" %}{% endwith %}
-    <button type="submit">Save changes</button>
+    {# "Save changes" comes first, so that's the one Enter presses. #}
+    <p class="row-actions">
+      <button type="submit">Save changes</button>
+      {% if app.next_action_due %}<button type="submit" class="secondary" name="done" value="1">Save and mark “{{ app.next_action or 'next step' }}” done</button>{% endif %}
+    </p>
   </form>
 
   {% if notes_html %}

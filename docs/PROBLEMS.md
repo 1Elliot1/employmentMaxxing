@@ -153,21 +153,9 @@ v1.0.0 is tagged; the rest can wait for a patch round.
   (`ingest/refresh_manager.py:189-195`), so it ends with no error to show. Fix: carry the error over.
 
 Found 2026-12-22 in area 2 of the same review: backups, restore, "Delete all data", start-up and
-updates, the scheduler and `db/`. Reproduced the same way, on Windows. P-080 and P-081 should be fixed
-before v1.0.0 is tagged; the rest can wait for a patch round.
+updates, the scheduler and `db/`. Reproduced the same way, on Windows. P-080 and P-081 are fixed (see
+Fixed); the rest can wait for a patch round.
 
-- **P-080 · Bug · M · Restoring a damaged backup destroys the current database. Blocks v1.0.0.**
-  `put_back_database` empties the live file before it has read the backup (`backups.py:213`), and
-  `restore_backup` undoes only a `MigrationError` (`data_admin.py:112`). With 40 damaged bytes in the
-  zip, Restore answered 500 with "Your data is safe", every company was gone, and Search and Settings
-  answered 500 too, so the "Before a restore" backup couldn't be put back from the app. A zip whose
-  database isn't one does the same. Fix: unpack to a temporary file, check that it opens and passes
-  `PRAGMA quick_check`, swap it in with `os.replace`, and put the safety backup back on any error.
-- **P-081 · Bug · S · Restored settings are ignored, then overwritten. Blocks v1.0.0.** A restore
-  replaces `config.toml`, but the running app keeps its old settings (`data_admin.py:97-117`; nothing
-  reloads `ctx.settings`). Settings still shows the old values, and saving any preference writes them
-  all over the restored file. This hits everyone who moves to another computer as the README says to.
-  Restarting the app before saving anything avoids it. Fix: load and apply the settings after a restore.
 - **P-082 · Bug · M · An interrupted update leaves a database that never starts again.** Only a
   `MigrationError` puts the backup back (`backups.py:243`), so closing the program halfway, or any other
   error, leaves the database half-changed. Stopped after migration 0005's first statement, every later
@@ -229,38 +217,10 @@ before v1.0.0 is tagged; the rest can wait for a patch round.
 
 Found 2026-12-22 in area 3 of the same review: `web/` (routes, templates, `app.js`, security checks) and
 the Tracker, Search, Triage and People code behind it. Reproduced the same way, on Windows, with a
-headless browser where the page itself matters; an entry says so where a part was only read. The five
-marked "Blocks v1.0.0" (P-097 to P-101) lose or change what the user entered and should be fixed before
-v1.0.0 is tagged; the rest can wait for a patch round.
+headless browser where the page itself matters; an entry says so where a part was only read. P-097 to
+P-101, which lost or changed what the user entered, are fixed (see Fixed); the rest can wait for a patch
+round.
 
-- **P-097 · Bug · S · Setup erases a profiles file that has a mistake in it. Blocks v1.0.0.** With a
-  bracket left open in `role_profiles.yaml`, Setup shows only the starter profiles and says nothing;
-  saving it replaces the file with the ticked starters, so every profile the user wrote is gone, with no
-  copy. `_build_profiles` treats the unreadable file as an empty list (`web/routes/setup.py:183`), while
-  the profile editor and its buttons refuse in the same state. Fix: stop when `load_profiles` returns an
-  error, show it on the Setup page and link to the YAML editor.
-- **P-098 · Bug · S · Marking a job applied discards details the user typed. Blocks v1.0.0.** `_enter`
-  replaces the whole snapshot with a fresh copy of the job (`tracker/service.py:232`) after the typed
-  title, company, pay, link or description was put in, and the page says "Saved." It happens when an
-  application is added with a link the app knows, when a saved job is corrected and set to Applied in one
-  save, and when it is corrected first and marked applied later. Typing an applied date avoids it. Fix:
-  retake the snapshot first (D-053), then put the user's fields back on top.
-- **P-099 · Bug · S · "Mark … done" in the Tracker's details drops an unsaved note. Blocks v1.0.0.** The
-  button is a form of its own, and the answer redraws the whole drawer from the database
-  (`web/routes/tracker.py:116`): a note typed but not saved is replaced by the old text under "Saved."
-  Fix: put the button inside the edit form so both are saved, or redraw only the next-step part.
-- **P-100 · Bug · S · Unsaving or dismissing a job deletes its notes. Blocks v1.0.0.** One click on
-  "Saved ✓" or Dismiss removes the Tracker entry with its notes, contacts and next step, without asking
-  (`tracker/service.py:313`); the Tracker's own Delete button does ask. Reproduced for unsave; Dismiss
-  uses the same function. **Decided 2026-12-22 (the owner left it to the reviewer):** never delete what
-  the user typed. Fix: remove the entry only when it is untouched; when it has notes, contacts, a next
-  step or any other typed detail, keep it in the Tracker and say so on the page, where Delete already
-  asks first. D-052 decided the removal but doesn't mention typed notes, so it needs a line for this.
-- **P-101 · Bug · S · Saving an open drawer moves the card back. Blocks v1.0.0.** With an application's
-  details open, moving its card redraws only the board (`web/routes/tracker.py:119`). The drawer still
-  holds the old status and sends it with the next save, so adding a note put an Interviewing card back
-  in Applied and wrote that into its history, which Insights reads. Fix: refresh or close the drawer when
-  its application changes, or change the status only when the user altered that field.
 - **P-102 · Bug · S · Repeated edits or removals on People seem to do nothing.** The answer redirects to
   an address with a `#` part (`web/routes/people.py:49`); when it equals the one already open, the
   browser only scrolls. After removing Jo and then Kim, Kim stayed on the page, and pressing Remove again
@@ -607,6 +567,55 @@ salary scored as structured, the approximate date). 89 of Superpath's 161 jobs m
 employer's posting, and where the board's date is newer the job says "Date refreshed".
 
 ## Fixed
+
+Fixed in PR #38 (the seven problems from the independent code review that could lose what the user
+entered, D-110), found 2026-12-22 in areas 2 and 3 of that review. File and line numbers are from
+before the fix.
+
+- **P-080 · Bug · M · Restoring a damaged backup destroys the current database.** `put_back_database`
+  empties the live file before it has read the backup (`backups.py:213`), and `restore_backup` undoes
+  only a `MigrationError` (`data_admin.py:112`). With 40 damaged bytes in the zip, Restore answered 500
+  with "Your data is safe", every company was gone, and Search and Settings answered 500 too, so the
+  "Before a restore" backup couldn't be put back from the app. A zip whose database isn't one does the
+  same. **Fixed:** a restore unpacks the backup next to the database, checks that it opens, passes
+  SQLite's own check and belongs to EmploymentMaxxing, upgrades that copy, and only then puts it in
+  place, in one step. Anything wrong before that changes nothing, and the page says what was wrong with
+  the backup.
+- **P-081 · Bug · S · Restored settings are ignored, then overwritten.** A restore replaces
+  `config.toml`, but the running app keeps its old settings (`data_admin.py:97-117`; nothing reloads
+  `ctx.settings`). Settings still shows the old values, and saving any preference writes them all over
+  the restored file. This hits everyone who moves to another computer as the README says to. Restarting
+  the app before saving anything avoids it. **Fixed:** the restored settings are loaded and used at
+  once, and a backup whose `config.toml` can't be read is refused before anything changes.
+- **P-097 · Bug · S · Setup erases a profiles file that has a mistake in it.** With a bracket left open
+  in `role_profiles.yaml`, Setup shows only the starter profiles and says nothing; saving it replaces
+  the file with the ticked starters, so every profile the user wrote is gone, with no copy.
+  `_build_profiles` treats the unreadable file as an empty list (`web/routes/setup.py:183`), while the
+  profile editor and its buttons refuse in the same state. **Fixed:** Setup shows what's wrong with the
+  file, links to the YAML editor, and saves nothing until it's fixed. The editor also opens a file that
+  isn't UTF-8.
+- **P-098 · Bug · S · Marking a job applied discards details the user typed.** `_enter` replaces the
+  whole snapshot with a fresh copy of the job (`tracker/service.py:232`) after the typed title, company,
+  pay, link or description was put in, and the page says "Saved." It happens when an application is
+  added with a link the app knows, when a saved job is corrected and set to Applied in one save, and
+  when it is corrected first and marked applied later. Typing an applied date avoids it. **Fixed:** the
+  copy of the job remembers which fields the user typed and puts them back after it is retaken. In
+  copies made before this, every title, company, place, link and pay counts as the user's.
+- **P-099 · Bug · S · "Mark … done" in the Tracker's details drops an unsaved note.** The button is a
+  form of its own, and the answer redraws the whole drawer from the database
+  (`web/routes/tracker.py:116`): a note typed but not saved is replaced by the old text under "Saved."
+  **Fixed:** the button is now "Save and mark … done", inside the edit form. A new step typed in place
+  of the old one stays as the next step.
+- **P-100 · Bug · S · Unsaving or dismissing a job deletes its notes.** One click on "Saved ✓" or
+  Dismiss removes the Tracker entry with its notes, contacts and next step, without asking
+  (`tracker/service.py:313`); the Tracker's own Delete button does ask. Reproduced for unsave; Dismiss
+  uses the same function. **Decided 2026-12-22 (the owner left it to the reviewer):** never delete what
+  the user typed. **Fixed:** as decided; the job page, its card and Triage say when the entry stayed.
+- **P-101 · Bug · S · Saving an open drawer moves the card back.** With an application's details open,
+  moving its card redraws only the board (`web/routes/tracker.py:119`). The drawer still holds the old
+  status and sends it with the next save, so adding a note put an Interviewing card back in Applied and
+  wrote that into its history, which Insights reads. **Fixed:** the form sends along the status, applied
+  date and next step it was opened with, and one the user didn't change keeps its current value.
 
 Fixed in PR #35 (with the Hacker News source, D-108), found 2026-12-21 while checking that source on
 a throwaway copy: its card on the Sources page, a live run (6 jobs for the copywriting and marketing

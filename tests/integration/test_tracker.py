@@ -16,7 +16,6 @@ from employmentmaxxing.errors import InvalidInput, NotFound
 from employmentmaxxing.jobs import set_state
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.tracker.service import (
-    SNAPSHOT_KEYS,
     ApplicationInput,
     TrackerConfig,
     change_status,
@@ -27,6 +26,7 @@ from employmentmaxxing.tracker.service import (
     track_job,
     update_application,
 )
+from employmentmaxxing.tracker.snapshots import SNAPSHOT_KEYS
 from employmentmaxxing.tracker.statuses import STATUSES
 from employmentmaxxing.tracker.views import load_views
 from employmentmaxxing.web.app import create_app

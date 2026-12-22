@@ -24,7 +24,6 @@ from employmentmaxxing.tracker.service import (
     complete_next_action,
     create_application,
     delete_application,
-    empty_snapshot,
     events_for,
     get_application,
     input_from_application,
@@ -32,6 +31,7 @@ from employmentmaxxing.tracker.service import (
     track_job,
     update_application,
 )
+from employmentmaxxing.tracker.snapshots import empty_snapshot
 from employmentmaxxing.tracker.statuses import KANBAN_COLUMNS, METHODS, STATUSES
 from employmentmaxxing.tracker.views import (
     SORTS,
@@ -52,6 +52,11 @@ router = APIRouter()
 
 ContextDep = Annotated[AppContext, Depends(get_context)]
 TemplatesDep = Annotated[Jinja2Templates, Depends(get_templates)]
+
+# What the board can change while an application's details are open: its status, and the applied
+# date and next step that go with it. The details form sends along what it showed ("was_...").
+STEP_FIELDS = ("next_action", "next_action_due")
+BOARD_FIELDS = ("status", "applied_on", *STEP_FIELDS)
 
 
 def _filters_from(request: Request) -> TrackerFilters:
@@ -197,7 +202,7 @@ def _render_detail(
     *,
     saved: str | None = None,
     error: InvalidInput | None = None,
-    form: ApplicationInput | None = None,
+    typed: dict[str, str] | None = None,
 ) -> Response:
     with ctx.session_factory() as session:
         try:
@@ -212,10 +217,12 @@ def _render_detail(
         on_page = not wants_partial(request) or (
             urlsplit(request.headers.get("hx-current-url", "")).path == f"/tracker/{app_id}"
         )
+        current = input_from_application(app, TrackerConfig.from_context(ctx))
         context = _detail_context(session, ctx, app) | {
             "saved": saved,
             "error": error,
-            "form": form or input_from_application(app, TrackerConfig.from_context(ctx)),
+            "form": current if typed is None else _keep_board_changes(_typed(typed), typed, current),
+            "was": {name: getattr(current, name) for name in BOARD_FIELDS},
             "on_page": on_page,
         }
         template = "partials/application_detail.html" if wants_partial(request) else "pages/application.html"
@@ -244,6 +251,36 @@ def _typed(values: dict[str, str]) -> ApplicationInput:
         return input_from_form(
             {k: v for k, v in values.items() if k not in ("applied_on", "next_action_due")}
         )
+
+
+def _same(a: object, b: object) -> bool:
+    return " ".join(str(a or "").split()) == " ".join(str(b or "").split())
+
+
+def _unaltered(values: dict[str, str], name: str) -> bool:
+    """True if the user left a field as the form showed it (a form that doesn't say counts as altered)."""
+    return f"was_{name}" in values and _same(values.get(name), values[f"was_{name}"])
+
+
+def _keep_board_changes(
+    data: ApplicationInput, values: dict[str, str], current: ApplicationInput
+) -> ApplicationInput:
+    """P-101: the details may have been open while the card was moved or its step marked done. A
+    field the user didn't touch keeps today's value, not the one shown when the form was drawn."""
+    for name in BOARD_FIELDS:
+        if _unaltered(values, name):
+            setattr(data, name, getattr(current, name))
+    return data
+
+
+def _finish_step(data: ApplicationInput, values: dict[str, str], current: ApplicationInput) -> None:
+    """P-099: "Save and mark ... done" clears the step its button names. A new step typed in its
+    place, or set from the board meanwhile, stays."""
+    if all(
+        _unaltered(values, name) and _same(getattr(current, name), values[f"was_{name}"])
+        for name in STEP_FIELDS
+    ):
+        data.next_action = data.next_action_due = None
 
 
 @router.post("/tracker/new", response_class=HTMLResponse)
@@ -285,18 +322,24 @@ def application_page(app_id: int, request: Request, ctx: ContextDep, templates: 
 async def save_application(
     app_id: int, request: Request, ctx: ContextDep, templates: TemplatesDep
 ) -> Response:
-    """Save the drawer's edits. Tells the board to refresh when it is on screen."""
+    """Save the drawer's edits (and, with its second button, mark the next step done). Tells the
+    board to refresh when it is on screen."""
     form = await request.form()
+    config = TrackerConfig.from_context(ctx)
     values = {k: v for k, v in form.items() if isinstance(v, str)}
     try:
         data = input_from_form(values)
         with ctx.session_factory() as session, session.begin():
             app = get_application(session, app_id)
-            update_application(session, app, data, ctx.clock.now(), TrackerConfig.from_context(ctx))
+            current = input_from_application(app, config)
+            _keep_board_changes(data, values, current)
+            if values.get("done"):
+                _finish_step(data, values, current)
+            update_application(session, app, data, ctx.clock.now(), config)
     except NotFound:
         return HTMLResponse("That application no longer exists.", status_code=404)
     except InvalidInput as exc:
-        return _render_detail(request, ctx, templates, app_id, error=exc, form=_typed(values))
+        return _render_detail(request, ctx, templates, app_id, error=exc, typed=values)
     if not wants_partial(request):
         return RedirectResponse(f"/tracker/{app_id}", status_code=303)
     response = _render_detail(request, ctx, templates, app_id, saved="Saved.")
