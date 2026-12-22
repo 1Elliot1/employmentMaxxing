@@ -87,7 +87,10 @@ class SmartRecruitersConnector(BaseConnector):
                 raise NotFound(f"smartrecruiters: no company named {target.slug!r}")
             if response.status_code != 200:
                 raise SourceError(f"smartrecruiters: HTTP {response.status_code} for {target.slug!r}")
-            body = response.json()
+            try:
+                body = response.json()
+            except ValueError as exc:
+                raise SourceError("smartrecruiters: response was not valid JSON") from exc
             content = body.get("content") if isinstance(body, dict) else None
             if not isinstance(content, list):
                 raise SourceError("smartrecruiters: response has no 'content' list")

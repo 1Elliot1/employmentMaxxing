@@ -31,7 +31,7 @@ from employmentmaxxing.sources_status import (
     source_card,
     source_cards,
 )
-from employmentmaxxing.web.deps import get_context, get_templates
+from employmentmaxxing.web.deps import get_context, get_templates, refresh_state
 from employmentmaxxing.web.routes.search import wants_partial
 
 router = APIRouter()
@@ -82,8 +82,9 @@ def next_refresh(request: Request, ctx: AppContext) -> dict[str, Any]:
     if not getattr(request.app.state, "scheduler_enabled", False):
         return {"next_refresh": None, "next_refresh_due": False}
     now = ctx.clock.now()
+    interval = timedelta(hours=ctx.settings.refresh_interval_hours)
     with ctx.session_factory() as session:
-        due: datetime = next_refresh_at(session, timedelta(hours=ctx.settings.refresh_interval_hours), now)
+        due: datetime = next_refresh_at(session, interval, now, refresh_manager(request).failed_at())
     return {"next_refresh": due, "next_refresh_due": due <= now}
 
 
@@ -110,7 +111,7 @@ def _list_context(request: Request, ctx: AppContext, state: RefreshState) -> dic
 @router.get("/sources", response_class=HTMLResponse)
 def sources_page(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Response:
     """All sources, grouped by kind."""
-    state = refresh_manager(request).snapshot()
+    state = refresh_state(request)
     return templates.TemplateResponse(
         request, "pages/sources.html", {"active": "sources", **_list_context(request, ctx, state)}
     )

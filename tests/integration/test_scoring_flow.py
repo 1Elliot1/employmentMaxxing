@@ -7,16 +7,18 @@ import asyncio
 import html
 import re
 from datetime import timedelta
+from functools import partial
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from typer.testing import CliRunner
 
-from employmentmaxxing import cli
+from employmentmaxxing import cli, cli_ingest
 from employmentmaxxing.clock import FrozenClock
 from employmentmaxxing.db.models import Job, JobEvent
 from employmentmaxxing.maintenance import after_refresh, nightly_due, run_nightly
-from employmentmaxxing.runtime import AppContext
+from employmentmaxxing.runtime import AppContext, open_context
 from employmentmaxxing.web.app import create_app
 from emx_testing import Router, fixture_response, insert_job, make_http, run_refresh, watch
 
@@ -40,11 +42,13 @@ def test_refresh_scores_what_it_fetched(ctx: AppContext) -> None:
         assert all("V1" in {line["signal_id"] for line in job.score_breakdown} for job in jobs)
 
 
-def test_AT_SCORE_03_override_then_rescore(ctx: AppContext) -> None:
+def test_AT_SCORE_03_override_then_rescore(ctx: AppContext, monkeypatch: pytest.MonkeyPatch) -> None:
     """AT-SCORE-03: scoring.yaml changes scores after `rescore`; an invalid file -> defaults + banner."""
     watch(ctx, "greenhouse", "acme", "Acme")
     run_refresh(ctx, Router().add(GH, fixture_response("greenhouse", "board_basic")))
     data_dir = str(ctx.paths.data_dir)
+    # The command opens the data folder itself: on the test's date, so the board was just read.
+    monkeypatch.setattr(cli_ingest, "open_context", partial(open_context, clock=ctx.clock))
     first = runner.invoke(cli.app, ["rescore", "--data-dir", data_dir])
     assert first.exit_code == 0 and "Rescored 4 jobs" in first.output
     baseline = scores(ctx)

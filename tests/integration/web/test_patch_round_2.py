@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from employmentmaxxing.clock import FrozenClock
 from employmentmaxxing.db.models import SourceRun
 from employmentmaxxing.ingest.detect import NOT_AN_ADDRESS, looks_like_address
+from employmentmaxxing.ingest.refresh_manager import RefreshState
 from employmentmaxxing.profiles import REMOTE_LABELS, starter_profiles
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.saved_searches import create_saved
@@ -84,7 +85,7 @@ def test_P007_welcome_note_says_the_first_refresh_starts_by_itself(
         app.state.scheduler_enabled = True
         soon = _text(client.get("/search?welcome=1").text)
         assert "Your first refresh starts by itself within a minute" in soon
-        monkeypatch.setattr(app.state.refresh_manager, "is_running", lambda: True)
+        monkeypatch.setattr(app.state.refresh_manager, "snapshot", lambda: RefreshState(running=True))
         running = _text(client.get("/search?welcome=1").text)
         assert "Your first refresh is fetching jobs now" in running
         assert "You're set up" not in _text(client.get("/search").text)

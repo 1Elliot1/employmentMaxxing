@@ -15,6 +15,24 @@ from urllib.parse import urljoin, urlsplit
 _URL_IN_TEXT = re.compile(r"https?://[^\s\"'<>\\]+")
 _JOB_PATH = re.compile(r"(?i)(job|career|position|opening|role|vacanc|posting)")
 _MULTI_PART_SUFFIXES = {"co", "com", "org", "net", "ac", "gov", "edu"}
+_UNSEEN_TAGS = frozenset({"script", "style", "template", "noscript"})
+_VOID_TAGS = frozenset(
+    {
+        "area",
+        "base",
+        "br",
+        "col",
+        "embed",
+        "hr",
+        "img",
+        "input",
+        "link",
+        "meta",
+        "source",
+        "track",
+        "wbr",
+    }
+)
 
 
 @dataclass
@@ -91,6 +109,54 @@ def scan_page(html: str, base_url: str) -> PageScan:
     except (AssertionError, ValueError):  # pragma: no cover - html.parser is lenient
         pass
     return scanner.scan
+
+
+class _VisibleText(HTMLParser):
+    """Collects the text a visitor sees. Inside a hidden element only that element's own tag is
+    counted, so a missing end tag hides more of the page, never less."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self._hidden_tag = ""
+        self._depth = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self._hidden_tag:
+            self._depth += tag == self._hidden_tag
+        elif tag in _VOID_TAGS:
+            return
+        elif tag in _UNSEEN_TAGS or _is_hidden(dict(attrs)):
+            self._hidden_tag, self._depth = tag, 1
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        """`<br/>` opens nothing."""
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == self._hidden_tag:
+            self._depth -= 1
+            if self._depth == 0:
+                self._hidden_tag = ""
+
+    def handle_data(self, data: str) -> None:
+        if not self._hidden_tag:
+            self.parts.append(data)
+
+
+def _is_hidden(attrs: dict[str, str | None]) -> bool:
+    style = re.sub(r"\s", "", attrs.get("style") or "").lower()
+    return "hidden" in attrs or "display:none" in style or "visibility:hidden" in style
+
+
+def visible_text(html: str) -> str:
+    """The words a visitor can read on a page, on one line: no scripts, styles or hidden parts."""
+    reader = _VisibleText()
+    try:
+        reader.feed(html)
+        reader.close()
+    except (AssertionError, ValueError):  # pragma: no cover - html.parser is lenient
+        pass
+    return " ".join(" ".join(reader.parts).split())
 
 
 def _walk(node: Any) -> list[dict[str, Any]]:

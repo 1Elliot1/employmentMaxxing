@@ -4,6 +4,7 @@ automatic backup (before that tick's refresh, so it holds the data as it was).
 
 - The next refresh is due `refresh_interval_hours` after the last finished full refresh. That
   moment is stored in the database, so it survives restarts. Never refreshed: due now.
+- After a full refresh that stopped early the next try waits `RETRY_AFTER_FAILURE` (P-057).
 - If a refresh is already running (from "Refresh now" or a source's "Run now"), the tick skips.
 - A failed backup is logged and doesn't stop the refresh; the next tick tries again.
 - Every decision reads the injected clock; the background thread only sleeps between ticks.
@@ -31,6 +32,7 @@ log = get_logger(__name__)
 
 LAST_FULL_REFRESH_KEY = "last_full_refresh_at"
 DEFAULT_TICK_SECONDS = 60.0
+RETRY_AFTER_FAILURE = timedelta(minutes=15)
 
 
 class RefreshRunner(Protocol):
@@ -41,6 +43,9 @@ class RefreshRunner(Protocol):
 
     def is_running(self) -> bool:
         """True while a refresh runs."""
+
+    def failed_at(self) -> datetime | None:
+        """When the last full refresh stopped early; None if it finished, or none has run."""
 
 
 def record_full_refresh(session: Session, at: datetime) -> None:
@@ -58,10 +63,14 @@ def last_full_refresh(session: Session) -> datetime | None:
     return datetime.fromisoformat(str(row.value)) if row is not None and row.value else None
 
 
-def next_refresh_at(session: Session, interval: timedelta, now: datetime) -> datetime:
-    """When the next scheduled refresh is due: interval after the last one, or now."""
+def next_refresh_at(
+    session: Session, interval: timedelta, now: datetime, failed_at: datetime | None = None
+) -> datetime:
+    """When the next scheduled refresh is due: interval after the last one, or now; but not within
+    `RETRY_AFTER_FAILURE` of one that stopped early."""
     last = last_full_refresh(session)
-    return now if last is None else last + interval
+    due = now if last is None else last + interval
+    return due if failed_at is None else max(due, failed_at + RETRY_AFTER_FAILURE)
 
 
 @dataclass(frozen=True)
@@ -107,7 +116,7 @@ class Scheduler:
         backup = self._backup()
         now = self.ctx.clock.now()
         with self.ctx.session_factory() as session:
-            due_at = next_refresh_at(session, self.interval, now)
+            due_at = next_refresh_at(session, self.interval, now, self.runner.failed_at())
         if now < due_at:
             refresh = "not_due"
         elif self.runner.is_running():

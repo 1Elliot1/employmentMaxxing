@@ -8,6 +8,7 @@ import asyncio
 import json
 import threading
 from collections.abc import Iterator
+from dataclasses import replace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,7 +16,7 @@ from sqlalchemy import func, select
 
 from employmentmaxxing.bulk_add import BulkAddManager, parse_links
 from employmentmaxxing.db.models import Company, Job
-from employmentmaxxing.ingest.refresh_manager import RefreshManager
+from employmentmaxxing.ingest.refresh_manager import RefreshManager, RefreshState
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.scheduler import last_full_refresh
 from employmentmaxxing.web.app import create_app
@@ -206,3 +207,32 @@ def test_P049_the_header_says_starting_before_any_check_is_planned(web: TestClie
     assert "Starting the refresh&hellip;" in status and "0 of 0" not in status
     held.release.set()
     assert manager.wait(timeout=10)
+
+
+@pytest.mark.parametrize(
+    ("path", "shown"),
+    [
+        ("/companies", "(getting its jobs"),
+        ("/search?welcome=1", "Your first refresh is fetching jobs now"),
+        ("/sources", "A refresh is running."),
+    ],
+)
+def test_P161_a_refresh_that_ends_while_a_page_is_made(
+    ctx: AppContext, web: TestClient, monkeypatch: pytest.MonkeyPatch, path: str, shown: str
+) -> None:
+    """P-161: the page and its header agree on whether a refresh is running. When only the page said
+    so, the header didn't poll, and nothing ever told the page that the refresh had ended."""
+    watch(ctx, "greenhouse", "acme", "Acme")
+    run_refresh(ctx, _router())
+    done = RefreshState(finished_at=ctx.clock.now(), fetching=(_company_id(ctx, "acme"),))
+    states = [replace(done, running=True, finished_at=None)]
+
+    def ending(self: RefreshManager) -> RefreshState:
+        return states.pop() if states else done
+
+    monkeypatch.setattr(RefreshManager, "snapshot", ending)
+    monkeypatch.setattr(RefreshManager, "is_running", lambda self: ending(self).running)
+    page = web.get(path).text
+    header = page[page.index('id="refresh-status"') :][:300]
+    assert shown in page
+    assert "every 2s" in header

@@ -6,37 +6,44 @@
   absence, so there a posting closes only after `stale_after_days` without being seen.
 - **Everything else (FR-502).** A job with no live board posting goes `stale` after
   `stale_after_days` unseen (and back to `open` when seen again). A tier-1 closing date
-  (JSON-LD `validThrough`, USAJOBS `ApplicationCloseDate`) in the past closes it.
+  (JSON-LD `validThrough`, USAJOBS `ApplicationCloseDate`) in the past closes it, and moving that
+  date into the future opens it again. A board posting is live while the board is still read: one
+  unseen for `stale_after_days` (the board is gone, or no longer watched) vouches for nothing (P-060).
 - **Saved and applied jobs (FR-504).** Once a day, jobs you saved or applied to that no company
   board vouches for get their link checked (SSRF-guarded GET, at most 5 redirects): 404/410, a
-  redirect to a home or search page, or a closure phrase closes them. LinkedIn is never fetched.
+  redirect to a home or search page, or a closure phrase a visitor can read closes them. If their
+  source goes on listing them, the link is checked once more, and a working page opens them again
+  (P-059). LinkedIn is never fetched.
 """
 
 from __future__ import annotations
 
-import re
 from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from urllib.parse import urlsplit
+from urllib.parse import SplitResult, parse_qsl, urlsplit
 
-from sqlalchemy import select
+from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
-from employmentmaxxing.connectors.registry import tier_of
+from employmentmaxxing.connectors.registry import REGISTRY, tier_of
 from employmentmaxxing.db.models import Application, Company, Job, JobEvent, Posting, UserJobState
 from employmentmaxxing.errors import BlockedURL, SourceError
+from employmentmaxxing.ingest.html_scan import visible_text
 from employmentmaxxing.ingest.http import HttpClient
 from employmentmaxxing.ingest.ssrf import FetchedPage, Resolver, default_resolver, safe_fetch
 from employmentmaxxing.ingest.store import ATS_SOURCES
 from employmentmaxxing.logging import get_logger
-from employmentmaxxing.scoring.service import COMPLETE_FETCH_KEY
+from employmentmaxxing.scoring.service import COMPLETE_FETCH_KEY, on_company_site
 
 log = get_logger(__name__)
 
 MISSES_TO_CLOSE = 2
 URL_CHECK_EVERY = timedelta(days=1)
 CLOSE_DATE_SOURCES = frozenset({"jsonld", "usajobs"})
+COMPANY_SITES = frozenset(source_id for source_id in REGISTRY if tier_of(source_id) == 1)
+OFF_THE_BOARD = "no longer on the company's job board"
+DATE_PASSED = "the closing date has passed"
 SKIP_URL_HOSTS = ("linkedin.com",)
 CLOSURE_PHRASES = (
     "no longer accepting applications",
@@ -65,6 +72,15 @@ GENERIC_PATHS = frozenset(
 )
 
 
+@dataclass(frozen=True)
+class LinkCheck:
+    """One look at a job's page. `answered` is False when it proves nothing either way."""
+
+    job_id: int
+    answered: bool = False
+    gone: str | None = None  # why the job is gone, or None
+
+
 @dataclass
 class LivenessStats:
     """What a liveness step changed."""
@@ -85,13 +101,46 @@ def close_job(session: Session, job: Job, now: datetime, reason: str) -> None:
     session.add(JobEvent(job_id=job.id, kind="closed", at=now, detail={"reason": reason}))
 
 
-def refresh_job_status(session: Session, job: Job, now: datetime, stats: LivenessStats) -> None:
+def _reopen(session: Session, job: Job, now: datetime, stats: LivenessStats) -> None:
+    job.status, job.closed_at, job.updated_at = "open", None, now
+    session.add(JobEvent(job_id=job.id, kind="reopened", at=now, detail={}))
+    stats.reopened_jobs += 1
+    stats.touched.add(job.id)
+
+
+def _last_closure(session: Session, job: Job) -> JobEvent | None:
+    """The event that says why a closed job was closed."""
+    return session.scalar(
+        select(JobEvent)
+        .where(JobEvent.job_id == job.id, JobEvent.kind == "closed")
+        .order_by(JobEvent.id.desc())
+        .limit(1)
+    )
+
+
+def _link_closure(session: Session, job: Job) -> JobEvent | None:
+    """The event, if it was a link check that closed the job."""
+    event = _last_closure(session, job)
+    reason = event.detail.get("reason") if event is not None else None
+    return event if reason and reason not in (OFF_THE_BOARD, DATE_PASSED) else None
+
+
+def _live_board(cutoff: datetime) -> Select[int]:
+    """Jobs a company board vouches for: listed when it was last read, and read since `cutoff`."""
+    return select(Posting.job_id).where(
+        Posting.source.in_(ATS_SOURCES), Posting.closed_at.is_(None), Posting.last_seen_at >= cutoff
+    )
+
+
+def refresh_job_status(
+    session: Session, job: Job, now: datetime, stats: LivenessStats, stale_after: timedelta
+) -> None:
     """After postings close: a job whose company-board postings are all closed is closed."""
     postings = list(session.scalars(select(Posting).where(Posting.job_id == job.id)))
     board = [p for p in postings if p.source in ATS_SOURCES]
-    job.verified = any(tier_of(p.source) == 1 and p.closed_at is None for p in postings)
+    job.verified = any(on_company_site(p, now - stale_after) for p in postings)
     if board and all(p.closed_at is not None for p in board) and job.status != "closed":
-        close_job(session, job, now, "no longer on the company's job board")
+        close_job(session, job, now, OFF_THE_BOARD)
         stats.closed_jobs += 1
     stats.touched.add(job.id)
 
@@ -133,45 +182,78 @@ def record_board_fetch(
     for job_id in jobs:
         job = session.get(Job, job_id)
         if job is not None:
-            refresh_job_status(session, job, now, stats)
+            refresh_job_status(session, job, now, stats, stale_after)
     if complete:
         company.ats_meta = {**(company.ats_meta or {}), COMPLETE_FETCH_KEY: now.isoformat()}
     return stats
 
 
 def sweep(session: Session, now: datetime, stale_after: timedelta) -> LivenessStats:
-    """FR-502 for jobs no company board vouches for: closing dates, stale, and back to open."""
+    """FR-502 for jobs no company board vouches for: closing dates, stale, and back to open. Also
+    takes back "on the company's site" from jobs nobody has seen there for `stale_after`."""
     stats = LivenessStats()
     cutoff = now - stale_after
-    live_board = select(Posting.job_id).where(Posting.source.in_(ATS_SOURCES), Posting.closed_at.is_(None))
-    candidates = session.scalars(
-        select(Job).where(Job.status.in_(("open", "stale")), Job.id.not_in(live_board)).order_by(Job.id)
-    )
-    for job in candidates:
-        dated: list[datetime] = [
-            when
-            for when in session.scalars(
-                select(Posting.valid_through).where(
-                    Posting.job_id == job.id,
-                    Posting.source.in_(CLOSE_DATE_SOURCES),
-                    Posting.valid_through.is_not(None),
-                )
-            )
-            if when is not None
-        ]
-        if dated and max(dated) < now:
-            close_job(session, job, now, "the closing date has passed")
-            stats.closed_jobs += 1
-        elif job.status == "open" and job.last_seen_at < cutoff:
-            job.status, job.updated_at = "stale", now
+    over = _closing_date_over(now)
+    no_board = Job.id.not_in(_live_board(cutoff))
+    for job in session.scalars(
+        select(Job).where(Job.status.in_(("open", "stale")), no_board, Job.id.in_(over)).order_by(Job.id)
+    ):
+        close_job(session, job, now, DATE_PASSED)
+        stats.closed_jobs += 1
+        stats.touched.add(job.id)
+    unseen = (Job.status == "open") & (Job.last_seen_at < cutoff)
+    seen_again = (Job.status == "stale") & (Job.last_seen_at >= cutoff)
+    for job in session.scalars(select(Job).where(unseen | seen_again, no_board).order_by(Job.id)):
+        if job.status == "open":
+            job.status = "stale"
             stats.stale_jobs += 1
-        elif job.status == "stale" and job.last_seen_at >= cutoff:
-            job.status, job.updated_at = "open", now
-            stats.reopened_jobs += 1
         else:
-            continue
+            job.status = "open"
+            stats.reopened_jobs += 1
+        job.updated_at = now
+        stats.touched.add(job.id)
+    still_listed = session.scalars(
+        select(Job).where(
+            Job.status == "closed",
+            Job.last_seen_at > Job.closed_at,
+            Job.last_seen_at >= cutoff,
+            Job.id.not_in(over),
+        )
+    )
+    for job in still_listed:  # P-059: the employer moved the closing date, or took it away
+        event = _last_closure(session, job)
+        if event is not None and event.detail.get("reason") == DATE_PASSED:
+            _reopen(session, job, now, stats)
+    on_site = select(Posting.job_id).where(
+        Posting.source.in_(COMPANY_SITES), Posting.closed_at.is_(None), Posting.last_seen_at >= cutoff
+    )
+    for job in session.scalars(
+        select(Job).where(Job.verified.is_(True), Job.status != "closed", Job.id.not_in(on_site))
+    ):
+        job.verified = False
         stats.touched.add(job.id)
     return stats
+
+
+def _closing_date_over(now: datetime) -> Select[int]:
+    """Jobs whose employer gave a closing date (the latest, if several), and it's past."""
+    return (
+        select(Posting.job_id)
+        .where(Posting.source.in_(CLOSE_DATE_SOURCES), Posting.valid_through.is_not(None))
+        .group_by(Posting.job_id)
+        .having(func.max(Posting.valid_through) < now)
+    )
+
+
+def _same_place(start: SplitResult, end: SplitResult) -> bool:
+    """The same path, with every part of the query still there: only the host or scheme moved, as
+    in acme.com/careers?gh_jid=4567 to www.acme.com/careers?gh_jid=4567 (P-058)."""
+    if start.path.rstrip("/").lower() != end.path.rstrip("/").lower():
+        return False
+    asked = {
+        pair for pair in parse_qsl(start.query, keep_blank_values=True) if not pair[0].startswith("utm_")
+    }
+    return asked <= set(parse_qsl(end.query, keep_blank_values=True))
 
 
 def closure_reason(original_url: str, page: FetchedPage) -> str | None:
@@ -179,9 +261,9 @@ def closure_reason(original_url: str, page: FetchedPage) -> str | None:
     if page.status in (404, 410):
         return f"the job page answered HTTP {page.status}"
     start, end = urlsplit(original_url), urlsplit(page.url)
-    if end.geturl() != start.geturl() and end.path.rstrip("/").lower() in GENERIC_PATHS:
+    if not _same_place(start, end) and end.path.rstrip("/").lower() in GENERIC_PATHS:
         return "the job link now redirects to a general page"
-    text = re.sub(r"\s+", " ", page.text).lower()
+    text = visible_text(page.text).lower()
     phrase = next((p for p in CLOSURE_PHRASES if p in text), None)
     return f'the page says "{phrase}"' if phrase else None
 
@@ -193,30 +275,37 @@ def _check_url(job: Job, postings: list[Posting]) -> str | None:
     if canonical is None:
         return None
     url = canonical.direct_url or canonical.url
-    host = (urlsplit(url).hostname or "").lower()
+    try:
+        host = (urlsplit(url).hostname or "").lower()
+    except ValueError:  # "http://[oops": nothing to fetch
+        return None
     if not url or any(host == h or host.endswith("." + h) for h in SKIP_URL_HOSTS):
         return None
     return url
 
 
-def url_check_candidates(session: Session, now: datetime) -> list[tuple[int, str]]:
-    """(job id, URL) for saved/applied jobs not backed by a live board posting, due a check today."""
+def url_check_candidates(session: Session, now: datetime, stale_after: timedelta) -> list[tuple[int, str]]:
+    """(job id, URL) for saved/applied jobs not backed by a live board posting, due a check today.
+    A job an earlier check closed is due one more if its source has listed it since."""
     interested = (
         select(UserJobState.job_id)
         .where(UserJobState.state == "saved")
         .union(select(Application.job_id).where(Application.job_id.is_not(None)))
     )
-    live_board = select(Posting.job_id).where(Posting.source.in_(ATS_SOURCES), Posting.closed_at.is_(None))
     jobs = session.scalars(
         select(Job).where(
             Job.id.in_(interested),
-            Job.status != "closed",
-            Job.id.not_in(live_board),
+            (Job.status != "closed") | (Job.last_seen_at > Job.closed_at),
+            Job.id.not_in(_live_board(now - stale_after)),
             (Job.url_checked_at.is_(None)) | (Job.url_checked_at <= now - URL_CHECK_EVERY),
         )
     )
     found = []
     for job in jobs:
+        if job.status == "closed":
+            event = _link_closure(session, job)
+            if event is None or event.detail.get("checked_again"):
+                continue
         url = _check_url(job, list(session.scalars(select(Posting).where(Posting.job_id == job.id))))
         if url:
             found.append((job.id, url))
@@ -225,36 +314,54 @@ def url_check_candidates(session: Session, now: datetime) -> list[tuple[int, str
 
 async def probe_urls(
     http: HttpClient, items: list[tuple[int, str]], resolver: Resolver = default_resolver
-) -> list[tuple[int, str | None]]:
-    """FR-504: fetch each job link once (one at a time, 1 s apart per host); (job id, closure reason)."""
-    results: list[tuple[int, str | None]] = []
+) -> list[LinkCheck]:
+    """FR-504: look at each job link once (one at a time, 1 s apart per host)."""
+    checks: list[LinkCheck] = []
     for job_id, url in items:
-        host = urlsplit(url).hostname or ""
-        limiter = http.limiter(host, 1, 1.0)
-        await limiter.acquire(http.sleep, http.monotonic)
         try:
-            page: FetchedPage | None = await safe_fetch(http, url, resolver=resolver)
+            checks.append(await _probe(http, job_id, url, resolver))
         except (BlockedURL, SourceError) as exc:
             log.info("job link check failed; status unchanged", extra={"job_id": job_id, "problem": str(exc)})
-            page = None
-        finally:
-            limiter.release()
-        results.append((job_id, closure_reason(url, page) if page is not None else None))
-    return results
+            checks.append(LinkCheck(job_id))
+        except Exception:  # P-057: one odd page mustn't end the nightly pass
+            log.exception("job link check failed; status unchanged", extra={"job_id": job_id})
+            checks.append(LinkCheck(job_id))
+    return checks
 
 
-def apply_url_results(
-    session: Session, results: list[tuple[int, str | None]], now: datetime
-) -> LivenessStats:
-    """Record the checks and close the jobs that are gone. The caller commits."""
+async def _probe(http: HttpClient, job_id: int, url: str, resolver: Resolver) -> LinkCheck:
+    limiter = http.limiter(urlsplit(url).hostname or "", 1, 1.0)
+    await limiter.acquire(http.sleep, http.monotonic)
+    try:
+        page = await safe_fetch(http, url, resolver=resolver)
+    finally:
+        limiter.release()
+    gone = closure_reason(url, page)
+    return LinkCheck(job_id, answered=gone is not None or page.status == 200, gone=gone)
+
+
+def apply_url_results(session: Session, checks: list[LinkCheck], now: datetime) -> LivenessStats:
+    """Record the checks, close the jobs that are gone, and open again those a second look found
+    working. The caller commits."""
     stats = LivenessStats()
-    for job_id, reason in results:
-        job = session.get(Job, job_id)
+    for check in checks:
+        job = session.get(Job, check.job_id)
         if job is None:  # pragma: no cover - deleted while checking
             continue
         job.url_checked_at = now
-        if reason and job.status != "closed":
-            close_job(session, job, now, reason)
-            stats.closed_jobs += 1
-            stats.touched.add(job.id)
+        if not check.answered:
+            continue
+        if job.status != "closed":
+            if check.gone:
+                close_job(session, job, now, check.gone)
+                stats.closed_jobs += 1
+                stats.touched.add(job.id)
+            continue
+        event = _link_closure(session, job)
+        if event is None:  # closed for another reason since the link was picked
+            continue
+        if check.gone:
+            event.detail = {**event.detail, "checked_again": now.isoformat()}
+        else:
+            _reopen(session, job, now, stats)
     return stats

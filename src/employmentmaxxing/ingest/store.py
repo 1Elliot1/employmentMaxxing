@@ -1,27 +1,31 @@
 """Write fetched postings into the database: match, create or update jobs (FR-203, FR-407..409).
 
-The caller wraps one batch (one source target) in one transaction (NFR-REL-1).
+The caller wraps one batch (one source target) in one transaction (NFR-REL-1). SQLite lets one writer
+in at a time, so everything that can be read or worked out beforehand is, and the database is locked
+only while the rows go in (P-070).
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from employmentmaxxing.connectors.registry import tier_of
 from employmentmaxxing.db.models import Company, Job, JobEvent, Posting
-from employmentmaxxing.domain import Location, NormalizedPosting, PostedConfidence
+from employmentmaxxing.domain import NormalizedPosting, PostedConfidence
+from employmentmaxxing.ingest.company_jobs import CompanyJobs
 from employmentmaxxing.match.ats_urls import AtsBoard, parse_ats_board_url, parse_ats_job_url
 from employmentmaxxing.match.dedup import MatchCandidate, choose_match
 from employmentmaxxing.normalize.company import company_key, is_placeholder
 from employmentmaxxing.normalize.dates import PostedClaim, best_posted
-from employmentmaxxing.normalize.posting import DerivedFields, derive_fields
+from employmentmaxxing.normalize.posting import DerivedFields, derive_fields, storable
 
 # Sources whose own ids are ATS job ids (`ats_ref` = "<source>:<source_job_id>").
 ATS_SOURCES = frozenset(
@@ -39,6 +43,8 @@ ATS_SOURCES = frozenset(
 )
 RAW_LIMIT_BYTES = 256 * 1024
 REPOST_LOOKBACK = timedelta(days=120)
+SAME_READ = timedelta(hours=1)  # ids first seen this close together came with one refresh
+READ_CHUNK = 500  # rows per IN (...) query
 _HASH_FIELDS = (
     "title",
     "company_name",
@@ -165,7 +171,7 @@ def _job_columns(derived: DerivedFields) -> dict[str, Any]:
     }
 
 
-def _posting_columns(source: str, posting: NormalizedPosting) -> dict[str, Any]:
+def _posting_columns(source: str, posting: NormalizedPosting, digest: str) -> dict[str, Any]:
     return {
         "ats_ref": ats_ref_for(source, posting),
         "url": posting.url,
@@ -177,8 +183,19 @@ def _posting_columns(source: str, posting: NormalizedPosting) -> dict[str, Any]:
         "posted_claim_text": posting.posted_claim_text,
         "valid_through": posting.valid_through,
         "raw": truncate_raw(posting.raw),
-        "content_hash": content_hash(posting),
+        "content_hash": digest,
     }
+
+
+@dataclass
+class _Item:
+    """One posting of the batch, with everything worked out before the first write."""
+
+    posting: NormalizedPosting
+    row: Posting | None = None  # as stored by an earlier read
+    job: Job | None = None  # held here so the session keeps it loaded
+    derived: DerivedFields | None = None  # only for a new or changed posting
+    columns: dict[str, Any] = field(default_factory=dict)
 
 
 class Ingestor:
@@ -187,47 +204,79 @@ class Ingestor:
     def __init__(self, session: Session, now: datetime) -> None:
         self.session = session
         self.now = now
+        self.jobs = CompanyJobs(session, now - REPOST_LOOKBACK)
+        self._batch: dict[str, _Item] = {}
+        self._whole_board = False
 
-    def ingest(self, source: str, company: Company | None, postings: list[NormalizedPosting]) -> IngestStats:
-        """Insert or update each posting; returns counts. Does not commit."""
+    def ingest(
+        self,
+        source: str,
+        company: Company | None,
+        postings: list[NormalizedPosting],
+        *,
+        complete: bool = True,
+    ) -> IngestStats:
+        """Insert or update each posting; returns counts. Does not commit. `complete` is False when
+        the source was read only in part, so an id that isn't in the batch may still be listed."""
         stats = IngestStats(fetched=len(postings))
-        unique = {p.source_job_id: p for p in postings}
-        for posting in unique.values():
-            stats.seen_ids.add(posting.source_job_id)
-            self._ingest_one(source, company, posting, stats)
+        self._whole_board = complete and source in ATS_SOURCES
+        self._batch = self._prepare(source, postings)
+        for item in self._batch.values():
+            stats.seen_ids.add(item.posting.source_job_id)
+            self._ingest_one(source, company, item, stats)
         self.session.flush()
         return stats
 
-    def _ingest_one(
-        self, source: str, company: Company | None, posting: NormalizedPosting, stats: IngestStats
-    ) -> None:
-        row = self.session.scalar(
-            select(Posting).where(Posting.source == source, Posting.source_job_id == posting.source_job_id)
-        )
-        new_hash = content_hash(posting)
+    def _prepare(self, source: str, postings: list[NormalizedPosting]) -> dict[str, _Item]:
+        """Everything that needs no write: what is stored already, and what each posting says."""
+        batch = {p.source_job_id: _Item(p) for p in map(storable, postings)}
+        for ids in _chunks(list(batch)):
+            stored = select(Posting).where(Posting.source == source, Posting.source_job_id.in_(ids))
+            for row in self.session.scalars(stored):
+                batch[row.source_job_id].row = row
+        by_job: dict[int, list[_Item]] = {}
+        for item in batch.values():
+            if item.row is not None:
+                by_job.setdefault(item.row.job_id, []).append(item)
+            digest = content_hash(item.posting)
+            if item.row is None or item.row.content_hash != digest:
+                item.derived = derive_fields(item.posting)
+                item.columns = _posting_columns(source, item.posting, digest)
+        for job_ids in _chunks(list(by_job)):
+            for job in self.session.scalars(select(Job).where(Job.id.in_(job_ids))):
+                for item in by_job[job.id]:
+                    item.job = job
+        return batch
+
+    def _ingest_one(self, source: str, company: Company | None, item: _Item, stats: IngestStats) -> None:
+        posting, row = item.posting, item.row
         if row is not None:
             row.last_seen_at = self.now
             row.missing_count = 0
-            seen_job = self.session.get(Job, row.job_id)
-            if seen_job is not None:
-                stats.job_ids.add(seen_job.id)
-                self._seen_again(seen_job, row)
-            if row.content_hash == new_hash:
-                if seen_job is not None:
-                    seen_job.last_seen_at = self.now  # seen again; not a content change
+            if item.job is not None:
+                stats.job_ids.add(item.job.id)
+                self._seen_again(item.job, row)
+            if item.derived is None:
+                if item.job is not None:
+                    item.job.last_seen_at = self.now  # seen again; not a content change
+                    self._confirm(item.job, row)
+                    self.jobs.put(item.job)
                 stats.unchanged_postings += 1
                 return
-            for name, value in _posting_columns(source, posting).items():
+            for name, value in item.columns.items():
                 setattr(row, name, value)
-            job = self.session.get(Job, row.job_id)
-            if job is not None:
-                self._apply(job, row, posting, derive_fields(posting))
+            if item.job is not None:
+                self._apply(item.job, row, posting, item.derived)
             stats.updated_postings += 1
             stats.updated_jobs += 1
             return
-        derived = derive_fields(posting)
+        derived = item.derived or derive_fields(posting)
+        # A job board that hides who is hiring tells us nothing two of its jobs share (P-072).
+        unnamed = company is None and is_placeholder(derived.company_name)
         company = company or self._company_for(derived)
-        job = self._find_job(source, posting, derived, company)
+        job = self._linked_job(source, posting)
+        if job is None and not unnamed:
+            job = self._matching_job(posting, derived, company)
         board = linked_board(source, posting)
         if board is not None:  # a placeholder name falls back to the board's own (P-044)
             name = "" if is_placeholder(derived.company_name) else derived.company_name
@@ -236,7 +285,7 @@ class Ingestor:
             job = self._new_job(company, derived)
             stats.new_jobs += 1
         else:
-            stats.reposts += self._note_repost(job, source)
+            stats.reposts += self._note_repost(job, source, posting, derived)
             stats.updated_jobs += 1
         stats.job_ids.add(job.id)
         row = Posting(
@@ -247,7 +296,7 @@ class Ingestor:
             first_seen_at=self.now,
             last_seen_at=self.now,
             missing_count=0,
-            **_posting_columns(source, posting),
+            **item.columns,
         )
         self.session.add(row)
         self.session.flush()
@@ -264,24 +313,20 @@ class Ingestor:
             self.session.flush()
         return company
 
-    def _find_job(
-        self, source: str, posting: NormalizedPosting, derived: DerivedFields, company: Company
-    ) -> Job | None:
-        """FR-407: same ATS job (either direction), then exact key, then fuzzy, within the company."""
+    def _linked_job(self, source: str, posting: NormalizedPosting) -> Job | None:
+        """FR-407 rule 1: the job with the same ATS job behind it (either direction)."""
         ref = ats_ref_for(source, posting)
-        if ref is not None:
-            match = self.session.scalar(select(Posting).where(Posting.ats_ref == ref).order_by(Posting.id))
-            if match is not None:
-                return self.session.get(Job, match.job_id)
-        same_company = select(Company.id).where(
-            or_(Company.id == company.id, Company.company_key == derived.company_key)
+        if ref is None:
+            return None
+        linked = self.session.scalar(
+            select(Posting.job_id).where(Posting.ats_ref == ref).order_by(Posting.id).limit(1)
         )
-        jobs = self.session.scalars(
-            select(Job).where(
-                Job.company_id.in_(same_company),
-                or_(Job.status == "open", Job.last_seen_at >= self.now - REPOST_LOOKBACK),
-            )
-        ).all()
+        return self.session.get(Job, linked) if linked is not None else None
+
+    def _matching_job(
+        self, posting: NormalizedPosting, derived: DerivedFields, company: Company
+    ) -> Job | None:
+        """FR-407 rules 2 and 3: the exact key, then fuzzy, within the company."""
         new = MatchCandidate(
             job_id=0,
             normalized_title=derived.normalized_title,
@@ -289,17 +334,7 @@ class Ingestor:
             locations=derived.locations,
             best_posted_at=posting.posted_claim_at or self.now,
         )
-        candidates = [
-            MatchCandidate(
-                job_id=job.id,
-                normalized_title=job.normalized_title,
-                primary_location_key=job.primary_location_key or "unknown",
-                locations=tuple(Location.from_dict(loc) for loc in job.locations),
-                best_posted_at=job.best_posted_at,
-            )
-            for job in jobs
-        ]
-        job_id = choose_match(new, candidates)
+        job_id = choose_match(new, self.jobs.candidates(company.id, derived.company_key))
         return self.session.get(Job, job_id) if job_id is not None else None
 
     def _new_job(self, company: Company, derived: DerivedFields) -> Job:
@@ -320,23 +355,60 @@ class Ingestor:
         self.session.add(JobEvent(job_id=job.id, kind="created", at=self.now, detail={}))
         return job
 
-    def _note_repost(self, job: Job, source: str) -> int:
+    def _note_repost(self, job: Job, source: str, posting: NormalizedPosting, derived: DerivedFields) -> int:
         """FR-409: a new posting id for a known job is a repost when the job had closed, or when the
-        same source already listed it under another id. A closed job reopens. Returns 1 or 0."""
-        same_source = self.session.scalar(
-            select(Posting.id).where(Posting.job_id == job.id, Posting.source == source).limit(1)
-        )
+        same source listed it again. A closed job reopens. Returns 1 or 0."""
         was_closed = job.status == "closed"
-        if not was_closed and same_source is None:
+        if not was_closed and not self._listed_again(job, source, posting, derived):
             if job.status == "stale":
                 self._reopen(job)
-            return 0  # another source listing the same job: a duplicate, not a repost
+            return 0  # another source's listing, or another listing of the role: not a repost
         job.repost_count += 1
         job.updated_at = self.now
         self.session.add(JobEvent(job_id=job.id, kind="reposted", at=self.now, detail={"source": source}))
         if was_closed or job.status == "stale":
             self._reopen(job)
         return 1
+
+    def _listed_again(
+        self, job: Job, source: str, posting: NormalizedPosting, derived: DerivedFields
+    ) -> bool:
+        """D-111: this source had the job under another id at an earlier read, and has now taken that
+        listing down, or repeats it word for word beside the first. Several ids that turn up
+        together, or a second listing that says something else, are a role with several openings."""
+        earlier = select(Posting).where(
+            Posting.job_id == job.id,
+            Posting.source == source,
+            Posting.first_seen_at <= self.now - SAME_READ,
+        )
+        known = self.session.scalars(earlier).all()
+        listed = [row for row in known if self._still_listed(row, job)]
+        if not listed:
+            return bool(known)
+        return any(self._same_listing(row, job, posting, derived) for row in listed)
+
+    def _still_listed(self, row: Posting, job: Job) -> bool:
+        if row.closed_at is not None:
+            return False
+        return row.source_job_id in self._batch or (not self._whole_board and job.status != "stale")
+
+    def _same_listing(
+        self, row: Posting, job: Job, posting: NormalizedPosting, derived: DerivedFields
+    ) -> bool:
+        """Same title, places and description. A description we don't have can't be the same."""
+        item = self._batch.get(row.source_job_id)
+        if item is not None:
+            text = (item.derived or derive_fields(item.posting)).description_text
+            title, places = item.posting.title, "; ".join(item.posting.locations_raw)
+        elif job.canonical_posting_id == row.id:
+            title, places, text = row.title, row.location_raw or "", job.description_text
+        else:
+            return False
+        return bool(text) and (title.strip(), places, text) == (
+            derived.title,
+            "; ".join(posting.locations_raw),
+            derived.description_text,
+        )
 
     def _reopen(self, job: Job) -> None:
         was_closed = job.status == "closed"
@@ -381,15 +453,17 @@ class Ingestor:
         job.date_refreshed = best.date_refreshed
         if best.date_refreshed and not refreshed_before:
             self.session.add(JobEvent(job_id=job.id, kind="date_refreshed", at=self.now, detail={}))
-        was_verified = job.verified
-        job.verified = any(
-            tier_of(p.source) == 1 and p.closed_at is None
-            for p in self.session.scalars(select(Posting).where(Posting.job_id == job.id))
-        )
-        if job.verified and not was_verified:
-            self.session.add(JobEvent(job_id=job.id, kind="verified", at=self.now, detail={}))
         job.last_seen_at = self.now
         job.updated_at = self.now
+        self._confirm(job, row)
+        self.jobs.put(job)
+
+    def _confirm(self, job: Job, row: Posting) -> None:
+        """FR-503: this read found the job on the employer's own site. Other sources say nothing about
+        that, and the sweep takes the mark away when the site stops listing it."""
+        if tier_of(row.source) == 1 and not job.verified:
+            job.verified = True
+            self.session.add(JobEvent(job_id=job.id, kind="verified", at=self.now, detail={}))
 
     def _update_claims(self, job: Job, row: Posting, posting: NormalizedPosting) -> None:
         claims = [c for c in job.posted_claims if c.get("posting_id") != row.id]
@@ -412,3 +486,8 @@ class Ingestor:
 
 def _iso(value: str) -> datetime:
     return datetime.fromisoformat(value)
+
+
+def _chunks[T](values: list[T]) -> Iterator[list[T]]:
+    for start in range(0, len(values), READ_CHUNK):
+        yield values[start : start + READ_CHUNK]

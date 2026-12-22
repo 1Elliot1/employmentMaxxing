@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
+from typing import Any
 
 from employmentmaxxing.domain import (
     EmploymentType,
@@ -29,6 +30,7 @@ from employmentmaxxing.normalize.text import (
     SanitizedHtml,
     html_to_text,
     looks_like_html,
+    repair_text,
     sanitize_html,
     text_to_html,
 )
@@ -55,6 +57,22 @@ class DerivedFields:
     description_html: SanitizedHtml
     description_text: str
     is_staffing: bool = False
+
+
+def storable(posting: NormalizedPosting) -> NormalizedPosting:
+    """The posting with any broken characters in its text repaired (P-057)."""
+    changes: dict[str, Any] = {}
+    for item in fields(posting):
+        value = getattr(posting, item.name)
+        if isinstance(value, str):
+            repaired: Any = repair_text(value)
+        elif isinstance(value, tuple):
+            repaired = tuple(repair_text(v) if isinstance(v, str) else v for v in value)
+        else:
+            continue
+        if repaired != value:
+            changes[item.name] = repaired
+    return replace(posting, **changes) if changes else posting
 
 
 def derive_salary(posting: NormalizedPosting, description_text: str) -> SalaryInfo | None:

@@ -340,6 +340,9 @@ def test_D109_scheduler_backs_up_before_refreshing_and_a_failure_doesnt_stop_it(
         def is_running(self) -> bool:
             return False
 
+        def failed_at(self) -> None:
+            return None
+
     def backup() -> Any:
         calls.append("backup")
         return daily_backup(ctx)

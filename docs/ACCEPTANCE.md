@@ -54,7 +54,7 @@ Conventions:
 For **each** connector (`greenhouse, lever, ashby, smartrecruiters, workable, workday, jsonld, adzuna, usajobs, remotive, himalayas, jobicy, remoteok*, wwr, problogger, superpath, hackernews, jobspy`), using recorded fixtures (*COULD sources only if built):
 - **AT-SRC-01** Parsing a fixture yields the expected count of `NormalizedPosting`s with title, company, URL, location list, employment type, salary fields (or null) and `posted_claim`/`best_posted_at` + `posted_confidence` per SOURCES.md.
 - **AT-SRC-02** Re-ingesting the same fixture produces 0 new jobs, 0 updated jobs and an unchanged `content_hash` (FR-203).
-- **AT-SRC-03** HTTP 500 → retried up to 3 times with backoff (mocked sleep). Then the run is `failed` for that target, and the other targets/sources still complete (FR-202).
+- **AT-SRC-03** HTTP 500 → retried up to 3 times with backoff (mocked sleep). Then the run is `failed` for that target, and the other targets/sources still complete (FR-202). The same goes for any answer nobody planned for, such as HTTP 200 with a web page or damaged compression (P-057).
 - **AT-SRC-04** HTTP 429 with `Retry-After: 30` → waits 30 s (mocked) and retries. `Retry-After: 3600` → no wait; the source is marked `rate_limited` with a cooldown, and the next refresh within the cooldown skips it.
 - **AT-SRC-05** Pagination: Workday (offset), SmartRecruiters (offset/totalFound) and Himalayas (offset) fetch every page in the fixture set and stop correctly. Date-sorted sources stop early once a page is entirely older than the window (FR-206).
 - **AT-SRC-06** Lever: the global host returns 404 and the EU host returns a list → succeeds and stores `region=eu`.
@@ -91,10 +91,10 @@ Table-driven unit tests with **≥ 15 cases each**:
 - **AT-DATE-02** Earliest-credible rule: LinkedIn claims 1 day ago, but the job was first seen 23 days ago → `best_posted_at` = 23 days ago and `date_refreshed=true`. The card shows both.
 - **AT-DATE-03** Workday: "Posted Today" → today/approx; "Posted Yesterday" → −1 d; "Posted 5 Days Ago" → −5 d; "Posted 30+ Days Ago" → −31 d/lower_bound.
 - **AT-DATE-04** Unknown date → `first_seen_at` with `lower_bound`.
-- **AT-REPOST-01** Job A (ATS id 100) closes. 10 days later, id 200 appears with the same company, title and location → attached to job A, `repost_count=1`, status `open`, a `reposted` event is written, and `best_posted_at` stays A's original date.
+- **AT-REPOST-01** Job A (ATS id 100) closes. 10 days later, id 200 appears with the same company, title and location → attached to job A, `repost_count=1`, status `open`, a `reposted` event is written, and `best_posted_at` stays A's original date. Several ids in one read, or a later id with other text beside the first, aren't reposts (D-111).
 - **AT-LIVE-01** An ATS job missing from **one** successful fetch → still `open` (`missing_count=1`). Missing from two → `closed`. A failed fetch in between does **not** count as a miss.
-- **AT-LIVE-02** Non-ATS postings not seen for 10 days → `stale`; `validThrough` in the past → `closed`.
-- **AT-LIVE-03** The saved-job URL check marks a job `closed` on 404, on 410, on a redirect to the site root, and on the phrase "no longer accepting applications". It skips linkedin.com. It never checks more than once per day per job.
+- **AT-LIVE-02** Non-ATS postings not seen for 10 days → `stale`; `validThrough` in the past → `closed`; a bare date counts to the end of that day, and a later date opens the job again (D-111).
+- **AT-LIVE-03** The saved-job URL check marks a job `closed` on 404, on 410, on a redirect to the site root, and on the phrase "no longer accepting applications" where a visitor can read it. It skips linkedin.com. It never checks more than once per day per job.
 
 ### 3.6 Scoring (M5)
 - **AT-SCORE-01** All 10 worked examples in `docs/SCORING.md` §5 reproduce the exact score **and** the exact set of fired signal IDs.
@@ -130,7 +130,7 @@ Use a **deterministic seed dataset** (`tests/fixtures/seed/search_seed.json`, �
 ### 3.9 Saved searches, triage, notifications, scheduler (M7)
 - **AT-SAVED-01** A saved search shows the correct "new since last viewed" count. Viewing it resets the count.
 - **AT-TRIAGE-01** Keyboard `j/k/s/d/o/a` act as specified, and the state persists (E2E).
-- **AT-SCHED-01** The scheduler fires on interval (frozen clock), skips if a run is in progress, and computes the next run from the last finished run after a restart.
+- **AT-SCHED-01** The scheduler fires on interval (frozen clock), skips if a run is in progress, and computes the next run from the last finished run after a restart. After a refresh that stopped early it waits 15 minutes (P-057).
 - **AT-DIGEST-01** The digest renders the expected new jobs (≥ min score) and due follow-ups. Nothing is sent when empty. SMTP is mocked; the password never appears in logs.
 
 ### 3.10 Scraper plugin policy (M7)

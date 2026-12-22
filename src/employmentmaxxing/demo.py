@@ -300,9 +300,15 @@ def load_demo(ctx: AppContext, seed: int = 20261209) -> DemoSummary:
                 company.is_staffing = True
             if company.discovered_via is None:
                 company.discovered_via = DEMO_SOURCE_TAG
+        for listed in session.scalars(  # the sample boards still list what they listed (P-060)
+            select(Posting).where(Posting.job_id.in_(samples), Posting.source.in_(_ATS_SOURCES))
+        ):
+            listed.last_seen_at = now
         jobs = list(session.scalars(select(Job).where(Job.id.in_(samples)).order_by(Job.id)))
         for job in jobs:
             job.is_staffing = job.company_name in STAFFING_COMPANIES
+            if job.verified:
+                job.last_seen_at = now
             age = now - job.first_seen_at
             if age > timedelta(days=20) and rng.random() < 0.15:
                 job.status, job.closed_at = "closed", now - timedelta(days=rng.uniform(1, 5))

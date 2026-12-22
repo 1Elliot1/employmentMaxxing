@@ -117,7 +117,7 @@ General rules for every connector:
 
 ### Generic careers pages: schema.org `JobPosting` JSON-LD (SHOULD)
 - **Fetch:** the careers page and each job URL linked from it (same registrable domain only, ≤ 50 job pages per company per run, 1 request/second). Parse `<script type="application/ld+json">` blocks, including `@graph` arrays, and keep `@type` == `JobPosting`.
-- **Fields:** `title`, `datePosted` (→ `exact`), `validThrough` (→ `valid_through`; in the past → closed), `hiringOrganization.name`, `jobLocation[].address.{addressLocality, addressRegion, addressCountry}`, `jobLocationType` (`TELECOMMUTE` → remote), `employmentType`, `baseSalary.value.{minValue,maxValue,unitText}`, `description` (HTML), `url`/`identifier`.
+- **Fields:** `title`, `datePosted` (→ `exact`), `validThrough` (→ `valid_through`; in the past → closed; a bare date counts to the end of that day, D-111), `hiringOrganization.name`, `jobLocation[].address.{addressLocality, addressRegion, addressCountry}`, `jobLocationType` (`TELECOMMUTE` → remote), `employmentType`, `baseSalary.value.{minValue,maxValue,unitText}`, `description` (HTML), `url`/`identifier`.
 - **Use when:** detection finds no known ATS. This is also the fallback for many custom careers sites.
 
 ### ATS detection order (`ingest/detect.py`)
@@ -134,7 +134,7 @@ General rules for every connector:
 - **Search:** `GET https://data.usajobs.gov/api/search?Keyword=..&LocationName=..&DatePosted=<0-60>&ResultsPerPage=<≤500>&Page=..` (also `JobCategoryCode`, `PositionTitle`, `RemunerationMinimumAmount`, `SortField`).
 - **Required headers:** `Host: data.usajobs.gov`, `User-Agent: <registered email>`, `Authorization-Key: <key>`. The key is free on request at developer.usajobs.gov.
 - **Fields:** `SearchResult.SearchResultItems[].MatchedObjectDescriptor.{PositionID, PositionTitle, PositionURI, ApplyURI[], PositionLocation[], OrganizationName, DepartmentName, PositionRemuneration[].{MinimumRange, MaximumRange, RateIntervalCode}, PublicationStartDate, ApplicationCloseDate, PositionSchedule[], UserArea.Details}`.
-- **Dates:** `PublicationStartDate` → `exact`. `ApplicationCloseDate` → `valid_through`.
+- **Dates:** `PublicationStartDate` → `exact`. `ApplicationCloseDate` → `valid_through`; it names no time zone and is read as Washington time (D-111).
 - **Verification:** USAJOBS is the system of record, so its postings count as **verified** (tier 1).
 - **Useful series codes (`JobCategoryCode`):** 1082 Writer-Editor, 1035 Public Affairs, 1083 Technical Writing and Editing, 2210 IT Management (incl. INFOSEC), 1560 Data Science.
 - **Implementation (M4):** a profile's series codes become one `JobCategoryCode=a;b` query per location (keywords only when it has none), `DatePosted=14`, `ResultsPerPage=100`, up to 3 pages. 401/403 means the key or email was refused. Not yet checked live (no key); the test fixture is synthetic from these docs (docs/DECISIONS.md D-033).

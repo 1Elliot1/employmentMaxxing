@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -21,6 +22,7 @@ from employmentmaxxing.normalize.dates import (
     PostedClaim,
     best_posted,
     from_epoch,
+    parse_closing,
     parse_iso,
     parse_rfc2822,
     parse_workday_posted,
@@ -30,6 +32,7 @@ from employmentmaxxing.normalize.text import (
     SanitizedHtml,
     html_to_text,
     looks_like_html,
+    repair_text,
     sanitize_html,
     text_to_html,
 )
@@ -173,6 +176,51 @@ def test_company_key(name: str, key: str) -> None:
 )
 def test_parse_iso(value: str | None, expected: datetime | None) -> None:
     assert parse_iso(value) == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("2026-12-31", datetime(2027, 1, 1, 9, 59, 59, tzinfo=UTC)),  # the end of the day in Hawaii
+        ("2026-12-31T00:00:00", datetime(2027, 1, 1, 9, 59, 59, tzinfo=UTC)),  # a date kept as a time
+        ("2026-12-31T00:00:00.000Z", datetime(2027, 1, 1, 9, 59, 59, tzinfo=UTC)),
+        ("2026-12-31T17:00", datetime(2027, 1, 1, 3, 0, tzinfo=UTC)),  # no zone: the last one in the US
+        ("2026-12-31T17:00:00-05:00", datetime(2026, 12, 31, 22, 0, tzinfo=UTC)),  # what it says
+        ("2026-12-31T00:00:00-05:00", datetime(2026, 12, 31, 5, 0, tzinfo=UTC)),
+        ("9999-12-31", None),  # "never", and past the end of the calendar in UTC
+        ("soon", None),
+        (None, None),
+    ],
+)
+def test_parse_closing_is_never_early(value: str | None, expected: datetime | None) -> None:
+    """P-071: a closing date counts to the end of that day; a time is read in the source's zone."""
+    assert parse_closing(value) == expected
+
+
+def test_parse_closing_in_the_source_s_own_zone() -> None:
+    """P-071: USAJOBS gives Washington times without saying so, summer time included."""
+    eastern = ZoneInfo("America/New_York")
+    assert parse_closing("2026-12-16T23:59:59", eastern) == datetime(2026, 12, 17, 4, 59, 59, tzinfo=UTC)
+    assert parse_closing("2026-07-16T23:59:59", eastern) == datetime(2026, 7, 17, 3, 59, 59, tzinfo=UTC)
+    assert parse_closing("2026-12-16", eastern) == datetime(2026, 12, 17, 4, 59, 59, tzinfo=UTC)
+
+
+def test_parse_iso_off_the_calendar() -> None:
+    assert parse_iso("9999-12-31T23:59:59-05:00") is None
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Copywriter \U0001f600", "Copywriter \U0001f600"),
+        ("Copywriter \ud83d", "Copywriter \ufffd"),
+        ("\ude00 Writer \U0001f600", "\ufffd Writer \U0001f600"),
+        ("\ud83dWriter", "\ufffdWriter"),
+    ],
+)
+def test_repair_text_replaces_only_half_characters(text: str, expected: str) -> None:
+    """P-057"""
+    assert repair_text(text) == expected
 
 
 def test_epoch_and_rfc2822() -> None:

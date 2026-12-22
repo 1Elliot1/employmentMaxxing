@@ -5,6 +5,7 @@ Importable from any test as `emx_testing` (pyproject sets `pythonpath = ["tests"
 
 from __future__ import annotations
 
+import copy
 import json
 from collections import defaultdict
 from collections.abc import Callable
@@ -13,10 +14,11 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from employmentmaxxing.clock import Clock
-from employmentmaxxing.db.models import Company
+from employmentmaxxing.db.models import Company, Job, Posting
 from employmentmaxxing.ingest.http import HttpClient
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -209,6 +211,40 @@ def watch(ctx: Any, ats_type: str, slug: str = "acme", name: str = "Acme", **kwa
     """Add a watched company with a fictional slug."""
     with ctx.session_factory() as session:
         add_company(session, name=name, ats_type=ats_type, slug=slug, now=ctx.clock.now(), **kwargs)
+
+
+GH = "https://boards-api.greenhouse.io/v1/boards/acme/jobs"
+
+
+def gh_job(job_id: int, title: str, published: datetime, place: str = "New York, NY") -> dict[str, Any]:
+    """A Greenhouse board item built from the recorded fixture's shape."""
+    item = copy.deepcopy(fixture_body("greenhouse", "board_basic")["jobs"][0])
+    item.update(
+        id=job_id,
+        title=title,
+        first_published=published.isoformat(),
+        updated_at=published.isoformat(),
+        absolute_url=f"https://boards.greenhouse.io/acme/jobs/{job_id}",
+        location={"name": place},
+        metadata=[],
+        offices=[],
+    )
+    return item
+
+
+def board(*items: dict[str, Any]) -> Responder:
+    """A Greenhouse board that lists exactly these items."""
+    return status_response(200, body={"jobs": list(items), "meta": {"total": len(items)}})
+
+
+def job_by_posting(ctx: Any, source_job_id: str) -> tuple[Job, Posting]:
+    """The job a posting belongs to, and the posting (detached copies)."""
+    with ctx.session_factory() as session:
+        posting = session.scalars(select(Posting).where(Posting.source_job_id == source_job_id)).one()
+        job = session.get(Job, posting.job_id)
+        assert job is not None
+        session.expunge_all()
+        return job, posting
 
 
 SEED_FILE = FIXTURES / "seed" / "search_seed.json"

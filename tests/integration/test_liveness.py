@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import asyncio
-import copy
 import html
 import re
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Any
 
 import httpx
@@ -22,11 +21,14 @@ from employmentmaxxing.maintenance import after_refresh, run_nightly
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.web.app import create_app
 from emx_testing import (
+    GH,
     FakeTime,
     Router,
-    fixture_body,
+    board,
     fixture_response,
+    gh_job,
     insert_job,
+    job_by_posting,
     make_http,
     public_resolver,
     run_refresh,
@@ -34,37 +36,7 @@ from emx_testing import (
     watch,
 )
 
-GH = "https://boards-api.greenhouse.io/v1/boards/acme/jobs"
 ORIGIN = "http://127.0.0.1:8765"
-
-
-def gh_job(job_id: int, title: str, published: datetime, place: str = "New York, NY") -> dict[str, Any]:
-    """A Greenhouse board item built from the recorded fixture's shape."""
-    item = copy.deepcopy(fixture_body("greenhouse", "board_basic")["jobs"][0])
-    item.update(
-        id=job_id,
-        title=title,
-        first_published=published.isoformat(),
-        updated_at=published.isoformat(),
-        absolute_url=f"https://boards.greenhouse.io/acme/jobs/{job_id}",
-        location={"name": place},
-        metadata=[],
-        offices=[],
-    )
-    return item
-
-
-def board(*items: dict[str, Any]) -> Any:
-    return status_response(200, body={"jobs": list(items), "meta": {"total": len(items)}})
-
-
-def job_by_posting(ctx: AppContext, source_job_id: str) -> tuple[Job, Posting]:
-    with ctx.session_factory() as session:
-        posting = session.scalars(select(Posting).where(Posting.source_job_id == source_job_id)).one()
-        job = session.get(Job, posting.job_id)
-        assert job is not None
-        session.expunge_all()
-        return job, posting
 
 
 def test_AT_LIVE_01_two_misses_close_a_board_job(ctx: AppContext, frozen_clock: FrozenClock) -> None:

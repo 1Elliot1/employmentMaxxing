@@ -37,7 +37,7 @@ from employmentmaxxing.settings_store import setup_done
 from employmentmaxxing.sources_meta import source_info
 from employmentmaxxing.tracker.service import application_for_job, tracked_jobs
 from employmentmaxxing.web.cards import build_card, posted_badge, refresh_note, salary_text, source_links
-from employmentmaxxing.web.deps import get_context, get_templates
+from employmentmaxxing.web.deps import get_context, get_templates, refresh_state
 from employmentmaxxing.web.job_actions import actions_context
 
 router = APIRouter()
@@ -145,8 +145,7 @@ def _welcome(request: Request, session: Session) -> str:
 
     `running` when one is under way, `soon` when the scheduler will start it on its next tick (it
     treats "never refreshed" as due), otherwise `manual`: the user presses Refresh now."""
-    manager = getattr(request.app.state, "refresh_manager", None)
-    if manager is not None and manager.is_running():
+    if refresh_state(request).running:
         return "running"
     if getattr(request.app.state, "scheduler_enabled", False) and last_full_refresh(session) is None:
         return "soon"

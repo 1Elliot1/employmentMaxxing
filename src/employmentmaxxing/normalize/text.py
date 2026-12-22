@@ -46,6 +46,16 @@ def sanitize_html(raw: str, *, entity_escaped: bool = False) -> SanitizedHtml:
     return SanitizedHtml(clean.strip())
 
 
+def repair_text(text: str) -> str:
+    """`text`, with half an emoji (a site that cut a title short leaves one) replaced by "\ufffd":
+    neither the database nor a page can hold half a character."""
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+    return text
+
+
 def html_to_text(raw_html: str) -> str:
     """Readable plain text for full-text search: block tags become line breaks, tags are dropped."""
     marked = _LIST_ITEM.sub("\n- ", raw_html)

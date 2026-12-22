@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Sequence
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
+from zoneinfo import ZoneInfo
 
 from employmentmaxxing.connectors.base import (
     BaseConnector,
@@ -24,7 +25,7 @@ from employmentmaxxing.connectors.base import (
 )
 from employmentmaxxing.connectors.queries import keyword_targets, search_location
 from employmentmaxxing.errors import SourceError
-from employmentmaxxing.normalize.dates import parse_iso
+from employmentmaxxing.normalize.dates import parse_closing, parse_iso
 from employmentmaxxing.normalize.text import text_to_html
 
 if TYPE_CHECKING:
@@ -35,6 +36,7 @@ HOST = "data.usajobs.gov"
 API_KEY = "USAJOBS_API_KEY"
 PAGE_SIZE = 100
 MAX_PAGES = 3
+EASTERN = ZoneInfo("America/New_York")  # USAJOBS closes its postings on Washington time
 MAX_DAYS = 60
 
 
@@ -142,7 +144,7 @@ class UsaJobsConnector(BaseConnector):
             posted_claim_at=published,
             posted_confidence=PostedConfidence.EXACT if published else None,
             posted_claim_text=job.get("PublicationStartDate") if published else None,
-            valid_through=parse_iso(job.get("ApplicationCloseDate")),
+            valid_through=parse_closing(job.get("ApplicationCloseDate"), EASTERN),
             salary_min=low,
             salary_max=high,
             salary_currency="USD" if low or high else None,
