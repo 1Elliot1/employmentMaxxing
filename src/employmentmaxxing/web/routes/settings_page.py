@@ -31,7 +31,7 @@ from employmentmaxxing.data_admin import (
     restore_backup,
 )
 from employmentmaxxing.demo import demo_loaded, remove_demo, sample_job_ids
-from employmentmaxxing.errors import ConfigError, InvalidInput, MigrationError, NotFound
+from employmentmaxxing.errors import BackupError, ConfigError, InvalidInput, MigrationError, NotFound
 from employmentmaxxing.ingest.refresh_manager import RefreshManager
 from employmentmaxxing.notify.mailer import PASSWORD_KEY
 from employmentmaxxing.runtime import AppContext
@@ -253,10 +253,9 @@ def restore(name: str, request: Request, ctx: ContextDep, templates: TemplatesDe
         restore_backup(ctx, name)
     except NotFound:
         return _render(request, templates, ctx, problem="That backup no longer exists.")
-    except InvalidInput as exc:
-        return _render(request, templates, ctx, problem=str(exc).capitalize() + ".")
-    except MigrationError as exc:
-        return _render(request, templates, ctx, problem=f"That backup couldn't be restored: {exc}.")
+    except (BackupError, ConfigError, InvalidInput, MigrationError) as exc:
+        problem = f"That backup couldn't be restored: {exc}. Your data is as it was before."
+        return _render(request, templates, ctx, problem=problem)
     if wants_partial(request):
         return Response(status_code=204, headers={"HX-Redirect": "/settings?restored=1"})
     return RedirectResponse("/settings?restored=1", status_code=303)

@@ -284,7 +284,7 @@ def test_D109_a_restore_whose_upgrade_fails_changes_nothing(
         raise MigrationError("database upgrade failed: boom")
 
     monkeypatch.setattr("employmentmaxxing.data_admin.upgrade_to_head", fails)
-    with pytest.raises(MigrationError, match="Nothing was restored"):
+    with pytest.raises(MigrationError, match="boom"):
         restore_backup(ctx, older.name)
     with ctx.session_factory() as session:
         names = set(session.scalars(select(Company.name)))
@@ -304,7 +304,7 @@ def test_D109_the_settings_page_reports_a_restore_that_failed(
         page = web.post(f"/settings/restore/{older.name}", headers=HTMX)
     assert page.status_code == 200
     assert "That backup couldn&#39;t be restored" in page.text
-    assert "Nothing was restored" in page.text
+    assert "Your data is as it was before" in page.text
 
 
 # ------------------------------------------------------------------ daily backups

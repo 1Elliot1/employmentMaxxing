@@ -10,6 +10,8 @@
   hand: 7 daily, 5 from before updates, 10 of every other kind.
 - Before a new version changes the database, the database is backed up first; if the change
   fails, that copy is put back, so a broken update leaves the data as it was.
+- A backup's database is unpacked next to the current one and checked before it takes its place
+  in one step, so a damaged backup or a full disk never costs the current data (P-080).
 - With `backup_copy_dir` set (a OneDrive or USB folder, say), every backup is copied there too
   and pruned the same way. A folder that can't be reached is logged and skipped.
 """
@@ -20,8 +22,11 @@ import json
 import re
 import shutil
 import sqlite3
+import time
 import zipfile
-from collections.abc import Mapping
+import zlib
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, tzinfo
 from pathlib import Path
@@ -36,7 +41,7 @@ from employmentmaxxing.config import (
 )
 from employmentmaxxing.db.migrate import migration_status, upgrade_to_head
 from employmentmaxxing.db.session import create_db_engine
-from employmentmaxxing.errors import ConfigError, MigrationError
+from employmentmaxxing.errors import BackupError, ConfigError, MigrationError
 from employmentmaxxing.logging import get_logger
 
 log = get_logger(__name__)
@@ -60,6 +65,10 @@ KIND_LABELS = {
 
 _NAME = re.compile(r"^employmentmaxxing-(\d{8}-\d{6})(?:-([a-z]+(?:-[a-z]+)*))?(?:-\d+)?\.zip$")
 _STAMP = "%Y%m%d-%H%M%S"
+# What reading a damaged zip can raise (a bad checksum, broken compression, a cut-off file...).
+_UNREADABLE = (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError, ValueError)
+SWAP_TRIES = 10
+SWAP_WAIT_SECONDS = 0.2
 
 
 @dataclass(frozen=True)
@@ -206,12 +215,87 @@ def daily_due(folder: Path, now: datetime, zone: tzinfo) -> bool:
     return today not in made
 
 
+def _side_files(db_file: Path) -> tuple[Path, Path]:
+    """The files SQLite keeps next to an open database."""
+    return db_file.with_name(db_file.name + "-wal"), db_file.with_name(db_file.name + "-shm")
+
+
+def staged_file(db_file: Path) -> Path:
+    """Where a backup's database is unpacked: next to the current one, so it can take its place."""
+    return db_file.with_name(f".{db_file.name}.restoring")
+
+
+@contextmanager
+def unpacked(backup: Path, db_file: Path, *, check: bool = True) -> Iterator[tuple[Path, dict[str, bytes]]]:
+    """A backup's database, unpacked next to `db_file` and checked, and its settings files.
+    Nothing else is touched; the unpacked file is removed afterwards. Raises BackupError if the
+    backup is damaged or isn't one of ours."""
+    staged = staged_file(db_file)
+    try:
+        try:
+            with zipfile.ZipFile(backup) as archive:
+                with archive.open(DB_ENTRY) as stored, staged.open("wb") as out:
+                    shutil.copyfileobj(stored, out)
+                members = set(archive.namelist())
+                settings = {name: archive.read(name) for name in SETTINGS_FILES if name in members}
+        except KeyError:
+            raise BackupError("that file isn't an EmploymentMaxxing backup") from None
+        except _UNREADABLE as exc:
+            raise BackupError("that backup is damaged and can't be read") from exc
+        if check:
+            _check_database(staged)
+        yield staged, settings
+    finally:
+        for path in (staged, *_side_files(staged)):
+            path.unlink(missing_ok=True)
+
+
+def _check_database(path: Path) -> None:
+    """Raise BackupError unless `path` is a sound EmploymentMaxxing database."""
+    con = sqlite3.connect(path)
+    try:
+        sound = con.execute("PRAGMA quick_check(1)").fetchone() == ("ok",)
+        ours = con.execute("SELECT 1 FROM sqlite_master WHERE name = 'alembic_version'").fetchone()
+    except sqlite3.DatabaseError as exc:
+        raise BackupError("the database in that backup is damaged") from exc
+    finally:
+        con.close()
+    if not sound:
+        raise BackupError("the database in that backup is damaged")
+    if ours is None:
+        raise BackupError("that file isn't an EmploymentMaxxing backup")
+
+
+def swap_database(staged: Path, db_file: Path, release: Callable[[], None] = lambda: None) -> None:
+    """Put a checked database in the place of `db_file` in one step: afterwards it's either the old
+    one or the new one, never half of each. `release` closes the app's own connections; it's called
+    before each try and once after, so none is left on the old file. BackupError if the old file
+    stays in use (Windows can't replace an open file)."""
+    con = sqlite3.connect(staged)
+    try:
+        con.execute("PRAGMA journal_mode = DELETE")  # fold everything into the one file that's moved
+    finally:
+        con.close()
+    for attempt in range(SWAP_TRIES):
+        release()
+        try:
+            for extra in _side_files(db_file):
+                extra.unlink(missing_ok=True)
+            staged.replace(db_file)
+        except PermissionError as exc:
+            if attempt == SWAP_TRIES - 1:
+                raise BackupError("the database is in use; close other EmploymentMaxxing windows") from exc
+            time.sleep(SWAP_WAIT_SECONDS)
+        else:
+            release()
+            return
+
+
 def put_back_database(backup: Path, db_file: Path) -> None:
-    """Replace the database file with the one in a backup (every connection must be closed)."""
-    for extra in (db_file.with_name(db_file.name + "-wal"), db_file.with_name(db_file.name + "-shm")):
-        extra.unlink(missing_ok=True)
-    with zipfile.ZipFile(backup) as archive, archive.open(DB_ENTRY) as stored, db_file.open("wb") as out:
-        shutil.copyfileobj(stored, out)
+    """Replace the database file with the one in a backup (every connection must be closed). The
+    backup was made from this very database, so it goes back as it was, unchecked."""
+    with unpacked(backup, db_file, check=False) as (staged, _settings):
+        swap_database(staged, db_file)
 
 
 def upgrade_with_backup(
@@ -241,7 +325,14 @@ def upgrade_with_backup(
     try:
         upgrade_to_head(db_url)
     except MigrationError as exc:
-        put_back_database(backup.path, db_file)
+        try:
+            put_back_database(backup.path, db_file)
+        except (BackupError, OSError) as failed:
+            log.error("upgrade failed; database not put back", extra={"file": backup.name})
+            raise MigrationError(
+                f"{exc}. Your data couldn't be put back by itself ({failed}); it's safe in the backup "
+                f"{backup.path}"
+            ) from exc
         log.error("upgrade failed; database put back", extra={"file": backup.name})
         raise MigrationError(
             f"{exc}. Your data was put back the way it was before this update, from the backup "
