@@ -64,7 +64,7 @@ Keys are stored only in the `.env` file in your data folder, never shown again, 
 
 EmploymentMaxxing backs up your jobs, tracker and settings by itself: once a day while it's open, and before an update changes your data. If an update ever fails, it puts your data back from that backup and tells you. Backups go into the `backups` folder inside your data folder (keys aren't included), about 25 MB each for a few thousand jobs; it keeps the newest 7 daily backups, 5 from before updates and 10 of the others.
 
-**Settings > Back up now** makes one whenever you like; **Restore** puts one back (your current state is backed up first). To keep copies off this computer's disk, set **Also copy every backup to this folder** to a folder in OneDrive or on a USB drive. If the data folder is ever lost, copy a backup zip into the new data folder's `backups` folder and restore it from Settings. To share a watchlist, use **Export my setup** and import it on the other computer. Your data folder is shown on the Settings page:
+**Settings > Back up now** makes one whenever you like; **Restore** puts one back, with its settings (your current state is backed up first, and a damaged backup changes nothing). To keep copies off this computer's disk, set **Also copy every backup to this folder** to a folder in OneDrive or on a USB drive. If the data folder is ever lost, copy a backup zip into the new data folder's `backups` folder and restore it from Settings. To share a watchlist, use **Export my setup** and import it on the other computer. Your data folder is shown on the Settings page:
 - Windows: `%LOCALAPPDATA%\employmentmaxxing`
 - Mac: `~/Library/Application Support/employmentmaxxing`
 - Linux: `~/.local/share/employmentmaxxing`

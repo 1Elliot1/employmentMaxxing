@@ -6,6 +6,15 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 
 v1.0.0 will be tagged once the owners sign off after a fresh install with the launchers on both their machines (ACCEPTANCE §6, ROADMAP C4). CI already passes on Linux, Windows and macOS.
 
+### Fixed (nothing you typed gets lost, D-110)
+- Restoring a damaged or unsuitable backup no longer harms your current data: the backup is checked and brought up to date first, and only then replaces what you have. If something is wrong with it, Settings says what.
+- After a restore, the restored settings are used right away. Before, the app kept the old ones and could save them over the restored ones.
+- If your role profiles file has a mistake in it, Setup says so and links to the editor, instead of replacing the file with the starter profiles.
+- Marking a job applied keeps the title, company, place, pay, link and description you typed or corrected.
+- In the Tracker, "Save and mark … done" saves a note you're typing along with finishing the step. Before, the note was lost.
+- Unsaving or dismissing a job no longer deletes its Tracker entry if you added anything to it, such as a note, a contact or a next step. The page tells you it's still there.
+- Moving a card while its details are open, then saving the details, no longer moves the card back.
+
 ### Added (data kept safe across new versions, D-109)
 - Before an update changes your data, EmploymentMaxxing backs it up; if the update fails, it puts your data back and tells you, so updating can't lose your jobs or tracker.
 - While it's open it also makes one backup a day by itself. Settings lists each backup with why it was made, and keeps the newest 7 daily backups, 5 from before updates and 10 of the others.

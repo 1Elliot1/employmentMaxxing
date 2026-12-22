@@ -3,10 +3,15 @@
 Update this file as you work. A milestone is checked only after `milestone-gate` passes, and its gate report is pasted below it.
 
 ## Where to pick up (read this first)
-*Updated 2026-12-21. The next steps come first; the history of what merged follows.*
+*Updated 2026-12-22. The next steps come first; the history of what merged follows.*
 
 - **State on 2026-12-21:** `main` has everything through PR #36 (data kept safe across new
   versions, D-109). Every PR since #31 passed CI on Linux, Windows and macOS.
+- **The independent code review is done** (2026-12-22, PR #37): P-057 to P-160 in `docs/PROBLEMS.md`,
+  22 of them marked "Blocks v1.0.0". The seven that could lose what the user entered (P-080, P-081,
+  P-097 to P-101) are fixed in PR #38 (D-110). **15 blockers are left before C4:** refreshes and
+  matching (P-057 to P-061, P-070 to P-072), the board finder's spending limits (P-121 to P-123), and
+  scoring and normalizing (P-142 to P-145).
 - **The owner's calls on 2026-12-21:** D-108 confirmed (Hacker News keeps only posts naming a
   profile's terms, on for every profile). The app stays local: one copy per person, refreshes only
   while it's open, no hosting (D-109).
@@ -14,7 +19,7 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   1. **Hiring patterns per company** (item 5): pure queries over the history the app keeps (how
      often a company reposts a title, how long its jobs stay open), shown on the company row and the
      job page, quiet below about 5 jobs. Hacker News adds a signal: companies that post every month.
-  2. **C4, the v1.0.0 release**, led by the owner.
+  2. **C4, the v1.0.0 release**, led by the owner, once the 15 blockers above are fixed.
   3. **Then the rest of the ROADMAP:** item 8 (résumé versions), then priority 2: item 1 (add a
      company by its website) and item 4 (faster alerts). Item 2's enterprise systems (iCIMS, Taleo,
      SuccessFactors) are on hold until the owners' own bulk adds show a "Not supported yet" row for
@@ -195,12 +200,9 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   them.
 - **Due eventually, when the owner has the tokens for it** (the owner asked on 2026-12-17 how to tell
   the testing is good enough; start each one only when they ask, and record what each finds as
-  P-0xx items in `docs/PROBLEMS.md`, the next free number being P-057):
-  - **An independent code review** with `/code-review`: a fresh look at the code and the tests by a
-    session that didn't write them, aimed at weak assertions and bugs the tests pass over (the
-    click-throughs found P-042 to P-044 and P-046 to P-049 with every test green). The biggest
-    recent changes are patch round 6 (`ingest/refresh_manager.py`, `bulk_add.py`,
-    `web/routes/companies.py`) and the board finder (`agent/`).
+  P-nnn items in `docs/PROBLEMS.md`, the next free number being P-161):
+  - (Done: an independent code review with `/code-review` by a session that didn't write the code,
+    2026-12-22, PR #37; see "Where to pick up".)
   - **Mutation testing** on `scoring/`, `match/` and `normalize/`: a tool plants small deliberate
     bugs and counts how many the tests catch, which says how well the tests catch bugs rather
     than how much code they run. Run it in WSL Ubuntu (a clone in `~/emx-check`, as
@@ -267,6 +269,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### The seven data-loss blockers from the code review: P-080, P-081, P-097 to P-101, D-110 (2026-12-22)
+- Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1481 tests (0 skipped), coverage 96.0% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
+- Changes (D-110): `backups.py` (`unpacked`, `staged_file`, `swap_database`) and `data_admin.restore_backup` check and migrate a backup beside the database before replacing it in one step, then apply its settings; `errors.BackupError`. Setup refuses to save over a profiles file it can't read and links to the YAML editor, which now opens a file that isn't UTF-8. New `tracker/snapshots.py` (moved out of `tracker/service.py`) records the fields the user typed and keeps them when the snapshot is retaken; `on_job_state` removes only an untouched application; the details form's `was_...` fields and its "Save and mark … done" button. No migration.
+- New tests (53): `tests/integration/test_restore_safety.py` (P-080, P-081), `tests/integration/web/test_tracker_keeps_typed.py` (P-098 to P-101), P-097 in `test_setup_and_profiles.py`, and one browser journey in `test_tracker_journeys.py` (a card moved while its details are open, Enter only saving, the done button keeping a note). With the old behaviour of the five Setup and Tracker problems put back, 28 of these tests fail, at least one for each problem.
+- Not done: no click-through by hand on a copy of real data, and no restore of a real-size backup.
 ### ROADMAP C5: data kept safe across new versions, D-109 (2026-12-21)
 - Windows, run_gate.py --milestone 8 (mains power): Q1 to Q11 **PASS**, 1429 tests (0 skipped), coverage 96.0% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs. The run before it failed Q4 on one existing rule (placeholders start with "e.g.", P-027; fixed) and Q10 on 60 of 72 E2E tests from one point on, as if the shared demo server stopped answering; the whole E2E suite then passed 72 of 72 on its own and again in this gate, so that looks like a one-off on this machine. Worth watching if it comes back.
 - Changes (D-109): new `backups.py` (writing, listing and pruning backups per kind: 7 daily, 5 before-upgrade, 10 others; written as `.partial` and renamed; `upgrade_with_backup`, which `runtime.open_context` now calls, backs up an older database before migrating and puts it back if the migration fails; `check_copy_dir`, `copy_backup`, `daily_due`). `data_admin` delegates to it, adds `daily_backup`, and a restore whose migration fails puts the earlier state back exactly. The scheduler makes the day's backup before that tick's refresh (failures logged, refresh still runs). `Settings.backup_copy_dir` and Settings > Backups: why each backup was made, sizes in MB, the copy folder form and its status. README, ROADMAP C5, CHANGELOG.
@@ -275,7 +282,7 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 ### Phase 2 item 3: Hacker News "Who is hiring?", D-108, with P-055 and P-056 (2026-12-21)
 - Windows, run_gate.py --milestone 8 (mains power): Q1 to Q11 **PASS**, 1414 tests (0 skipped), coverage 95.9% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
 - Changes (D-108): `connectors/api/hackernews.py` (the newest "Who is hiring?" story from the HN Search API, then the thread in one request; a post is kept when its header or a short role line names a `title_any` term of a profile that reads it; company, places, work mode, pay and links from the header; `approx` dates); registry, `sources_meta`, the profile editor's box (on unless unticked), `hackernews: true` on the four starter profiles; SOURCES, ACCEPTANCE (connector list), ROADMAP item 3. P-055: `ingest.policy.next_allowed_run` and the source card's "With the first refresh in 23 hours or later (… asks for 24 hours between runs)". P-056: `JobDetail.apply_via` names any job board the link opens (`sources_meta.job_board_ids`).
-- New tests (52): `tests/integration/connectors/test_hackernews.py` (AT-SRC-01 to 04 and 07, which posts are kept, the newest thread, header parts, company, work mode and places, role lines, links, when it runs, discovery of kept posts only, the profile editor's box, P-055 and P-056; each P test fails with its fix reverted); the privacy test now serves both Hacker News requests and expects the run. The fixtures (`hackernews/search_basic`, `thread_basic`) keep the live responses' shapes with fictional posts.
+- New tests (53): `tests/integration/connectors/test_hackernews.py` (AT-SRC-01 to 04 and 07, which posts are kept, the newest thread, header parts, company, work mode and places, role lines, links, when it runs, discovery of kept posts only, the profile editor's box, P-055 and P-056; each P test fails with its fix reverted); the privacy test now serves both Hacker News requests and expects the run. The fixtures (`hackernews/search_basic`, `thread_basic`) keep the live responses' shapes with fictional posts.
 - Checked by hand: December's saved thread (229 posts) through the connector: 21 kept for the four starter profiles (15 security, 4 copywriting, 3 marketing), titles and companies right. A live "Run now" on a throwaway copy: 6 jobs in 3.4 s, shown in Search and on job pages (with "Open on Indeed" for an Indeed link), the card's new next-run text, the profile box ticked; no server or browser-console errors.
 ### Patch round 7: P-050 to P-054, D-107 (2026-12-21)
 - Windows, run_gate.py --milestone 8 (mains power): Q1 to Q11 **PASS**, 1360 tests (0 skipped), coverage 95.8% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
