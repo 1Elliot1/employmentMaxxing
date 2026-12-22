@@ -2,7 +2,7 @@
 
 Bugs and rough edges found while using the app, kept here so they can be fixed in batches ("patch
 rounds") instead of interrupting roadmap work. Pick any open item, fix it on a branch with its test,
-then move it to **Fixed** with the PR number. Number new items from P-057 (P-056 is the highest so far).
+then move it to **Fixed** with the PR number. Number new items from P-080 (P-079 is the highest so far).
 
 **Kind:** *bug* = something is wrong or untrue; *UX* = it works but is confusing or awkward.
 **Size:** S = under an hour or so; M = a few hours.
@@ -15,6 +15,142 @@ with both security profiles, New York and Remote (US), a 24-hour refresh; six ca
 Tracker; Insights; Sources; People. P-046 and P-049, from the same run, are fixed (see Fixed).
 
 ### Bugs
+
+Found 2026-12-22 in an independent code review of `ingest/` and its tests (area 1 of the review under
+"Due eventually" in `PROGRESS.md`), by a session that didn't write the code. Each one was reproduced
+with a throwaway script, mocked answers and a temporary data folder. The eight
+marked "Blocks v1.0.0" (P-057 to P-061 and P-070 to P-072) come first and should be fixed before
+v1.0.0 is tagged; the rest can wait for a patch round.
+
+- **P-057 · Bug · M · One unexpected answer stops the whole refresh, and it starts again every
+  minute. Blocks v1.0.0.** Only the app's own errors are caught when a source is read
+  (`ingest/orchestrator.py:323-343`), and nothing is caught when its jobs are written (line 349), so
+  anything else ends the refresh for every source (against FR-202): jobs already saved aren't scored,
+  call budgets aren't saved, and the finish isn't recorded. The scheduler then finds the refresh still
+  due and starts it again a minute later: five full refreshes in five minutes, for as long as the bad
+  answer lasts. Seen with Workable and SmartRecruiters answering 200 with a web page
+  (`connectors/ats/workable.py:66`, `smartrecruiters.py:90`; `workday.py:93` reads its answer the same
+  way), a job title with half an emoji (`ingest/store.py:109`), a huge `Retry-After`, and a saved job's
+  page with damaged compression in the nightly link check (`ingest/liveness.py:237`). Fix: record any
+  other error as that target's failed run, with the details in the log; guard each nightly link check
+  the same way; and have the scheduler wait (15 minutes, say) after a refresh that failed. The tests
+  miss it because AT-SRC-03 only tries HTTP 500, and AT-SCHED-01's stand-in refresh always finishes.
+- **P-058 · Bug · S · The daily link check closes saved and applied jobs that are still open. Blocks
+  v1.0.0.** Two causes in `closure_reason` (`ingest/liveness.py:177-186`). It looks for phrases such as
+  "job not found" in the whole page, scripts included, and many sites ship those texts in their code on
+  every page. And any changed address ending in `/careers` or `/jobs` counts as "a general page", so
+  `acme.com/careers?gh_jid=4567` moving to `www.acme.com/careers?gh_jid=4567` closes the job, as does
+  http moving to https. Fix: search the visible text only, and accept a redirect that keeps the path
+  and the query. The tests only have pages that should close, plus one simple live page.
+- **P-059 · Bug · S · A job closed by the link check or its closing date never reopens. Blocks
+  v1.0.0 (it makes P-058 permanent).** `_seen_again` (`ingest/store.py:347-354`) reopens a closed job
+  only when its posting was closed too, and these two paths close only the job. A Remotive job stayed
+  closed through three more refreshes that listed it; a USAJOBS job stayed closed after its closing
+  date moved to a later day. Fix: reopen when the closing date is in the future again, and check
+  link-closed jobs that their source still lists once more before leaving them closed.
+- **P-060 · Bug · M · Jobs from a board that's gone stay open and "✓ On company site" for good. Blocks
+  v1.0.0.** `sweep` skips every job with an open board posting (`ingest/liveness.py:146-148`), without
+  asking whether the board is still read. When a company's board answers 404, the company is no longer
+  watched, or its source is turned off, nothing closes its jobs: 90 days later one was still open and
+  confirmed. Fix: when a board posting hasn't been seen for `stale_after_days`, let the job go stale
+  and stop counting it as confirmed (`scoring/service.py`, `live_tier1`). D-046 says such jobs follow
+  the board, so this needs a short decision entry.
+- **P-061 · Bug · S · One role listed several times at once is called a repost. Blocks v1.0.0.** Ids
+  2, 3 and 4 of a role in a board's very first read each count as a repost (`ingest/store.py:323-339`):
+  "Security Engineer" listed four times, all remote, became one job marked "Reposted ×3", 16 points
+  lower, though nothing was reposted. Large employers often list a role once per place. The count is
+  stored, so a later fix won't correct jobs already read. Fix: count a new id as a repost only if the
+  job had closed or the id wasn't there at the board's previous read; D-047 needs a line for this.
+  **Owner to confirm:** a second id appearing later beside the first still counts (as a test has it).
+- **P-070 · Bug · M · Reading a big board for the first time locks the database for many seconds.
+  Blocks v1.0.0.** For every new posting, `_find_job` loads all of that company's jobs again
+  (`ingest/store.py:276-301`), inside one transaction that holds SQLite's only write lock. 300 new jobs
+  took 3 s and 900 took 16 s on this machine; meanwhile a write from elsewhere, as Save or Mark applied
+  makes, failed after 5 s with "database is locked". Fix: load the company's jobs once per batch, with
+  only the columns matching needs, and parse the postings before the first write.
+- **P-071 · Bug · S · Closing dates close jobs up to a day early. Blocks v1.0.0.** A date without a
+  time is read as midnight UTC at the start of that day, and USAJOBS times, which name no time zone, as
+  UTC (`normalize/dates.py` `parse_iso`, used by `ingest/liveness.py:162`). A careers page's job valid
+  through December 16 was closed at 8 pm Eastern on December 15; a USAJOBS job closing December 16 at
+  23:59 was closed at 8 pm Eastern that day. P-059 then keeps it closed. Fix: read a bare closing date
+  as the end of that day, with slack for US time zones, and USAJOBS times as US Eastern.
+- **P-072 · Bug · S · Jobs from different employers that hide their names are merged into one. Blocks
+  v1.0.0.** Every nameless job of a source gets the same stand-in company, such as "Unknown
+  (Superpath)", which matching takes for one employer (`ingest/store.py:257-303`). Two remote
+  Copywriter jobs from two undisclosed companies became one, with the second's description and
+  "Reposted ×1", so one opening is never seen. Fix: when `is_placeholder` is true for the name, match
+  only by the link to an employer's board.
+- **P-062 · Bug · S · A source that's off or paused is still asked for new boards.** Boards found
+  through another source's links are fetched at once (`ingest/orchestrator.py:457-464`) without the
+  checks a normal refresh makes. With Greenhouse turned off, and again while it had asked the app to
+  wait five hours, the refresh still called it. Fix: check `source_enabled` and `cooldown_until` there.
+- **P-063 · Bug · M · Two careers pages with the same job number overwrite each other's job.** The id
+  of a job read from a company's own page is the page's bare identifier (`connectors/ats/jsonld.py:126`)
+  and postings are matched by source and id alone (`ingest/store.py:204`). Acme's job 1001 and Globex's
+  job 1001 became one job, titled for Globex and filed under Acme. Fix: put the site's host in the id,
+  as BambooHR does with its company name, with a migration for the rows already there.
+- **P-064 · Bug · S · A refresh across midnight UTC at a month's end uses up the new month's calls.**
+  `save_budget` (`ingest/budget.py:69-80`) writes the old month's count under the new month: with 195
+  of Adzuna's 200 calls used on December 31, January started with 3 left. The daily count does the same
+  each midnight. Fix: carry over only the calls made since the new period began.
+- **P-065 · Bug · S · Some bad addresses give "Something went wrong" in Add a company.** A host such as
+  `acme..com`, a redirect to a malformed address, or a page with damaged compression raises an error
+  that `safe_fetch` doesn't turn into a message (`ingest/ssrf.py:79`, `:124`, `:134-137`), though
+  `detect` promises never to raise. The two page cases were seen as error 500 on `/companies/check`.
+  Fix: raise `BlockedURL` or `SourceError` for these, which also covers the link check in P-057.
+- **P-066 · Bug · S · The "nothing changed" shortcut (ETag, FR-206) never helps, and fails if used.**
+  Its memory lives in the HTTP client, and every refresh makes a new one
+  (`ingest/refresh_manager.py:198`), so every board is downloaded in full each time. If a compressed
+  answer were ever replayed (`ingest/http.py:186-188`), it would raise a decoding error, since the saved
+  copy is already unpacked but still marked as compressed. Its test uses an uncompressed answer. Fix:
+  drop the encoding and length headers from the saved copy, and keep the cache between refreshes, or
+  remove it.
+- **P-067 · Bug · S · One malformed link hides every later link on a careers page.** `urljoin` raises on
+  a link like `http://[oops`, and `scan_page` stops reading there (`ingest/html_scan.py:46`, `:91`), so
+  a job board linked further down isn't found. Fix: skip that link and read on.
+- **P-068 · Bug · S · Three limits on fetching web pages could be removed without a test failing.**
+  Breaking each one in memory left the tests that touch it green: the 5 MB page limit and the
+  five-redirect limit as actually used (`test_ssrf.py` passes its own smaller limits), and the wait
+  between requests and call count when reading company careers pages (`polite_safe_fetch`). Fix: test
+  the default limits, and assert spacing and `http_calls` for a careers page with several job pages.
+- **P-069 · Bug · S · One failed start of the E2E demo server fails 60 tests and hides why.** Probably
+  what happened in the gate run of 2026-12-21 (60 of 72 failed). Exactly 60 of the 72 tests use the
+  shared `demo_server` (`tests/e2e/conftest.py:110`). pytest tries it once and repeats the failure for
+  every test that uses it: making only that start fail gave the same 60 errors and 12 passes. That run's
+  output is gone, so this isn't proven. A full output pipe is ruled out, because the server's output is
+  discarded (lines 80-81), and so is the reason it didn't start. Fix: send the output to a file in the
+  data folder, put its last lines in the "did not start" error, and try once more on a new port. If it
+  comes back, "errors" from the first test point to this; "failed" after some passes points to the
+  server or the browser stopping midway.
+
+- **P-073 · Bug · S · A newly watched company's jobs get no score until the next refresh.** The fetch
+  that follows watching (P-046) runs without scoring (`ingest/refresh_manager.py:202`), and any view with
+  a minimum score leaves out jobs without one. So Search with no minimum shows them, but the saved
+  searches Setup makes (score 55 and up) and Today don't, for up to 6 hours by default. Fix: score the
+  jobs that fetch touched, still without the nightly pass.
+- **P-074 · Bug · S · Rate limits can keep some searches from ever running.** Queries skipped because
+  the source said "too many requests" count as done when the next starting point is saved
+  (`ingest/orchestrator.py:499-505`). With six queries and a limit at the third, three refreshes in a
+  row ran only the first two. Affects sources with a call budget. Fix: don't count those skips.
+- **P-075 · Bug · S · A slow name lookup freezes every page.** `check_url` looks the host up with a
+  blocking call (`ingest/ssrf.py:33`, `:79`), and Add a company runs it on the web server's own loop.
+  With a lookup that takes 2 s, a request to `/api/health` waited 2 s too. Fix: run the lookup in a
+  thread (`asyncio.to_thread`).
+- **P-076 · Bug · S · The 10-second limit on fetching a page is per read, not in total.** A page that
+  sends a little at a time holds the check or the refresh open (`ingest/ssrf.py:119`): with the limit
+  set to 0.5 s, a slow local server kept it busy for 4 s. Fix: put `asyncio.timeout` round the fetch.
+- **P-077 · Bug · S · Checking a company's own careers page can take most of a minute.** `confirm` asks
+  for one page and no details (`ingest/detect.py:166-177`), but `connectors/ats/jsonld.py:71` opens up to
+  50 linked job pages, a second apart, whatever it was asked: 51 requests and 50 s of waiting for a page
+  with 60 links, and again on Add. Fix: read only the careers page when `max_details` is 0.
+- **P-078 · Bug · S · Watching a company whose source is off says its jobs are coming.**
+  `fetch_companies` reports that it started (`ingest/refresh_manager.py:101-113`), but the refresh skips
+  a source that's turned off: no request, no error. Fix: check that first, and say the source is off.
+- **P-079 · Bug · S · A queued company fetch wipes a refresh's error message.** If a refresh stops early
+  while a newly watched company waits, the queued fetch replaces the state holding the error
+  (`ingest/refresh_manager.py:189-195`), so it ends with no error to show. Fix: carry the error over.
+
+Found in the 2026-12-17 click-through above:
 
 - **P-048 · Bug · S · Insights' source yield counts a new install's first refresh as a week's new
   jobs.** "New jobs a week" is the jobs first seen in the last 28 days divided by four
