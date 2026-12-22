@@ -2,7 +2,7 @@
 
 Bugs and rough edges found while using the app, kept here so they can be fixed in batches ("patch
 rounds") instead of interrupting roadmap work. Pick any open item, fix it on a branch with its test,
-then move it to **Fixed** with the PR number. Number new items from P-121 (P-120 is the highest so far).
+then move it to **Fixed** with the PR number. Number new items from P-142 (P-141 is the highest so far).
 
 **Kind:** *bug* = something is wrong or untrue; *UX* = it works but is confusing or awkward.
 **Size:** S = under an hour or so; M = a few hours.
@@ -335,6 +335,115 @@ v1.0.0 is tagged; the rest can wait for a patch round.
   (`tracker/service.py:228`). It works, but with that rule cut down to Applied alone, the web, tracker,
   import, triage, Today and Insights tests all still passed. Fix: test each status in `SENT_STATUSES`,
   and that Withdrawn sets no date.
+
+Found 2026-12-22 in area 4 of the same review: `agent/`, the Claude board finder, its limits and caps,
+with its web page and the `find-board` command. Reproduced on Windows with a scripted stand-in for Claude
+and mocked pages: no real search was run and nothing was spent. The three marked "Blocks v1.0.0" (P-121
+to P-123) break the promise that a search never costs more than the limits; the rest can wait for a patch
+round.
+
+- **P-121 · Bug · M · The size estimate is too low for non-Latin pages, so a search can pass its limit.
+  Blocks v1.0.0.** The company check says a search costs "never more than" the limit per company. Before
+  each call the app counts one token per three characters (`agent/board_finder.py:167`), meant to err
+  high, but Japanese or Chinese text and percent-encoded links are much denser. Four Japanese pages with
+  80 such links each: the last call was estimated at 41,652 tokens. At one token per character (assumed,
+  not measured with the API) it is 124,956, and the run costs $0.66 with a $0.50 limit; at 1.5 characters
+  per token it stays within. The monthly limit uses the same estimate. Fix: ask the API's free token
+  counting endpoint before each call, or count from UTF-8 bytes and scale by the usage the last call
+  reported.
+- **P-122 · Bug · S · `find-board` goes on after calls that time out, and never counts them. Blocks
+  v1.0.0.** A call that times out may still be billed, but is recorded as $0.00, and only the monthly
+  limit stops the list (`cli_agent.py:135`), so that limit never moves. Five pages with every call timing
+  out made five calls and ended with "Claude cost $0.00 in all". `docs/BOARD_FINDER.md` accepts one such
+  call, not one per page; in the web app it is one per click. Fix: record a timed-out call at its worst
+  case, and stop the list after an API error.
+- **P-123 · Bug · S · A busy database loses the cost of a paid call. Blocks v1.0.0.** `record_usage`
+  (`agent/spend.py:52`) tries once for 5 seconds, and a big refresh can hold the lock that long (P-070).
+  With the database locked for 11.5 seconds, a call worth about $0.28 ended the search with "database is
+  locked", and the month's spend still read 0. `finish_run` doesn't save the cost either. Fix: retry the
+  write, keep the unsaved amount in memory, count it in `month_spent`, and let the search go on.
+- **P-124 · Bug · S · Two searches at once can pass the monthly limit.** "One at a time" holds only
+  inside the running app, so `find-board` in a terminal runs beside it, and `month_spent_micro_usd`
+  (`agent/spend.py:20`) counts only calls that have finished. With a $0.10 monthly limit, two runs
+  started together ended the month at $0.18. Fix: save each call's reservation in its `agent_run` row
+  before sending it, in the same transaction as the check, then replace it with the real cost.
+- **P-125 · Bug · S · A confirmed board is dropped when a search stops early.** When a limit, the
+  eight-call maximum or an API error ends the run after `check_board_link` has confirmed a board
+  (`agent/board_finder.py:229`), the result has no board and no Watch button, only a line in the folded
+  steps ("Acme, 4 open jobs"). The user has paid for it. Fix: offer the boards in `toolbox.confirmed`,
+  saying that Claude hadn't finished checking that it's the right company.
+- **P-126 · Bug · S · An unexpected answer ends a paid search.** `ToolBox.run` says it never raises, but
+  only the app's own errors are caught (`agent/tools.py:289`). A job board that answers with a web page,
+  damaged compression, and links like `http://[acme]/jobs` each stopped the run with an error after money
+  was spent; `acme..example` does the same through P-065. In `find-board` the whole list ends. The causes
+  are P-057 and P-065. Fix: catch any other exception there, log it and give Claude a tool error.
+- **P-127 · Bug · M · A small, badly formed page can keep the finder busy for minutes or hours
+  (security).** Python's HTML parser gets very slow on unfinished tags, and `digest_page`
+  (`agent/tools.py:183`) parses up to 5 MB with no time limit. With Python 3.12.5, 25 kB of repeated
+  unfinished `<a` tags took 16.5 seconds, and 80 kB of repeated `<!--` took 5.1 seconds, four times as
+  long for each doubling. Until it ends, every new search is told that Claude is already looking.
+  `scan_page` in the ordinary check uses the same parser (read, not timed). Fix: limit how much HTML is
+  parsed, run the parse with a deadline, and check whether a newer 3.12 release cures it.
+- **P-128 · Bug · S · Leaving or reloading Companies loses a paid search's result.** The page always
+  starts with an empty result area (`web/templates/pages/companies.html:19`) and never asks whether a
+  search is running or has just finished, though the app still has the answer. The user would pay for the
+  same search again. Fix: show the current or last search there when the page loads, and keep polling
+  while it runs.
+- **P-129 · Bug · S · A wrong API key or no credit reads as "didn't answer".** Every failure gets "The
+  Anthropic API didn't answer." and a class name such as (AuthenticationError)
+  (`agent/board_finder.py:128`), also when the API said "Your credit balance is too low". Fix: separate
+  messages for a refused key, no credit or a spending limit at Anthropic, too many requests, and no
+  connection.
+- **P-130 · Bug · M · Tests miss five of the finder's spending rules.** Each was broken in memory and all
+  89 board finder tests still passed: no automatic retries (two retries mean up to three requests for one
+  recorded call), the 60,000-token limit in a real run, a run's own spend counting toward the month,
+  spend saved between calls, and a failed search letting the next one start
+  (`tests/integration/test_board_finder.py`). Fix: a test for each.
+- **P-131 · Bug · S · One malformed link hides the rest of the page from Claude.** `urljoin` raises on
+  `http://[site]/x` and `digest_page` stops reading there (`agent/tools.py:124`), so a Greenhouse link
+  after it never reached Claude. `scan_page` has the same mistake (P-067). Fix: skip that link and read
+  on, with one helper for both.
+- **P-132 · Bug · S · Pages without `</head>` reach Claude with no text.** HTML allows leaving that tag
+  out, but `_Digest` skips everything up to it (`agent/tools.py:103`), so the text was empty and every
+  link had an empty name. Fix: stop skipping when `<body>` or any other body element starts.
+- **P-133 · Bug · S · The page's `<base href>` is ignored.** Relative links are joined to the page's own
+  address (`agent/tools.py:124`), so on a page with that tag Claude is offered addresses that don't
+  exist, and the right ones would be refused. `scan_page` doesn't read the tag either. Fix: use the first
+  `<base href>` in both places.
+- **P-134 · Bug · S · Another company's board can come without a warning.** Any board link on any page
+  that Claude opened counts as seen on the company's pages (`agent/tools.py:332`), and Claude may open
+  partners' sites. Acme's page linked a partner whose page linked Globex's board: the result was "found",
+  without the "guessed" note, and the name check from P-038 isn't applied here. Fix: count only boards
+  seen on the company's own domain, and show the P-038 warning here too.
+- **P-135 · Bug · S · A board reached by redirect is called a guess.** When the company's "Open
+  positions" link redirects to its job board, the final address isn't added to the boards seen
+  (`agent/tools.py:291`), so the page says Claude guessed the link from the company's name. Fix: add
+  `page.url` when it is a board link.
+- **P-136 · Bug · S · A front page is refused over a trailing slash.** `normalize_url`
+  (`agent/tools.py:82`) treats `https://acme.example` and `https://acme.example/` as different, so Claude
+  can be refused the start address itself, and each refusal costs a paid step. Fix: turn an empty path
+  into `/`.
+- **P-137 · Bug · S · Settings accepts a limit too low for any search.** The limit per company may be
+  $0.05 and the monthly one $0.10 (`config.py:191`), but the first call with Claude Opus 5.5 alone
+  reserves about $0.09. At $0.05 every search stops at once with a message that reads as if money had
+  been spent. Fix: refuse a limit below the chosen model's first call, or say that it is too low for that
+  model.
+- **P-138 · Bug · S · Turning the finder off doesn't stop a running search.** The key and limits are read
+  once, when the run starts (`agent/manager.py:131`), and the page has no Stop button. Turned off during
+  the first call, the run made two more paid calls. Fix: check `finder_ready` and the current limits
+  before each call, and add a Stop button.
+- **P-139 · Bug · S · A brief overload at Anthropic ends a paid search.** Retries are off because a call
+  that times out may be billed (`agent/manager.py:68`), but that also covers 429 and 529, where the
+  request was turned away. Fix: retry those two once or twice after the wait the API asks for; keep
+  timeouts without a retry.
+- **P-140 · Bug · S · `ANTHROPIC_CUSTOM_HEADERS` can replace the saved key (security).** The SDK reads
+  that environment variable even when the key and address are given (`agent/manager.py:65`), and an
+  `Authorization` line in it was sent instead of the saved key, against AT-AGENT-08. It takes someone who
+  already sets variables on this computer. Fix: pass that header explicitly in `default_headers`, and
+  test with the variable set.
+- **P-141 · Bug · S · `find-board --file` crashes on a list not saved as UTF-8.** Only `OSError` is
+  caught (`cli_agent.py:44`), and Windows PowerShell's `>` writes UTF-16. Fix: catch `UnicodeDecodeError`
+  too and say to save the file as UTF-8.
 
 Found in the 2026-12-17 click-through above:
 
