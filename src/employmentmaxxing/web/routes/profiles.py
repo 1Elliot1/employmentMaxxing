@@ -90,7 +90,9 @@ def profiles_page(request: Request, ctx: ContextDep, templates: TemplatesDep) ->
 def profiles_yaml(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Response:
     """The whole file as text (the bundled starters until the user has a file)."""
     loaded = load_profiles(ctx.paths)
-    text = loaded.path.read_text(encoding="utf-8") if loaded.is_user_file else dump_profiles(loaded.profiles)
+    text = dump_profiles(loaded.profiles)
+    if loaded.is_user_file:  # shown even when it isn't valid UTF-8, so it can be fixed here
+        text = loaded.path.read_text(encoding="utf-8", errors="replace")
     return templates.TemplateResponse(
         request, "pages/profiles_yaml.html", {"active": "profiles", "text": text, "error": loaded.error}
     )

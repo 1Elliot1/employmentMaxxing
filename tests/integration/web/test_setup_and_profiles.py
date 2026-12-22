@@ -154,6 +154,31 @@ def _token(client: TestClient) -> str:
     return match.group(1)
 
 
+@pytest.mark.parametrize(
+    "broken", [b"version: 1\nprofiles:\n  - id: mine\n    title_any: [writer\n", b"profiles: []\n# caf\xe9\n"]
+)
+def test_P097_setup_never_replaces_a_profiles_file_it_cant_read(
+    client: TestClient, ctx: AppContext, broken: bytes
+) -> None:
+    """A bracket left open (or a file saved in another encoding) used to be replaced by the ticked
+    starters. Setup now says so, links to the editor, and saves nothing until it's fixed."""
+    ctx.paths.role_profiles_path.write_bytes(broken)
+    page = client.get("/setup")
+    assert page.status_code == 200
+    assert "Your profiles file has a problem" in page.text and 'href="/profiles/yaml"' in page.text
+    saved = client.post("/setup", data=wizard(), headers=HTMX)
+    assert "Nothing was saved" in saved.text and "HX-Redirect" not in saved.headers
+    assert ctx.paths.role_profiles_path.read_bytes() == broken
+    assert not ctx.paths.secrets_path.exists() and not ctx.paths.config_path.exists()
+    editor = client.get("/profiles/yaml")  # where the link goes, whatever is wrong with the file
+    assert editor.status_code == 200 and "profiles:" in editor.text
+    fixed = "version: 1\nprofiles:\n  - id: mine\n    name: Mine\n    title_any: [writer]\n"
+    assert client.post("/profiles/yaml", data={"text": fixed}, headers=HTMX).status_code == 204
+    assert "has a problem" not in client.get("/setup").text
+    assert client.post("/setup", data=wizard(), headers=HTMX).status_code == 204
+    assert {"mine", "copywriting-content"} <= {p.id for p in load_profiles(ctx.paths).profiles}
+
+
 def test_wizard_plain_post_redirects(client: TestClient) -> None:
     response = client.post(
         "/setup",

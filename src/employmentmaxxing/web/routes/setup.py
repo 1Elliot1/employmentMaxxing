@@ -101,6 +101,7 @@ def _form_context(ctx: AppContext, errors: list[str] | None = None, **values: An
         plugin_on = scraper_policy.acknowledged_at(session) is not None
     return {
         "active": "setup",
+        "profiles_error": load_profiles(ctx.paths).error,
         "choices": _choices(ctx),
         "remote_labels": REMOTE_LABELS,
         # P-026: the company-board systems fold into one line; the job sites stay listed.
@@ -181,6 +182,9 @@ def _build_profiles(
 ) -> list[RoleProfile]:
     """The user's profiles plus chosen starters; checked = enabled; locations/remote applied to checked."""
     loaded = load_profiles(ctx.paths)
+    if loaded.error:  # P-097: saving would replace the file, and with it every profile in it
+        errors.append("Nothing was saved: your profiles file has to be fixed first.")
+        return []
     own = list(loaded.profiles) if loaded.is_user_file else []
     have = {p.id for p in own}
     extra = [p for p in starter_profiles() if p.id in chosen and p.id not in have]
