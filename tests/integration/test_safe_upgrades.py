@@ -349,6 +349,7 @@ def test_D109_scheduler_backs_up_before_refreshing_and_a_failure_doesnt_stop_it(
         calls.append("backup")
         return daily_backup(ctx)
 
+    ctx.paths.role_profiles_path.write_text("profiles: []\n", encoding="utf-8")  # Setup is done (P-171)
     made = Scheduler(ctx, Runner(), backup=backup).tick()
     assert calls == ["backup", "refresh"]
     assert made.refresh == "started"

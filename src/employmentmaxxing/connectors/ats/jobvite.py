@@ -5,7 +5,8 @@ listing every open job (title, link `/{slug}/job/{id}`, a location line and the 
 above it). Each job page carries a schema.org `JobPosting` (exact `datePosted`, places, pay when the
 company fills it in, the full description). Jobvite's own XML feed is opt-in for job-board partners,
 so it isn't used. Like BambooHR, the list is one request and job pages are read only for titles that
-match the profiles. An unknown company redirects to Jobvite's search page.
+match the profiles. Some companies made `/jobs` a welcome page: theirs are read from `/{slug}/search`
+(P-175). An unknown company redirects to Jobvite's search page.
 Politeness: one request per second, one at a time per company.
 """
 
@@ -36,6 +37,7 @@ from employmentmaxxing.normalize.dates import parse_iso
 HOST = "https://jobs.jobvite.com"
 SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 _JOB_PATH = re.compile(r"^/(?P<slug>[^/]+)/job/(?P<id>[A-Za-z0-9]+)/?$")
+_SHOWN = re.compile(r"^1\s*-\s*(\d+) of (\d+)$")  # "1-18 of 18" under a search page's list
 _MANY_PLACES = re.compile(r"^\d+ locations?$", re.IGNORECASE)
 
 
@@ -44,6 +46,11 @@ def careers_url(slug: str) -> str:
     if not SLUG.match(slug):
         raise SourceError(f"jobvite: {slug!r} isn't a Jobvite company name")
     return f"{HOST}/{slug}/jobs"
+
+
+def search_url(slug: str) -> str:
+    """The same careers site's search, which lists every job when nothing is typed in it."""
+    return f"{HOST}/{slug}/search"
 
 
 def job_url(slug: str, job_id: str) -> str:
@@ -81,6 +88,9 @@ class JobviteConnector(BaseConnector):
         if response.status_code != 200:
             raise SourceError(f"jobvite: HTTP {response.status_code} for {target.slug!r}")
         listing = parse_list(response.text, target.slug)
+        if not listing.jobs:
+            url = search_url(target.slug)
+            listing = await _searched(ctx, url, target.slug) or listing
         if listing.paged:
             ctx.complete = False  # the list has more pages than this one, so a missing job proves nothing
         ctx.board_total = len(listing.jobs)
@@ -156,17 +166,20 @@ class _ListParser(HtmlReader):
         self.department = ""
         self.paged = False
         self.saw_list = False
-        self._in: str | None = None  # "logo", "heading", "name", "location"
+        self._in: str | None = None  # "logo", "heading", "name", "location", "shown"
         self._depth = 0
         self._href = ""
+        self._around = ""  # the job link that wraps a whole row, on search pages
         self._text: list[str] = []
+        self._tag = ""
 
     def handle_starttag(self, tag: str, attrs: Attributes) -> None:
         classes = set(str(dict(attrs).get("class") or "").split())
         if "jv-pagination" in classes:
-            self.paged = True
+            self.paged = True  # unless its text says this page has them all
         if "jv-job-list" in classes:
             self.saw_list = True
+        self._tag = tag
         if self._in is not None:
             self._depth += 1
             if self._in == "name" and tag == "a":
@@ -181,12 +194,20 @@ class _ListParser(HtmlReader):
             state = "name"
         elif "jv-job-list-location" in classes:
             state = "location"
+        elif "jv-pagination-text" in classes:
+            state = "shown"
+        link = str(dict(attrs).get("href") or "") if tag == "a" else ""
         if state is not None:
             self._in, self._depth, self._text = state, 0, []
-            self._href = str(dict(attrs).get("href") or "") if tag == "a" else ""
+            self._href = link or self._around
+        elif tag == "a":
+            self._around = link
 
     def handle_endtag(self, tag: str) -> None:
+        self._tag = ""
         if self._in is None:
+            if tag == "a":
+                self._around = ""
             return
         if self._depth > 0:
             self._depth -= 1
@@ -202,10 +223,13 @@ class _ListParser(HtmlReader):
                 self.jobs.append({"id": found.group("id"), "title": text, "department": self.department})
         elif self._in == "location" and self.jobs and "location" not in self.jobs[-1]:
             self.jobs[-1]["location"] = re.sub(r"\s+,", ",", text)
+        elif self._in == "shown":
+            shown = _SHOWN.match(text)
+            self.paged = shown is None or shown.group(1) != shown.group(2)
         self._in = None
 
     def handle_data(self, data: str) -> None:
-        if self._in is not None:
+        if self._in is not None and self._tag != "title":  # a drawn logo's caption isn't the name
             self._text.append(data)
 
 
@@ -218,6 +242,19 @@ def parse_list(html: str, slug: str) -> Listing:
     jobs = list({job["id"]: job for job in parser.jobs}.values())
     company = re.sub(r"\s+careers$", "", parser.logo[0], flags=re.IGNORECASE) if parser.logo else ""
     return Listing(company or None, jobs, parser.paged)
+
+
+async def _searched(ctx: FetchContext, url: str, slug: str) -> Listing | None:
+    """The jobs on the site's search page. When it can't be read, None, and the empty list proves
+    nothing: no job is closed or doubted because of it."""
+    response = await ctx.http.request("GET", url)
+    if response.status_code == 200:
+        try:
+            return parse_list(response.text, slug)
+        except SourceError:
+            pass
+    ctx.complete = False
+    return None
 
 
 def _date(value: Any) -> datetime | None:

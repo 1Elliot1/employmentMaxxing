@@ -1,4 +1,5 @@
-"""Engine and session factory. SQLite runs in WAL mode with a 5 s busy timeout (NFR-REL-2)."""
+"""Engine and session factory. SQLite runs in WAL mode with a 30 s busy timeout: a refresh storing a
+big board can hold the database for longer than NFR-REL-2's 5 s (P-172, D-120)."""
 
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-BUSY_TIMEOUT_MS = 5000
+BUSY_TIMEOUT_MS = 30_000
 CACHE_KIB = 16 * 1024
 MMAP_BYTES = 256 * 1024 * 1024
 

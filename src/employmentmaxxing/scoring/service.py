@@ -27,6 +27,7 @@ CONTRADICTION_WINDOW = timedelta(hours=48)
 STALE_AFTER = timedelta(days=10)  # the default of the `stale_after_days` setting
 SCORE_EVENT_DELTA = 10
 CHUNK = 500
+STEP = 100  # jobs per transaction when scoring in steps: well under a second each
 _COMPANY_SITES = tuple(source_id for source_id in REGISTRY if tier_of(source_id) == 1)
 COMPLETE_FETCH_KEY = "complete_fetch_at"
 
@@ -182,9 +183,9 @@ def job_inputs(
     return inputs, disclosure.kind
 
 
-def _chunks(ids: list[int]) -> Iterator[list[int]]:
-    for start in range(0, len(ids), CHUNK):
-        yield ids[start : start + CHUNK]
+def _chunks(ids: list[int], size: int) -> Iterator[list[int]]:
+    for start in range(0, len(ids), size):
+        yield ids[start : start + size]
 
 
 def rescore_jobs(
@@ -194,8 +195,11 @@ def rescore_jobs(
     job_ids: Collection[int] | None = None,
     tz: tzinfo = UTC,
     stale_after: timedelta = STALE_AFTER,
+    in_steps: bool = False,
 ) -> RescoreStats:
-    """Score open and stale jobs (all, or just `job_ids`). The caller commits.
+    """Score open and stale jobs (all, or just `job_ids`). The caller commits, unless `in_steps`: then
+    every `STEP` jobs are saved as they're done, so a click that saves something never waits for
+    thousands of jobs to be scored (P-172).
 
     Closed jobs keep their last score; one that was never scored gets scored once.
     """
@@ -208,7 +212,7 @@ def rescore_jobs(
     ids = list(session.scalars(query.order_by(Job.id)))
     mass = _mass_locations(session)
     on_boards = _titles_on_boards(session)
-    for chunk in _chunks(ids):
+    for chunk in _chunks(ids, STEP if in_steps else CHUNK):
         jobs = list(session.scalars(select(Job).where(Job.id.in_(chunk))))
         postings: dict[int, list[Posting]] = defaultdict(list)
         for posting in session.scalars(select(Posting).where(Posting.job_id.in_(chunk)).order_by(Posting.id)):
@@ -230,6 +234,8 @@ def rescore_jobs(
             result = compute_score(inputs, weights)
             stats.events += _store(session, job, inputs, kind, result, now)
             stats.scored += 1
+        if in_steps:
+            session.commit()
     stats.changed = stats.events
     return stats
 

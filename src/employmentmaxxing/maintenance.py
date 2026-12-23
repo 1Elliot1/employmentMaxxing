@@ -56,20 +56,23 @@ def jobs_of_companies(session: Session, company_ids: Collection[int]) -> set[int
 def after_refresh(
     ctx: AppContext, touched_jobs: Collection[int], board_companies: Collection[int] = ()
 ) -> MaintenanceReport:
-    """Sweep and rescore after a refresh (one transaction)."""
+    """Sweep, then rescore in steps, after a refresh (P-172: other writers get their turn)."""
     now = ctx.clock.now()
     stale_after = timedelta(days=ctx.settings.stale_after_days)
     weights = load_weights(ctx.paths)
     report = MaintenanceReport(weights_error=weights.error)
-    with ctx.session_factory() as session, session.begin():
+    with ctx.session_factory() as session:
         swept = sweep(session, now, stale_after)
+        session.commit()
         report.stale, report.closed, report.reopened = (
             swept.stale_jobs,
             swept.closed_jobs,
             swept.reopened_jobs,
         )
         ids = set(touched_jobs) | swept.touched | jobs_of_companies(session, board_companies)
-        stats = rescore_jobs(session, now, weights, ids, tz=ctx.timezone(), stale_after=stale_after)
+        stats = rescore_jobs(
+            session, now, weights, ids, tz=ctx.timezone(), stale_after=stale_after, in_steps=True
+        )
         report.rescored, report.score_events, report.touched = stats.scored, stats.events, ids
     return report
 
@@ -93,15 +96,17 @@ async def run_nightly(
     with ctx.session_factory() as session:
         due = url_check_candidates(session, now, stale_after)
     results = await probe_urls(http, due, resolver)
-    with ctx.session_factory() as session, session.begin():
+    with ctx.session_factory() as session:
         swept = sweep(session, now, stale_after)
         checked = apply_url_results(session, results, now)
-        stats = rescore_jobs(session, now, weights, tz=ctx.timezone(), stale_after=stale_after)
+        session.commit()
+        stats = rescore_jobs(session, now, weights, tz=ctx.timezone(), stale_after=stale_after, in_steps=True)
         row = session.get(Setting, NIGHTLY_KEY)
         if row is None:
             session.add(Setting(key=NIGHTLY_KEY, value=now.isoformat()))
         else:
             row.value = now.isoformat()
+        session.commit()
     with ctx.engine.connect() as connection:  # refresh the query planner's statistics (NFR-PRF-1)
         connection.exec_driver_sql("PRAGMA optimize")
     report.stale, report.reopened = swept.stale_jobs, swept.reopened_jobs + checked.reopened_jobs

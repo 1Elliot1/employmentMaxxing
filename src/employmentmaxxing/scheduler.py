@@ -4,7 +4,8 @@ once a refresh has finished (D-118), and makes the day's automatic backup (befor
 refresh, so it holds the data as it was).
 
 - The next refresh is due `refresh_interval_hours` after the last finished full refresh. That
-  moment is stored in the database, so it survives restarts. Never refreshed: due now.
+  moment is stored in the database, so it survives restarts. Never refreshed: due now, but not before
+  Setup is saved (P-171): until then nobody has said what to look for.
 - After a full refresh that stopped early the next try waits `RETRY_AFTER_FAILURE` (P-057).
 - If a refresh is already running (from "Refresh now" or a source's "Run now"), the tick skips.
 - A failed backup is logged, shown on Today and Settings, and doesn't stop the refresh; it's tried
@@ -29,6 +30,7 @@ from employmentmaxxing.backups import BackupInfo
 from employmentmaxxing.db.models import Setting
 from employmentmaxxing.logging import get_logger
 from employmentmaxxing.runtime import AppContext
+from employmentmaxxing.settings_store import setup_pending
 
 log = get_logger(__name__)
 
@@ -77,10 +79,10 @@ def next_refresh_at(
 
 @dataclass(frozen=True)
 class TickResult:
-    """What one tick did: refresh is started, busy (skipped) or not_due; digest is the digest's
-    outcome when it was due (sent, empty, failed, not_configured) or None; alert is the same for the
-    Strong matches of a refresh that has finished; backup is the file name of the day's backup when
-    this tick made it, "failed", or None."""
+    """What one tick did: refresh is started, busy (skipped), not_due or setup (a new install waits
+    for the wizard); digest is the digest's outcome when it was due (sent, empty, failed,
+    not_configured) or None; alert is the same for the Strong matches of a refresh that has finished;
+    backup is the file name of the day's backup when this tick made it, "failed", or None."""
 
     refresh: str
     next_refresh_at: datetime
@@ -124,7 +126,10 @@ class Scheduler:
         now = self.ctx.clock.now()
         with self.ctx.session_factory() as session:
             due_at = next_refresh_at(session, self.interval, now, self.runner.failed_at())
-        if now < due_at:
+            waiting = last_full_refresh(session) is None and setup_pending(session, self.ctx.paths)
+        if waiting:
+            refresh = "setup"
+        elif now < due_at:
             refresh = "not_due"
         elif self.runner.is_running():
             refresh = "busy"

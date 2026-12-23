@@ -97,13 +97,14 @@ def store_run(
     meta_updates: Mapping[str, Any] | None = None,
     complete: bool = True,
 ) -> None:
-    """One transaction: postings, board liveness, company check status, cooldown, source_run row."""
+    """One transaction: postings, board liveness, company check status, cooldown, source_run row.
+    What a run read before it was cut short is stored too, and closes nothing (`whole` is false)."""
     now = ctx.clock.now()
     stale_after = timedelta(days=ctx.settings.stale_after_days)
     whole = complete and result.status == "ok"
     with ctx.session_factory() as session, session.begin():
         company = session.get(Company, target.company_id) if target.company_id else None
-        if result.status in ("ok", "partial"):
+        if result.status in ("ok", "partial") or postings:  # P-174: cut short, but this much was read
             stats = Ingestor(session, now).ingest(result.source, company, postings, complete=whole)
             result.new, result.updated = stats.new_postings, stats.updated_postings
             result.discovered = stats.discovered
