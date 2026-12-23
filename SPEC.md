@@ -305,6 +305,7 @@ class Connector(Protocol):
 ### 6.8 Saved searches and notifications (FR-800s)
 - **FR-801 (MUST)** Saved searches page: name, profile, filters summary, new count since last viewed, last refresh, notify toggle, and actions (open, edit, delete, triage).
 - **FR-802 (SHOULD) Daily email digest** via user-supplied SMTP (Gmail/Outlook app password instructions in the README). It contains, for notify-enabled searches, new jobs at or above `digest_min_score` (default 55) and follow-ups due today. It's sent at a configured local time when the app is running; `employmentmaxxing digest --send` is for OS schedulers. If there's nothing new, nothing is sent.
+- **FR-804 (phase 2, D-118) Alerts.** Optional email after a refresh finds Strong matches in notify-enabled searches, once per job, up to `alerts_per_day` (default 3) emails a day. Same mail settings as the digest; off by default. `employmentmaxxing refresh --alert` is for OS schedulers.
 - **FR-803 (COULD)** In-browser notification (Notification API) when a refresh finds new high-score jobs while the tab is open.
 
 ### 6.9 Application tracker (FR-900s)

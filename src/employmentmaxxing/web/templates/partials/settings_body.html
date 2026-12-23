@@ -51,9 +51,10 @@
       </div>
 
       <fieldset id="daily-email">
-        <legend>Daily email</legend>
-        <p class="help">Once a day, new jobs from saved searches with "Email me" on, plus follow-ups due. It uses your own email account; see "Daily email" in the README for app passwords.</p>
+        <legend>Daily email and alerts</legend>
+        <p class="help">Once a day, new jobs from saved searches with "Email me" on, plus follow-ups due. With alerts, Strong matches from those searches (score 75 or more) don't wait for it: they're emailed as soon as a refresh has found them. Both use your own email account; see "Daily email" in the README for app passwords.</p>
         <label class="inline"><input type="checkbox" name="digest_enabled" value="on"{% if s.digest_enabled %} checked{% endif %}> Send the daily email</label>
+        <label class="inline"><input type="checkbox" name="alerts_enabled" value="on"{% if s.alerts_enabled %} checked{% endif %}> Email Strong matches right away</label>
         <div class="form-grid">
           <div>
             <label for="set-dtime">Send after (24-hour time)</label>
@@ -62,6 +63,10 @@
           <div>
             <label for="set-dscore">Only jobs scoring at least</label>
             <input id="set-dscore" name="digest_min_score" type="number" min="0" max="100" value="{{ s.digest_min_score }}">
+          </div>
+          <div>
+            <label for="set-alerts">Alerts a day, at most</label>
+            <input id="set-alerts" name="alerts_per_day" type="number" min="1" max="24" value="{{ s.alerts_per_day }}">
           </div>
           <div>
             <label for="set-dto">Send to</label>
@@ -139,7 +144,7 @@
 
   <section aria-labelledby="hidden-heading" id="hidden-companies">
     <h2 id="hidden-heading">Companies to hide</h2>
-    <p class="help" id="hidden-help">Jobs from these companies never show up: not in any search, not on Today, not in the daily email. One company per line.</p>
+    <p class="help" id="hidden-help">Jobs from these companies never show up: not in any search, not on Today, not in any email. One company per line.</p>
     <form method="post" action="/settings/hidden-companies" hx-post="/settings/hidden-companies" hx-target="#settings-body" hx-swap="outerHTML">
       <label for="set-hidden">Never show jobs from</label>
       <textarea id="set-hidden" name="companies" rows="4" aria-describedby="hidden-help">{{ hidden_companies|join("\n") }}</textarea>

@@ -150,7 +150,7 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
   one exception to "nothing leaves the computer": careers pages go to Anthropic while it's on.
 
 ### 4. Faster alerts for top matches (S)
-- [ ] Optional email within a couple of hours of a refresh finding a Strong match (reuse the digest
+- [x] (PR #46, D-118) Optional email within a couple of hours of a refresh finding a Strong match (reuse the digest
   mailer, with its own on/off and a per-day cap).
 - **Why:** the early-applicant advantage, without keeping the app open.
 

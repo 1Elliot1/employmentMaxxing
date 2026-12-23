@@ -31,6 +31,7 @@ from employmentmaxxing.ingest.refresh_manager import RefreshManager
 from employmentmaxxing.ingest.ssrf import Resolver, default_resolver
 from employmentmaxxing.logging import get_logger, redactor
 from employmentmaxxing.normalize.text import SanitizedHtml, sanitize_html
+from employmentmaxxing.notify.alerts import scheduled_alerts
 from employmentmaxxing.notify.digest import scheduled_digest
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.scheduler import Scheduler
@@ -216,7 +217,7 @@ def create_app(
     """Build the app for a server bound to `host:port` (the Host allowlist depends on both).
 
     `scheduler=True` (what `employmentmaxxing serve` passes) refreshes on a timer and sends the
-    daily digest while the app runs; tests leave it off."""
+    daily digest and alerts while the app runs; tests leave it off."""
     server = ServerInfo(host=host, port=port)
 
     @asynccontextmanager
@@ -227,6 +228,7 @@ def create_app(
                 ctx,
                 app.state.refresh_manager,
                 digest=scheduled_digest(ctx, f"http://127.0.0.1:{port}"),
+                alerts=scheduled_alerts(ctx, f"http://127.0.0.1:{port}"),
                 backup=functools.partial(daily_backup, ctx),
             )
             background.start()

@@ -87,6 +87,7 @@ INT_FIELDS = (
     "stale_after_days",
     "daily_goal",
     "digest_min_score",
+    "alerts_per_day",
     "smtp_port",
     "scraper_min_interval_hours",
 )
@@ -212,6 +213,7 @@ async def save_preferences(request: Request, ctx: ContextDep, templates: Templat
             if raw:
                 updates[key] = _cents(raw, label, low, high)
         updates["digest_enabled"] = form.get("digest_enabled") == "on"
+        updates["alerts_enabled"] = form.get("alerts_enabled") == "on"
         updates["board_finder_enabled"] = form.get("board_finder_enabled") == "on"
         if (
             updates.get("timezone")

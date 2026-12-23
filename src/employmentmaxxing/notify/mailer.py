@@ -20,6 +20,13 @@ from employmentmaxxing.logging import redactor
 
 PASSWORD_KEY = "SMTP_PASSWORD"  # noqa: S105 - the name of the .env entry, not a password
 TIMEOUT_SECONDS = 30
+# What `missing_mail_settings` names, as the Settings page labels it.
+MAIL_LABELS = {
+    "smtp_host": "Mail server",
+    "smtp_from": "From address",
+    "digest_to": "Send to",
+    f"{PASSWORD_KEY} in .env": "App password",
+}
 
 SmtpFactory = Callable[..., Any]
 

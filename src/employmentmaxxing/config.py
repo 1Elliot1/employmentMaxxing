@@ -155,6 +155,9 @@ class Settings:
     digest_time: str = "08:00"
     digest_min_score: int = 55
     digest_to: str | None = None
+    # An email right after a refresh finds a Strong match, and how many a day at most (D-118).
+    alerts_enabled: bool = False
+    alerts_per_day: int = 3
     smtp_host: str | None = None
     smtp_port: int = 587
     smtp_security: str = "starttls"
@@ -185,6 +188,7 @@ _INT_SETTINGS = {
     "daily_goal": (0, 50),
     "max_watched_companies": (0, 5000),
     "digest_min_score": (0, 100),
+    "alerts_per_day": (1, 24),
     "smtp_port": (1, 65535),
     "scraper_min_interval_hours": (1, 24 * 7),
     "board_finder_monthly_cents": (10, 5000),
@@ -258,6 +262,8 @@ def _check_digest(values: dict[str, Any]) -> None:
     """Validate the digest and SMTP keys (empty strings mean "not set")."""
     if not isinstance(values.get("digest_enabled", False), bool):
         raise ConfigError("digest_enabled must be true or false")
+    if not isinstance(values.get("alerts_enabled", False), bool):
+        raise ConfigError("alerts_enabled must be true or false")
     if not _TIME_OF_DAY.match(str(values.get("digest_time", "08:00"))):
         raise ConfigError('digest_time must be a 24-hour time like "08:00"')
     if values.get("smtp_security", "starttls") not in _SMTP_SECURITY:
@@ -320,6 +326,9 @@ digest_enabled = false
 digest_time = "08:00"
 digest_min_score = 55
 digest_to = ""
+# Also email Strong matches right after a refresh finds them, up to this many emails a day.
+alerts_enabled = false
+alerts_per_day = 3
 smtp_host = ""
 smtp_port = 587
 smtp_security = "starttls"

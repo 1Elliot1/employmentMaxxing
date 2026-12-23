@@ -137,8 +137,10 @@ def new_job_ids(
     profiles: ProfilesResult | None,
     blocklist: tuple[str, ...] = (),
     since: datetime | None = None,
+    unseen_only: bool = False,
 ) -> list[int]:
-    """Jobs matching the search that were first seen after `since` (default: the last visit)."""
+    """Jobs matching the search that were first seen after `since` (default: the last visit), and with
+    `unseen_only` not opened, saved or dismissed since."""
     baseline = since if since is not None else saved.last_viewed_at or saved.created_at
     return matching_ids(
         session,
@@ -148,6 +150,7 @@ def new_job_ids(
         profiles=profiles,
         blocklist=blocklist,
         first_seen_after=baseline,
+        unseen_only=unseen_only,
     )
 
 

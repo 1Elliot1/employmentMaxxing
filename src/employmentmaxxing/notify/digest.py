@@ -115,7 +115,8 @@ def since_for(session: Session, now: datetime) -> datetime:
     return datetime.fromisoformat(last) if last else now - timedelta(days=1)
 
 
-def _job_line(job: Job, postings: list[Posting]) -> DigestJob:
+def job_line(job: Job, postings: list[Posting]) -> DigestJob:
+    """A job as the emails show it, with the best of its listings."""
     links = source_links(postings)
     score = job.score or 0
     return DigestJob(
@@ -155,7 +156,7 @@ def build_digest(
         lines = []
         for job in jobs[:MAX_JOBS_PER_SEARCH]:
             postings = list(session.scalars(select(Posting).where(Posting.job_id == job.id)))
-            lines.append(_job_line(job, postings))
+            lines.append(job_line(job, postings))
         digest.sections.append(DigestSection(saved.name, tuple(lines)))
     today = now.astimezone(tz).date()
     due = session.scalars(

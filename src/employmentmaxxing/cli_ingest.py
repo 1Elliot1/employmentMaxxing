@@ -15,7 +15,17 @@ from employmentmaxxing.connectors.registry import connector_ids
 from employmentmaxxing.errors import EmploymentMaxxingError
 from employmentmaxxing.ingest.orchestrator import Orchestrator
 from employmentmaxxing.ingest.runs import RefreshReport
+from employmentmaxxing.notify.alerts import run_alerts
 from employmentmaxxing.runtime import AppContext, open_context
+
+_ALERTED = {
+    "sent": "Alert sent: {}.",
+    "empty": "No alert: {}.",
+    "limit": "No alert: {}.",
+    "not_configured": "Alert not sent: {}. See 'Daily email' in the README.",
+    "failed": "Alert not sent: {}.",
+}
+_NOT_SENT = ("not_configured", "failed")
 
 
 async def run_refresh(
@@ -41,6 +51,9 @@ def refresh(
     profile: Annotated[
         str | None, typer.Option("--profile", help="Only this role profile's searches (its id).")
     ] = None,
+    alert: Annotated[
+        bool, typer.Option("--alert", help="Then email new Strong matches (for scheduled tasks).")
+    ] = False,
 ) -> None:
     """Fetch new jobs from every enabled source now."""
     unknown = sorted(set(source or []) - set(connector_ids()))
@@ -54,17 +67,22 @@ def refresh(
         raise typer.Exit(code=1) from exc
     try:
         report = asyncio.run(run_refresh(ctx, source or None, company, profile))
+        alerted = run_alerts(ctx, ctx.clock.now()) if alert else None
     finally:
         ctx.close()
     if not report.runs:
         typer.echo("Nothing to refresh: no watched companies and no searches. Add companies or sources.")
-        return
     for run in report.runs:
         line = f"  {run.status.upper():12} {run.source:12} {run.target:30} fetched {run.fetched:4}"
         line += f"  new {run.new:4}"
         typer.echo(line + (f"  ({run.error})" if run.error else ""))
-    counts = ", ".join(f"{count} {status}" for status, count in sorted(report.by_status().items()))
-    typer.echo(f"\nDone: {counts}.")
+    if report.runs:
+        counts = ", ".join(f"{count} {status}" for status, count in sorted(report.by_status().items()))
+        typer.echo(f"\nDone: {counts}.")
+    if alerted is not None:
+        typer.echo(_ALERTED[alerted.status].format(alerted.detail), err=alerted.status in _NOT_SENT)
+        if alerted.status in _NOT_SENT:
+            raise typer.Exit(code=1)
 
 
 @app.command()

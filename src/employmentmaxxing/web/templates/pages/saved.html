@@ -10,12 +10,26 @@
   {% if digest_enabled and not mail_missing %}
   <p>Once a day after {{ digest_time }}, while the app is running, you get an email with new jobs scoring {{ digest_min_score }} or more from searches with <strong>Email me</strong> on, plus follow-ups that are due. If there's nothing new, nothing is sent.</p>
   {% elif digest_enabled %}
-  <p class="notice">The daily email is on, but it isn't set up yet: missing {{ mail_missing|join(", ") }}. Fill them in under <a href="/settings#daily-email">Daily email in Settings</a>.</p>
+  <p class="notice">The daily email is on, but it isn't set up yet: missing {{ mail_missing|join(", ") }}. Fill them in under <a href="/settings#daily-email">Daily email and alerts in Settings</a>.</p>
   {% else %}
-  <p>The daily email is off. Turn it on under <a href="/settings#daily-email">Daily email in Settings</a>: it needs your email provider's server name and an app password ("Daily email" in the README explains app passwords).</p>
+  <p>The daily email is off. Turn it on under <a href="/settings#daily-email">Daily email and alerts in Settings</a>: it needs your email provider's server name and an app password ("Daily email" in the README explains app passwords).</p>
   {% endif %}
   {% if digest.status %}
   <p class="muted">Last digest: {{ {"sent": "sent", "empty": "nothing new, so nothing was sent", "failed": "couldn't be sent", "not_configured": "not set up"}.get(digest.status, digest.status) }}{% if digest.at %} ({{ digest.date }}){% endif %}{% if digest.status == "failed" %}: {{ digest.detail }}{% endif %}.</p>
+  {% endif %}
+</section>
+
+<section class="digest-box" aria-labelledby="alerts-heading">
+  <h2 id="alerts-heading">Alerts</h2>
+  {% if alerts_enabled and not mail_missing %}
+  <p>When a refresh finds Strong matches (score {{ strong }} or more) in searches with <strong>Email me</strong> on, you get an email within a few minutes, at most {{ alerts_per_day }} a day, while the app is running. Each job is sent once, and jobs you've already opened are left out.</p>
+  {% elif alerts_enabled %}
+  <p class="notice">Alerts are on, but email isn't set up yet: missing {{ mail_missing|join(", ") }}. Fill them in under <a href="/settings#daily-email">Daily email and alerts in Settings</a>.</p>
+  {% else %}
+  <p>Alerts are off. Turn on "Email Strong matches right away" under <a href="/settings#daily-email">Daily email and alerts in Settings</a> to hear about the best new jobs without waiting for the daily email.</p>
+  {% endif %}
+  {% if alert.status %}
+  <p class="muted">Last check: {{ {"sent": "sent " ~ alert.detail, "empty": "no new strong matches, so nothing was sent", "limit": "new strong matches, but today's alerts are used up", "failed": "couldn't be sent", "not_configured": "not set up"}.get(alert.status, alert.status) }} ({{ time_tag(alert_at) }}){% if alert.status == "failed" %}: {{ alert.detail }}{% endif %}.</p>
   {% endif %}
 </section>
 {% endblock %}

@@ -88,7 +88,9 @@ EmploymentMaxxing can email you once a day: new jobs scoring 55 or more from sav
    smtp_from = "you@gmail.com"
    digest_to = "you@gmail.com"
    ```
-4. Restart EmploymentMaxxing. Check it with `employmentmaxxing digest` (shows what would be sent) and `employmentmaxxing digest --send`.
+4. Restart EmploymentMaxxing. (You can also fill in steps 2 and 3 on the Settings page, without a restart.) Check it with `employmentmaxxing digest` (shows what would be sent) and `employmentmaxxing digest --send`.
+
+**Alerts for the best jobs:** tick "Email Strong matches right away" in Settings and new jobs scoring 75 or more, from searches with **Email me** on, are emailed as soon as a refresh has found them. That's at most 3 emails a day (you can change it), and each job is sent once. The app refreshes every 6 hours; a lower "Refresh sources every (hours)" in Settings means faster alerts. In `config.toml` these are `alerts_enabled` and `alerts_per_day`.
 
 ## Claude board finder (optional, paid)
 Some companies' sites don't show which job board they use, so adding the company finds nothing. The board finder asks Claude to read that company's pages, follow its "open positions" links and check likely job boards for you. It's offered when the check finds no board, when the careers page refuses the check or can't be reached, and when the page links a board that no longer exists. It's off unless you turn it on, runs only when you click **Ask Claude to look for the board** for one company, and nothing is added until you click **Watch**. A board with no open jobs is shown as such, since it's often one the company stopped using.
@@ -123,7 +125,7 @@ To install it: close EmploymentMaxxing, run `uv sync --extra scrapers` in this f
 - **Adding a company by its website doesn't always work.** On 71 real companies it found the job board for 27 from the website alone and 31 from the careers page. Many sites build their pages with scripts or turn programs away. Then paste the address of the job board itself (often behind "View all jobs"), or use the board finder.
 - **A company's own careers page** (one without a supported job board) is read one job at a time, so at most 50 of its jobs are followed.
 - **A careers page can link another company's board.** When the board's name doesn't look like the company's, the check says so; it can't catch a wrong board with a similar name.
-- **The daily email** is sent only while the app is running (or from a scheduled task with `employmentmaxxing digest --send`).
+- **The daily email and alerts** are sent only while the app is running (or from a scheduled task with `employmentmaxxing digest --send` and `employmentmaxxing refresh --alert`).
 - **One person per copy.** It runs on your computer for you; there are no accounts and no sync between computers (export and import your setup instead).
 
 ## Adding a connector

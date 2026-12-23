@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Form, Request
@@ -12,8 +13,9 @@ from sqlalchemy import select
 from employmentmaxxing.db.models import Posting, SavedSearch
 from employmentmaxxing.errors import InvalidInput, NotFound
 from employmentmaxxing.jobs import DISMISS_REASONS, set_state
+from employmentmaxxing.notify.alerts import STRONG, alert_state
 from employmentmaxxing.notify.digest import digest_state
-from employmentmaxxing.notify.mailer import missing_mail_settings
+from employmentmaxxing.notify.mailer import MAIL_LABELS, missing_mail_settings
 from employmentmaxxing.profiles import load_profiles
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.saved_searches import (
@@ -46,6 +48,7 @@ def _saved_context(ctx: AppContext) -> dict[str, Any]:
         rows = list_saved(session, now=now, tz=tz, profiles=profiles, blocklist=blocklist(ctx))
         last = last_full_refresh(session)
         digest = digest_state(session)
+        alert = alert_state(session)
     return {
         "active": "saved",
         "rows": rows,
@@ -54,7 +57,12 @@ def _saved_context(ctx: AppContext) -> dict[str, Any]:
         "digest_enabled": ctx.settings.digest_enabled,
         "digest_time": ctx.settings.digest_time,
         "digest_min_score": ctx.settings.digest_min_score,
-        "mail_missing": missing_mail_settings(ctx.settings, ctx.secrets),
+        "alert": alert,
+        "alert_at": datetime.fromisoformat(alert["at"]) if alert.get("at") else None,
+        "alerts_enabled": ctx.settings.alerts_enabled,
+        "alerts_per_day": ctx.settings.alerts_per_day,
+        "strong": STRONG,
+        "mail_missing": [MAIL_LABELS[name] for name in missing_mail_settings(ctx.settings, ctx.secrets)],
     }
 
 

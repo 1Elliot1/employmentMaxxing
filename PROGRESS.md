@@ -3,12 +3,12 @@
 Update this file as you work. A milestone is checked only after `milestone-gate` passes, and its gate report is pasted below it.
 
 ## Where to pick up (read this first)
-*Updated 2026-12-22. The next steps come first; the history of what merged follows.*
+*Updated 2026-12-23. The next steps come first; the history of what merged follows.*
 
-- **State on 2026-12-22:** `main` has everything through PR #45 (adding a company by its website, D-117).
+- **State on 2026-12-23:** `main` has everything through PR #46 (alerts for Strong matches, D-118).
   Every PR since #31 passed CI on Linux, Windows and macOS, except that GitHub had no Mac free for
   PR #39 in three tries (the same code passed on macOS from `main` right after the merge, run 86) and
-  for PR #44 in two; PR #45 contains that code and runs on macOS again.
+  for PR #44 in two (PR #45, which contains that code, passed on macOS).
 - **The independent code review is done** (2026-12-22, PR #37): P-057 to P-160 in `docs/PROBLEMS.md`,
   22 of them marked "Blocks v1.0.0". The seven that could lose what the user entered (P-080, P-081,
   P-097 to P-101) are fixed in PR #38 (D-110), the eight in refreshes and matching (P-057 to
@@ -22,9 +22,9 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   while it's open, no hosting (D-109).
 - **Next, in order** (the owner's picks, D-106):
   1. **C4, the v1.0.0 release**, led by the owner, once the 3 blockers above are fixed.
-  2. **The rest of the ROADMAP**, priority 2: item 4 (faster alerts). Item 2's enterprise systems (iCIMS, Taleo,
-     SuccessFactors) are on hold until the owners' own bulk adds show a "Not supported yet" row for
-     one (D-106).
+  2. **The rest of the ROADMAP** is on hold: item 2's enterprise systems (iCIMS, Taleo, SuccessFactors)
+     until the owners' own bulk adds show a "Not supported yet" row for one (D-106), and item 3's
+     Superpath feed until the owner picks it. 60 known problems wait in `docs/PROBLEMS.md`.
   - **Checks before each merge (D-104):** the full gate on Windows (`run_gate.py --milestone 8`,
     about 10 minutes, Q11 best on mains power) and CI green on Linux, Windows and macOS. The
     repository is public, so GitHub's runners are free. `linux_gate.sh` in WSL Ubuntu
@@ -56,6 +56,8 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   - **Item 1, add a company by its website: merged** (PR #45, D-117; gate report below). The app follows
     a site's own careers links to the board. On the 71 companies of `docs/eval/careers-pages.txt`, without
     Claude: 27 boards from the home page (1 before) and 31 from the careers page (23 before).
+  - **Item 4, alerts for Strong matches: merged** (PR #46, D-118; gate report below). An email right after
+    a refresh, for searches with "Email me" on, with its own switch and a limit per day.
   - **Item 9, contacts and referrals per company: merged** (PR #12, D-089; gate report below). The
     People page (`/people`), linked from every Companies row, job pages and the Tracker drawer.
   - **Ideas for later:** the owner's "up-and-coming companies" idea was brainstormed in ROADMAP (signals,
@@ -277,6 +279,12 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+
+### Alerts for Strong matches: ROADMAP item 4, D-118, with P-167 (2026-12-23)
+- Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 2,082 tests (0 skipped), coverage 96.4% (lines and branches), E2E and axe pass, perf within budget, 107 AT IDs.
+- Changes (D-118): new `notify/alerts.py`, asked by the scheduler after each finished full refresh; settings `alerts_enabled` (off) and `alerts_per_day` (3); the switch in Settings and the state on Saved searches; `refresh --alert`. P-167: missing mail settings have the labels of the Settings page.
+- New tests: `tests/integration/test_alerts.py` (AT-ALERT-01, AT-ALERT-02: which jobs, once each, the limit per local day, one attempt per refresh, the pages, the command). 46 wrong versions were tried one at a time in throwaway copies; each failed at least one test.
+- Looked at in the browser with sample data, at desktop and phone width. Not done: no email went through a real mail server.
 
 ### Add a company by its website: ROADMAP item 1, D-117, with P-063, P-065, P-067, P-068, P-075 to P-077 and P-164 to P-166 (2026-12-22)
 - Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 2,063 tests (0 skipped), coverage 96.4% (lines and branches), E2E and axe pass, perf within budget, 105 AT IDs.

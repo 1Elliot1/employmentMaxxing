@@ -1,6 +1,7 @@
 """The in-app scheduler (FR-208, FR-802, D-109): while EmploymentMaxxing is running it refreshes
-every `refresh_interval_hours`, sends the daily email digest at `digest_time`, and makes the day's
-automatic backup (before that tick's refresh, so it holds the data as it was).
+every `refresh_interval_hours`, sends the daily email digest at `digest_time`, emails Strong matches
+once a refresh has finished (D-118), and makes the day's automatic backup (before that tick's
+refresh, so it holds the data as it was).
 
 - The next refresh is due `refresh_interval_hours` after the last finished full refresh. That
   moment is stored in the database, so it survives restarts. Never refreshed: due now.
@@ -77,13 +78,15 @@ def next_refresh_at(
 @dataclass(frozen=True)
 class TickResult:
     """What one tick did: refresh is started, busy (skipped) or not_due; digest is the digest's
-    outcome when it was due (sent, empty, failed, not_configured) or None; backup is the file
-    name of the day's backup when this tick made it, "failed", or None."""
+    outcome when it was due (sent, empty, failed, not_configured) or None; alert is the same for the
+    Strong matches of a refresh that has finished; backup is the file name of the day's backup when
+    this tick made it, "failed", or None."""
 
     refresh: str
     next_refresh_at: datetime
     digest: str | None = None
     backup: str | None = None
+    alert: str | None = None
 
 
 class Scheduler:
@@ -95,12 +98,14 @@ class Scheduler:
         runner: RefreshRunner,
         *,
         digest: Callable[[datetime], str | None] | None = None,
+        alerts: Callable[[datetime], str | None] | None = None,
         backup: Callable[[], BackupInfo | None] | None = None,
         tick_seconds: float = DEFAULT_TICK_SECONDS,
     ) -> None:
         self.ctx = ctx
         self.runner = runner
         self.digest = digest
+        self.alerts = alerts
         self.backup = backup
         self.tick_seconds = tick_seconds
         self._stop = threading.Event()
@@ -114,7 +119,7 @@ class Scheduler:
 
     def tick(self) -> TickResult:
         """Back up if today's backup isn't made yet, start a refresh if one is due and none is
-        running, and send the digest if it's due."""
+        running, send the digest if it's due, and email the last refresh's Strong matches."""
         backup = self._backup()
         now = self.ctx.clock.now()
         with self.ctx.session_factory() as session:
@@ -128,7 +133,10 @@ class Scheduler:
         if refresh == "started":
             log.info("scheduled refresh started", extra={"due_at": due_at.isoformat()})
         digest = self.digest(now) if self.digest is not None else None
-        return TickResult(refresh=refresh, next_refresh_at=due_at, digest=digest, backup=backup)
+        alert = None
+        if self.alerts is not None and not self.runner.is_running():  # scores come at a refresh's end
+            alert = self.alerts(now)
+        return TickResult(refresh=refresh, next_refresh_at=due_at, digest=digest, backup=backup, alert=alert)
 
     def _backup(self) -> str | None:
         now = self.ctx.clock.now()
