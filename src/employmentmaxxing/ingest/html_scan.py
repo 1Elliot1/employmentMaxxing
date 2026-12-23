@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from typing import Any
@@ -41,6 +42,7 @@ class PageScan:
 
     urls: list[str] = field(default_factory=list)
     links: list[str] = field(default_factory=list)
+    anchors: list[tuple[str, str]] = field(default_factory=list)  # each link with the words on it
     json_ld: list[Any] = field(default_factory=list)
     title: str = ""  # the page's <title>, whitespace collapsed (P-038 compares it with a board's name)
 
@@ -55,16 +57,24 @@ class _Scanner(HTMLParser):
         self._in_title = False
         self._title: list[str] = []
         self._buffer: list[str] = []
+        self._link: tuple[str, str] | None = None  # the open <a>: its address, and a label if it has no text
+        self._link_text: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
         for name in ("href", "src", "data-src", "action"):
-            value = values.get(name)
-            if value and not value.startswith(("#", "mailto:", "tel:", "javascript:", "data:")):
-                absolute = urljoin(self.base_url, value.strip())
-                self.scan.urls.append(absolute)
-                if tag == "a" and name == "href":
-                    self.scan.links.append(absolute)
+            value = (values.get(name) or "").strip()
+            if not value or value.startswith(("#", "mailto:", "tel:", "javascript:", "data:")):
+                continue
+            try:
+                absolute = urljoin(self.base_url, value)
+            except ValueError:  # "http://[oops": skip this one, not the rest of the page (P-067)
+                continue
+            self.scan.urls.append(absolute)
+            if tag == "a" and name == "href":
+                self.scan.links.append(absolute)
+                self._end_link()
+                self._link = (absolute, values.get("aria-label") or values.get("title") or "")
         if tag == "title" and not self.scan.title:
             self._in_title = True
         if tag == "script":
@@ -72,7 +82,21 @@ class _Scanner(HTMLParser):
             self._in_json_ld = (values.get("type") or "").strip().lower() == "application/ld+json"
             self._buffer = []
 
+    def _end_link(self) -> None:
+        if self._link is not None:
+            address, label = self._link
+            text = " ".join("".join(self._link_text).split()) or label
+            self.scan.anchors.append((address, text[:200]))
+        self._link, self._link_text = None, []
+
+    def close(self) -> None:
+        """Finish the page, counting a link that was never closed."""
+        super().close()
+        self._end_link()
+
     def handle_endtag(self, tag: str) -> None:
+        if tag == "a":
+            self._end_link()
         if tag == "title" and self._in_title:
             self._in_title = False
             self.scan.title = " ".join("".join(self._title).split())[:300]
@@ -90,6 +114,8 @@ class _Scanner(HTMLParser):
             self._buffer.append(data)
         elif self._in_title:
             self._title.append(data)
+        elif self._link is not None:
+            self._link_text.append(data + " ")
 
     def _add_json_ld(self, text: str) -> None:
         cleaned = text.strip().removeprefix("<!--").removesuffix("-->").strip()
@@ -181,6 +207,14 @@ def job_postings(scan: PageScan) -> list[dict[str, Any]]:
     for block in scan.json_ld:
         postings.extend(_walk(block))
     return postings
+
+
+def hiring_company(posting: Mapping[str, Any]) -> str:
+    """The employer a JobPosting names, or an empty string."""
+    company = posting.get("hiringOrganization")
+    if isinstance(company, dict):
+        company = company.get("name")
+    return " ".join(company.split())[:200] if isinstance(company, str) else ""
 
 
 def registrable_domain(host: str) -> str:

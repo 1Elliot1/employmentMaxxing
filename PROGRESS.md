@@ -5,9 +5,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 ## Where to pick up (read this first)
 *Updated 2026-12-22. The next steps come first; the history of what merged follows.*
 
-- **State on 2026-12-22:** `main` has everything through PR #44 (resume and cover-letter versions, D-116).
+- **State on 2026-12-22:** `main` has everything through PR #45 (adding a company by its website, D-117).
   Every PR since #31 passed CI on Linux, Windows and macOS, except that GitHub had no Mac free for
-  PR #39 in three tries; the same code passed on macOS from `main` right after the merge (run 86).
+  PR #39 in three tries (the same code passed on macOS from `main` right after the merge, run 86) and
+  for PR #44 in two; PR #45 contains that code and runs on macOS again.
 - **The independent code review is done** (2026-12-22, PR #37): P-057 to P-160 in `docs/PROBLEMS.md`,
   22 of them marked "Blocks v1.0.0". The seven that could lose what the user entered (P-080, P-081,
   P-097 to P-101) are fixed in PR #38 (D-110), the eight in refreshes and matching (P-057 to
@@ -21,8 +22,7 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   while it's open, no hosting (D-109).
 - **Next, in order** (the owner's picks, D-106):
   1. **C4, the v1.0.0 release**, led by the owner, once the 3 blockers above are fixed.
-  2. **The rest of the ROADMAP**, priority 2: item 1 (add a company by its website), then item 4
-     (faster alerts). Item 2's enterprise systems (iCIMS, Taleo,
+  2. **The rest of the ROADMAP**, priority 2: item 4 (faster alerts). Item 2's enterprise systems (iCIMS, Taleo,
      SuccessFactors) are on hold until the owners' own bulk adds show a "Not supported yet" row for
      one (D-106).
   - **Checks before each merge (D-104):** the full gate on Windows (`run_gate.py --milestone 8`,
@@ -53,6 +53,9 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     Companies say how long a company's jobs stay open and how often it posts the same role.
   - **Item 8, resume and cover-letter versions: merged** (PR #44, D-116; gate report below). Tracker >
     "Resumes and cover letters" keeps the files; applications name them, Insights compares them.
+  - **Item 1, add a company by its website: merged** (PR #45, D-117; gate report below). The app follows
+    a site's own careers links to the board. On the 71 companies of `docs/eval/careers-pages.txt`, without
+    Claude: 27 boards from the home page (1 before) and 31 from the careers page (23 before).
   - **Item 9, contacts and referrals per company: merged** (PR #12, D-089; gate report below). The
     People page (`/people`), linked from every Companies row, job pages and the Tracker drawer.
   - **Ideas for later:** the owner's "up-and-coming companies" idea was brainstormed in ROADMAP (signals,
@@ -274,6 +277,14 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+
+### Add a company by its website: ROADMAP item 1, D-117, with P-063, P-065, P-067, P-068, P-075 to P-077 and P-164 to P-166 (2026-12-22)
+- Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 2,063 tests (0 skipped), coverage 96.4% (lines and branches), E2E and axe pass, perf within budget, 105 AT IDs.
+- Changes (D-117): new `ingest/careers_links.py`; `ingest/detect.py` follows a site's own careers links and one job's page; "Found on" in the check, bulk add and `add-company`; job numbers from a company's own page carry its host (migration 0007, reversible); `ingest/ssrf.py` looks names up on a thread, limits a whole page to 20 s and turns bad addresses and damaged pages into messages.
+- New tests: `tests/integration/test_add_by_website.py` (AT-DET-04, AT-SEC-04), `tests/integration/connectors/test_careers_page_jobs.py` (the numbers, the migration both ways, waits and counts), `tests/unit/ingest/test_careers_links.py`, and more in `test_ssrf.py`. 104 wrong versions were tried one at a time in throwaway copies; each failed at least one test.
+- Measured on the 71 companies of `docs/eval/careers-pages.txt`, without Claude and at no cost: 27 boards from the home page (1 before), 31 from the careers page (23 before). All are the known right board (answer key of 2026-12-16) except Peloton's, which was wrong before and carries the warning. From the home page, 28 showed no board, 15 answered with an error and 1 couldn't be reached.
+- Tried in the browser with sample data and two real sites: calm.com led to its Greenhouse board, elevenlabs.io to its own careers page. That showed P-166 (42 jobs came in, 50 after the fix). Not done: migration 0007 wasn't tried on a copy of real data.
+
 ### Resume and cover-letter versions: ROADMAP item 8, D-116, with P-163 (2026-12-22)
 - Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1986 tests (0 skipped), coverage 96.3% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
 - Changes (D-116): new `tracker/documents.py`, `web/routes/documents.py` and the page Tracker > "Resumes and cover letters"; a `document` table and `application.cover_letter_version` (migration 0006, reversible); suggestions and download links on applications; two Insights tables; the cover-letter name in the CSV and the API. P-163: `app.css` styles email, link, password and time boxes like the others.

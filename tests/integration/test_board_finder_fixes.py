@@ -35,13 +35,15 @@ from employmentmaxxing.connectors.ats.ashby import NAME_CHARS, AshbyConnector, b
 from employmentmaxxing.db.models import AgentRun
 from employmentmaxxing.ingest.detect import NO_BOARD, PAGE_ERROR, UNREACHABLE, Detection, confirm, detect
 from employmentmaxxing.ingest.html_scan import scan_page
-from employmentmaxxing.match.board_names import looks_like, site_names
+from employmentmaxxing.match.board_names import looks_like, site_names, slug_names
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.settings_store import apply_to_context, save_secrets, save_settings
 from emx_agent import (
     CANARY_KEY,
     GH_API,
     GH_BOARD,
+    OPENINGS,
+    SCRIPTED_PAGE,
     START,
     START_PAGE,
     ScriptedClaude,
@@ -94,6 +96,7 @@ def routes() -> Router:
     return (
         Router()
         .add(START, START_PAGE)
+        .add(OPENINGS, SCRIPTED_PAGE)
         .add(BLOCKED, status_response(403))
         .add(REFUSED, raising(httpx.ConnectError("connection refused")))
         .add(UMBRELLA, html_page('<a href="https://job-boards.greenhouse.io/umbrella">Jobs</a>', "Umbrella"))
@@ -342,6 +345,15 @@ def test_P038_names_are_compared_loosely(
     page_url: str, title: str | None, board: list[str | None], close: bool
 ) -> None:
     assert looks_like(board, site_names(page_url, title)) is close
+
+
+@pytest.mark.parametrize(
+    ("slug", "close"),
+    [("globex/External", True), ("globex.na", True), ("globex", True), ("External/globex", False)],
+)
+def test_P165_the_companys_part_of_a_slug_is_its_name(slug: str, close: bool) -> None:
+    """An empty Workday board gives no name, and "globex/External" was said not to look like globex.com."""
+    assert looks_like(slug_names(slug), site_names("https://globex.com/careers", "Careers")) is close
 
 
 def test_P038_a_board_named_unlike_the_site_is_flagged(ctx: AppContext) -> None:

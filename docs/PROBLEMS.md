@@ -2,7 +2,7 @@
 
 Bugs and rough edges found while using the app, kept here so they can be fixed in batches ("patch
 rounds") instead of interrupting roadmap work. Pick any open item, fix it on a branch with its test,
-then move it to **Fixed** with the PR number. Number new items from P-164 (P-163 is the highest so far).
+then move it to **Fixed** with the PR number. Number new items from P-167 (P-166 is the highest so far).
 
 **Kind:** *bug* = something is wrong or untrue; *UX* = it works but is confusing or awkward.
 **Size:** S = under an hour or so; M = a few hours.
@@ -25,20 +25,10 @@ with a throwaway script, mocked answers and a temporary data folder. The eight t
   through another source's links are fetched at once (`ingest/orchestrator.py:457-464`) without the
   checks a normal refresh makes. With Greenhouse turned off, and again while it had asked the app to
   wait five hours, the refresh still called it. Fix: check `source_enabled` and `cooldown_until` there.
-- **P-063 · Bug · M · Two careers pages with the same job number overwrite each other's job.** The id
-  of a job read from a company's own page is the page's bare identifier (`connectors/ats/jsonld.py:126`)
-  and postings are matched by source and id alone (`ingest/store.py:204`). Acme's job 1001 and Globex's
-  job 1001 became one job, titled for Globex and filed under Acme. Fix: put the site's host in the id,
-  as BambooHR does with its company name, with a migration for the rows already there.
 - **P-064 · Bug · S · A refresh across midnight UTC at a month's end uses up the new month's calls.**
   `save_budget` (`ingest/budget.py:69-80`) writes the old month's count under the new month: with 195
   of Adzuna's 200 calls used on December 31, January started with 3 left. The daily count does the same
   each midnight. Fix: carry over only the calls made since the new period began.
-- **P-065 · Bug · S · Some bad addresses give "Something went wrong" in Add a company.** A host such as
-  `acme..com`, a redirect to a malformed address, or a page with damaged compression raises an error
-  that `safe_fetch` doesn't turn into a message (`ingest/ssrf.py:79`, `:124`, `:134-137`), though
-  `detect` promises never to raise. The two page cases were seen as error 500 on `/companies/check`.
-  Fix: raise `BlockedURL` or `SourceError` for these, which also covers the link check in P-057.
 - **P-066 · Bug · S · The "nothing changed" shortcut (ETag, FR-206) never helps, and fails if used.**
   Its memory lives in the HTTP client, and every refresh makes a new one
   (`ingest/refresh_manager.py:198`), so every board is downloaded in full each time. If a compressed
@@ -46,14 +36,6 @@ with a throwaway script, mocked answers and a temporary data folder. The eight t
   copy is already unpacked but still marked as compressed. Its test uses an uncompressed answer. Fix:
   drop the encoding and length headers from the saved copy, and keep the cache between refreshes, or
   remove it.
-- **P-067 · Bug · S · One malformed link hides every later link on a careers page.** `urljoin` raises on
-  a link like `http://[oops`, and `scan_page` stops reading there (`ingest/html_scan.py:46`, `:91`), so
-  a job board linked further down isn't found. Fix: skip that link and read on.
-- **P-068 · Bug · S · Three limits on fetching web pages could be removed without a test failing.**
-  Breaking each one in memory left the tests that touch it green: the 5 MB page limit and the
-  five-redirect limit as actually used (`test_ssrf.py` passes its own smaller limits), and the wait
-  between requests and call count when reading company careers pages (`polite_safe_fetch`). Fix: test
-  the default limits, and assert spacing and `http_calls` for a careers page with several job pages.
 - **P-069 · Bug · S · One failed start of the E2E demo server fails 60 tests and hides why.** Probably
   what happened in the gate run of 2026-12-21 (60 of 72 failed). Exactly 60 of the 72 tests use the
   shared `demo_server` (`tests/e2e/conftest.py:110`). pytest tries it once and repeats the failure for
@@ -73,17 +55,6 @@ with a throwaway script, mocked answers and a temporary data folder. The eight t
   the source said "too many requests" count as done when the next starting point is saved
   (`ingest/orchestrator.py:499-505`). With six queries and a limit at the third, three refreshes in a
   row ran only the first two. Affects sources with a call budget. Fix: don't count those skips.
-- **P-075 · Bug · S · A slow name lookup freezes every page.** `check_url` looks the host up with a
-  blocking call (`ingest/ssrf.py:33`, `:79`), and Add a company runs it on the web server's own loop.
-  With a lookup that takes 2 s, a request to `/api/health` waited 2 s too. Fix: run the lookup in a
-  thread (`asyncio.to_thread`).
-- **P-076 · Bug · S · The 10-second limit on fetching a page is per read, not in total.** A page that
-  sends a little at a time holds the check or the refresh open (`ingest/ssrf.py:119`): with the limit
-  set to 0.5 s, a slow local server kept it busy for 4 s. Fix: put `asyncio.timeout` round the fetch.
-- **P-077 · Bug · S · Checking a company's own careers page can take most of a minute.** `confirm` asks
-  for one page and no details (`ingest/detect.py:166-177`), but `connectors/ats/jsonld.py:71` opens up to
-  50 linked job pages, a second apart, whatever it was asked: 51 requests and 50 s of waiting for a page
-  with 60 links, and again on Add. Fix: read only the careers page when `max_details` is 0.
 - **P-078 · Bug · S · Watching a company whose source is off says its jobs are coming.**
   `fetch_companies` reports that it started (`ingest/refresh_manager.py:101-113`), but the refresh skips
   a source that's turned off: no request, no error. Fix: check that first, and say the source is off.
@@ -238,7 +209,7 @@ round.
   only the app's own errors are caught (`agent/tools.py:289`). A job board that answers with a web page,
   damaged compression, and links like `http://[acme]/jobs` each stopped the run with an error after money
   was spent; `acme..example` does the same through P-065. In `find-board` the whole list ends. The causes
-  are P-057 and P-065. Fix: catch any other exception there, log it and give Claude a tool error.
+  were P-057 and P-065, both fixed since. Fix: catch any other exception there, log it and give Claude a tool error.
 - **P-127 · Bug · M · A small, badly formed page can keep the finder busy for minutes or hours
   (security).** Python's HTML parser gets very slow on unfinished tags, and `digest_page`
   (`agent/tools.py:183`) parses up to 5 MB with no time limit. With Python 3.12.5, 25 kB of repeated
@@ -263,8 +234,8 @@ round.
   (`tests/integration/test_board_finder.py`). Fix: a test for each.
 - **P-131 · Bug · S · One malformed link hides the rest of the page from Claude.** `urljoin` raises on
   `http://[site]/x` and `digest_page` stops reading there (`agent/tools.py:124`), so a Greenhouse link
-  after it never reached Claude. `scan_page` has the same mistake (P-067). Fix: skip that link and read
-  on, with one helper for both.
+  after it never reached Claude. `scan_page` had the same mistake (P-067, fixed). Fix: skip that link and
+  read on, with one helper for both.
 - **P-132 · Bug · S · Pages without `</head>` reach Claude with no text.** HTML allows leaving that tag
   out, but `_Digest` skips everything up to it (`agent/tools.py:103`), so the text was empty and every
   link had an empty name. Fix: stop skipping when `<body>` or any other body element starts.
@@ -394,6 +365,56 @@ salary scored as structured, the approximate date). 89 of Superpath's 161 jobs m
 employer's posting, and where the board's date is newer the job says "Date refreshed".
 
 ## Fixed
+
+Fixed in PR #45 (adding a company by its website, D-117): seven from area 1 of the independent code
+review, and three found while building it (P-164 to P-166), 2026-12-22. File and line numbers are from
+before the fix.
+
+- **P-063 · Bug · M · Two careers pages with the same job number overwrite each other's job.** The id
+  of a job read from a company's own page is the page's bare identifier (`connectors/ats/jsonld.py:126`)
+  and postings are matched by source and id alone (`ingest/store.py:204`). Acme's job 1001 and Globex's
+  job 1001 became one job, titled for Globex and filed under Acme.
+  **Fixed:** a job's id starts with its careers page's host (`acme.com:1001`), and migration 0007
+  rewrites the ids already stored, so no job is added twice.
+- **P-065 · Bug · S · Some bad addresses give "Something went wrong" in Add a company.** A host such as
+  `acme..com`, a redirect to a malformed address, or a page with damaged compression raises an error
+  that `safe_fetch` doesn't turn into a message (`ingest/ssrf.py:79`, `:124`, `:134-137`), though
+  `detect` promises never to raise. The two page cases were seen as error 500 on `/companies/check`.
+  **Fixed:** each of them is a `BlockedURL` or `SourceError` with a message.
+- **P-067 · Bug · S · One malformed link hides every later link on a careers page.** `urljoin` raises on
+  a link like `http://[oops`, and `scan_page` stops reading there (`ingest/html_scan.py:46`, `:91`), so
+  a job board linked further down isn't found.
+  **Fixed:** that link is skipped.
+- **P-068 · Bug · S · Three limits on fetching web pages could be removed without a test failing.**
+  Breaking each one in memory left the tests that touch it green: the 5 MB page limit and the
+  five-redirect limit as actually used (`test_ssrf.py` passes its own smaller limits), and the wait
+  between requests and call count when reading company careers pages (`polite_safe_fetch`).
+  **Fixed:** tests use the default limits, and one reads a careers page with several job pages and
+  checks the waits and the count.
+- **P-075 · Bug · S · A slow name lookup freezes every page.** `check_url` looks the host up with a
+  blocking call (`ingest/ssrf.py:33`, `:79`), and Add a company runs it on the web server's own loop.
+  With a lookup that takes 2 s, a request to `/api/health` waited 2 s too.
+  **Fixed:** the lookup runs on a thread.
+- **P-076 · Bug · S · The 10-second limit on fetching a page is per read, not in total.** A page that
+  sends a little at a time holds the check or the refresh open (`ingest/ssrf.py:119`): with the limit
+  set to 0.5 s, a slow local server kept it busy for 4 s.
+  **Fixed:** a page gets 20 s in all, on top of the 10 s for each read.
+- **P-077 · Bug · S · Checking a company's own careers page can take most of a minute.** `confirm` asks
+  for one page and no details (`ingest/detect.py:166-177`), but `connectors/ats/jsonld.py:71` opens up to
+  50 linked job pages, a second apart, whatever it was asked: 51 requests and 50 s of waiting for a page
+  with 60 links, and again on Add.
+  **Fixed:** only the careers page is read, and its job links are counted.
+- **P-164 · Bug · S · A company read from its own careers page is called "Https:".** The name was made
+  from the board's short code, which is a whole address there. **Fixed:** the employer named in the
+  page's job data, or else the site's name. Companies already saved as "Https:" need a Rename.
+- **P-165 · Bug · S · An empty Workday or Teamtailor board gets a false "doesn't look like" warning.**
+  Its code is "globex/External" or "globex.na" and with no jobs nothing else names the company, so it
+  was compared as a whole with globex.com. **Fixed:** the company's part of the code counts too.
+- **P-166 · Bug · S · Links that filter a list of jobs take the place of jobs.** At most 50 pages are
+  opened on a company's own careers page, in the order they're linked. On ElevenLabs' page eight were
+  the list itself and filters such as "?department=Finance", so 42 jobs came in instead of 50, and the
+  notice said "Getting its 74 jobs". **Fixed:** single jobs are opened first, and the notice says how
+  many are fetched.
 
 Fixed in PR #44 (found while adding resume versions, 2026-12-22).
 

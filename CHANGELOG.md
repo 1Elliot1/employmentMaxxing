@@ -7,10 +7,19 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 v1.0.0 will be tagged once the owners sign off after a fresh install with the launchers on both their machines (ACCEPTANCE §6, ROADMAP C4). CI already passes on Linux, Windows and macOS.
 
 ### Added
+- Add a company by its website: type `acme.com` and the app follows the site's own "Careers" links to the job board, and says where it found it. Works for a whole list and in `add-company` too.
 - Resumes and cover letters: keep the versions you send in the Tracker, pick one on each application and open it from there with one click. Insights shows which version gets replies. The files stay on this computer and are part of your backups.
 - How a company hires: job pages and the Companies page say how long its jobs usually stay open, how often it posts the same role and whether it often lists the same job again. This comes from the jobs the app has seen, so it appears once there's enough history, usually after a few weeks.
 - `employmentmaxxing restore` puts a backup back when the app can't start. If the database is damaged, the launcher's window says so and offers the newest good backup.
 - "Companies to hide" in Settings: jobs from these companies never show up, not in any search, not on Today and not in the daily email. The list is part of the setup export.
+
+### Fixed (adding companies, D-117)
+- Two companies whose own careers pages use the same job number no longer overwrite each other's jobs.
+- A company read from its own careers page gets its real name instead of "Https:". If you already have one called that, use Rename on its row.
+- Checking a company's own careers page takes a few seconds instead of up to a minute, and the rest of the app stays responsive while a slow website is looked up.
+- On a company's own careers page, links that only filter the list no longer take the place of jobs, and the notice says how many jobs are really fetched.
+- Workday and Teamtailor boards no longer get a wrong "doesn't look like this company" warning when they have no open jobs.
+- Bad addresses, damaged pages, malformed links and very slow sites give a clear message instead of "Something went wrong".
 
 ### Fixed (pages)
 - Email, link, password and time boxes look like the other boxes.

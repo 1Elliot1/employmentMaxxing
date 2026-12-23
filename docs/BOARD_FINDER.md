@@ -1,7 +1,7 @@
 # Claude board finder: design and threat model (D-094)
 
-Adding a company by its careers page fails on most real pages (P-021: a board was found on 22 of
-72), because the page builds its job list with JavaScript, hides the board one or two links deep, or
+Adding a company by its careers page failed on most real pages when this was built (P-021: a board was found on 22 of
+72; since D-117 the app follows careers links itself and finds 31 of 71, so Claude is needed less often), because the page builds its job list with JavaScript, hides the board one or two links deep, or
 names it only inside a script. The board finder is an optional, paid helper for those cases: Claude
 reads the careers page through tools the app controls, follows the company's own links, and checks
 candidate job-board links against the boards' real APIs. Off by default, it runs only when you click

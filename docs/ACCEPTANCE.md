@@ -70,6 +70,7 @@ For **each** connector (`greenhouse, lever, ashby, smartrecruiters, workable, wo
 - **AT-DET-01** URL table test: at least 3 URL variants for each of Greenhouse, Lever (global + EU), Ashby, SmartRecruiters, Workable and Workday (`wdN` host with and without locale, and the `myworkdaysite` form) resolve to the right `ats_type` and slug/tenant/site.
 - **AT-DET-02** A careers page fixture with an embedded Greenhouse iframe → greenhouse/`acme`. A page with only JSON-LD `JobPosting` → `jsonld`. A page with `*.icims.com` → `unsupported:icims`. A plain page → `unknown`.
 - **AT-DET-03** `add-company` confirms with one API call and stores the job count. A 404 slug → a friendly error and nothing saved.
+- **AT-DET-04** (phase 2, D-117) A company's home page without a board → its own careers links are followed, a page or two deep, to the board; the result says which page it was found on. At most four careers pages and one job page are opened, never another company's site or a private address.
 - **AT-DISC-01** A JobSpy/Adzuna posting whose direct URL is `https://boards.greenhouse.io/globex/jobs/42` creates company `globex` (`discovered_via=jobspy`, `watched=true`), triggers a board fetch in the same refresh, and, when job 42 is in that board fixture, ends up as **one** job with 2 postings and `verified=true`.
 - **AT-DISC-02** `max_watched_companies=2` → a 3rd discovered company is created with `watched=false` and is listed under Discovered.
 - **AT-DISC-03** An ignored company is never auto-watched again.

@@ -114,6 +114,12 @@ def site_names(page_url: str, title: str | None = None) -> set[str]:
     return names
 
 
+def slug_names(slug: str) -> list[str]:
+    """The names in a board's slug: the company's part alone counts too, since Workday's is
+    "globex/External" and Teamtailor's can be "globex.na" (P-165)."""
+    return [slug, slug.split("/")[0].split(".")[0]]
+
+
 def looks_like(board_names: Iterable[str | None], names: set[str]) -> bool:
     """True when any of the board's names (its slug, its own name) is close to one of the site's."""
     boards = {squash(name) for name in board_names if name}

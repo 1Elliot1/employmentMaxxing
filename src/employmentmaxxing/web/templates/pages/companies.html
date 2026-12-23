@@ -8,12 +8,12 @@
 <section aria-labelledby="add-heading" class="add-company">
   <h2 id="add-heading">Add a company</h2>
   <form method="post" action="/companies/check" hx-post="/companies/check" hx-target="#check-result" hx-indicator="#check-loading">
-    <label for="company-url">Careers page or job board address</label>
+    <label for="company-url">Company website, careers page or job board address</label>
     <div class="query-row">
-      <input id="company-url" name="url" type="text" required placeholder="e.g. https://acme.com/careers" aria-describedby="company-url-help">
+      <input id="company-url" name="url" type="text" required placeholder="e.g. acme.com" aria-describedby="company-url-help">
       <button type="submit">Find job board</button>
     </div>
-    <p id="company-url-help" class="help">Works with Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Workday, Oracle, BambooHR, Teamtailor and Jobvite boards, and careers pages that publish job data.</p>
+    <p id="company-url-help" class="help">A website is enough: the app follows its "Careers" link to the job board. Works with Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Workday, Oracle, BambooHR, Teamtailor and Jobvite boards, and careers pages that publish job data.</p>
   </form>
   <p id="check-loading" class="htmx-indicator" role="status">Checking…</p>
   <div id="check-result" aria-live="polite"></div>
@@ -21,7 +21,7 @@
   <details class="bulk-add" id="bulk-add"{% if bulk.items or bulk.problems %} open{% endif %}>
     <summary>Add several companies at once</summary>
     <form method="post" action="/companies/bulk" hx-post="/companies/bulk" hx-target="#bulk-status" hx-swap="outerHTML">
-      <label for="bulk-links">Careers pages or job board addresses, one per line</label>
+      <label for="bulk-links">Company websites, careers pages or job board addresses, one per line</label>
       <textarea id="bulk-links" name="links" rows="6" aria-describedby="bulk-links-help"></textarea>
       <p id="bulk-links-help" class="help">Up to 100. Each one is found, confirmed and watched, one at a time, so a long list takes a few minutes. Lines starting with # are skipped. You can leave this page and come back for the results.</p>
       <button type="submit">Check and watch all</button>
@@ -36,7 +36,7 @@
 
 {% if added %}
 {% set jobs = added.jobs %}{% set what = "its jobs" if jobs is none else ("its job" if jobs == 1 else "its " ~ jobs ~ " jobs") %}
-<p id="added-notice" class="notice notice--ok" role="status">Watching {{ added.name }}. {% if jobs == 0 %}Its board has no open jobs right now; new ones come in with each refresh.{% elif added.queued %}A refresh is running, so {{ what }} will be fetched as soon as it finishes.{% else %}Getting {{ what }} now; this list updates when that's done, in a few seconds for most boards.{% endif %}</p>
+<p id="added-notice" class="notice notice--ok" role="status">Watching {{ added.name }}. {% if jobs == 0 %}Its board has no open jobs right now; new ones come in with each refresh.{% elif added.queued %}A refresh is running, so {{ what }} will be fetched as soon as it finishes.{% else %}Getting {{ what }} now; this list updates when that's done, {{ "about a second for each job" if added.own_page else "in a few seconds for most boards" }}.{% endif %}</p>
 {% endif %}
 
 {% include "partials/company_list.html" %}

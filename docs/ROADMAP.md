@@ -136,7 +136,7 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 ## Priority 2: after the items above
 
 ### 1. Add a company by its website (M)
-- [ ] Type `globex.com`: the app fetches the home page (SSRF-guarded), follows its "Careers"/"Jobs"
+- [x] (PR #45, D-117; 27 of 71 real companies found from the home page alone, 1 before.) Type `globex.com`: the app fetches the home page (SSRF-guarded), follows its "Careers"/"Jobs"
   link, and runs normal detection there. Works in bulk add too.
 - **Why:** people know company names, not which job-board system they use; this is what makes a 50-company
   watch list realistic. It follows the company's own links and never guesses slugs.

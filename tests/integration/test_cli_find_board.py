@@ -19,13 +19,25 @@ from employmentmaxxing.cli import app as cli_app
 from employmentmaxxing.db.models import AgentRun, Company
 from employmentmaxxing.runtime import AppContext, open_context
 from employmentmaxxing.settings_store import save_secrets, save_settings
-from emx_agent import CANARY_KEY, GH_API, GH_BOARD, START, START_PAGE, ScriptedClaude, answer, tool_calls
+from emx_agent import (
+    CANARY_KEY,
+    GH_API,
+    GH_BOARD,
+    OPENINGS,
+    SCRIPTED_PAGE,
+    START,
+    START_PAGE,
+    ScriptedClaude,
+    answer,
+    tool_calls,
+)
 from emx_testing import Router, fixture_response, make_http
 
 
 @pytest.fixture
 def router(ctx: AppContext, monkeypatch: pytest.MonkeyPatch) -> Router:
-    routes = Router().add(START, START_PAGE).add(GH_API, fixture_response("greenhouse", "board_basic"))
+    routes = Router().add(START, START_PAGE).add(OPENINGS, SCRIPTED_PAGE)
+    routes.add(GH_API, fixture_response("greenhouse", "board_basic"))
     monkeypatch.setattr(
         "employmentmaxxing.ingest.http.HttpClient", lambda **kwargs: make_http(routes, ctx.clock)
     )

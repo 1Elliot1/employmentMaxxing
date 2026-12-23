@@ -128,7 +128,9 @@ def rescore(data_dir: DataDirOption = None) -> None:
 
 
 @app.command()
-def detect(url: Annotated[str, typer.Argument(help="A careers page or job board address.")]) -> None:
+def detect(
+    url: Annotated[str, typer.Argument(help="A company's website, careers page or job board.")],
+) -> None:
     """Find which job board a company uses (Greenhouse, Lever, Workday, ...) and count its jobs."""
     from employmentmaxxing.clock import SystemClock
     from employmentmaxxing.ingest.detect import confirm
@@ -142,6 +144,8 @@ def detect(url: Annotated[str, typer.Argument(help="A careers page or job board 
             typer.echo(f"slug:       {found.slug or '-'}")
             typer.echo(f"board_url:  {found.board_url or '-'}")
             typer.echo(f"confidence: {found.confidence}")
+            if found.found_on:
+                typer.echo(f"found on:   {found.found_on}")
             if found.message:
                 typer.echo(found.message)
             if found.supported:
@@ -158,7 +162,7 @@ def detect(url: Annotated[str, typer.Argument(help="A careers page or job board 
 @app.command("add-company")
 def add_company_command(
     urls: Annotated[
-        list[str] | None, typer.Argument(help="One or more careers pages or job board addresses.")
+        list[str] | None, typer.Argument(help="One or more company websites, careers pages or job boards.")
     ] = None,
     file: Annotated[
         Path | None, typer.Option("--file", help="A text file with one address per line (# = comment).")
@@ -180,7 +184,7 @@ def add_company_command(
     for problem in parsed.problems:
         typer.echo(problem, err=True)
     if not parsed.urls:
-        typer.echo("Give at least one careers page or job board address (or --file).", err=True)
+        typer.echo("Give at least one website, careers page or job board address (or --file).", err=True)
         raise typer.Exit(code=1)
     try:
         ctx = open_context(data_dir)

@@ -1,13 +1,14 @@
 """SSRF-guarded fetching for user-supplied URLs (NFR-SEC-5): add-company, careers pages, liveness.
 
 Rules: http/https only, ports 80/443, no credentials in URLs, every resolved address must be
-public (IPv4-mapped IPv6 unwrapped), re-checked on every redirect hop (max 5), 10 s timeout,
-5 MB response cap. Residual risk (documented in DECISIONS D-025): DNS can change between the
-check and the connection; acceptable for a single-user local app.
+public (IPv4-mapped IPv6 unwrapped), re-checked on every redirect hop (max 5), 10 s timeout for each
+wait and 20 s in all, 5 MB response cap. Residual risk (documented in DECISIONS D-025): DNS can
+change between the check and the connection; acceptable for a single-user local app.
 """
 
 from __future__ import annotations
 
+import asyncio
 import ipaddress
 import socket
 from collections.abc import Callable, Iterable
@@ -23,7 +24,8 @@ ALLOWED_SCHEMES = frozenset({"http", "https"})
 DEFAULT_ALLOWED_PORTS = frozenset({80, 443})
 MAX_REDIRECTS = 5
 MAX_BYTES = 5 * 1024 * 1024
-TIMEOUT_S = 10.0
+TIMEOUT_S = 10.0  # for each wait: the connection, then each piece of the answer
+TOTAL_S = 20.0  # for one page in all, redirects included (P-076)
 
 Resolver = Callable[[str, int], Iterable[str]]
 
@@ -77,7 +79,7 @@ def check_url(
         raise BlockedURL("local addresses aren't allowed")
     try:
         addresses = list(resolver(host, port))
-    except OSError as exc:
+    except (OSError, UnicodeError) as exc:  # UnicodeError: a name no address can have ("acme..com")
         raise LookupFailed(f"couldn't look up {host}") from exc
     if not addresses:
         raise LookupFailed(f"{host} has no addresses")
@@ -110,18 +112,30 @@ async def safe_fetch(
     resolver: Resolver = default_resolver,
     max_bytes: int = MAX_BYTES,
     max_redirects: int = MAX_REDIRECTS,
+    total_s: float = TOTAL_S,
 ) -> FetchedPage:
     """GET a user-influenced URL, validating every hop. Raises BlockedURL or SourceError."""
+    try:
+        async with asyncio.timeout(total_s):
+            return await _fetch(http, url, resolver, max_bytes, max_redirects)
+    except TimeoutError as exc:
+        raise SourceError("the site took too long to answer") from exc
+
+
+async def _fetch(
+    http: HttpClient, url: str, resolver: Resolver, max_bytes: int, max_redirects: int
+) -> FetchedPage:
     current = url
     for _hop in range(max_redirects + 1):
-        check_url(current, resolver=resolver)
+        # Looking a name up blocks, so it runs on a thread: a slow lookup mustn't freeze the app (P-075).
+        await asyncio.to_thread(check_url, current, resolver=resolver)
         try:
             async with http.stream("GET", current, timeout=TIMEOUT_S) as response:
                 if response.is_redirect:
                     location = response.headers.get("location")
                     if not location:
                         raise BlockedURL("the site redirected without saying where")
-                    current = urljoin(current, location)
+                    current = _redirect_target(current, location)
                     continue
                 chunks: list[bytes] = []
                 total = 0
@@ -135,7 +149,18 @@ async def safe_fetch(
             raise SourceError("the site took too long to answer") from exc
         except httpx.TransportError as exc:
             raise SourceError(f"couldn't connect ({type(exc).__name__})") from exc
+        except httpx.DecodingError as exc:
+            raise SourceError("the page's data is damaged") from exc
+        except httpx.InvalidURL as exc:
+            raise BlockedURL("that doesn't look like a web address") from exc
     raise BlockedURL(f"more than {max_redirects} redirects")
+
+
+def _redirect_target(current: str, location: str) -> str:
+    try:
+        return urljoin(current, location)
+    except ValueError as exc:
+        raise BlockedURL("the site redirected to an address that isn't valid") from exc
 
 
 async def polite_safe_fetch(http: SourceHttp, url: str, *, resolver: Resolver | None = None) -> FetchedPage:
