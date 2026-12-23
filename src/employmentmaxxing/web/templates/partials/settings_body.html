@@ -181,15 +181,18 @@
   </section>
 
   {% endif %}
-  <section aria-labelledby="backup-heading">
+  <section aria-labelledby="backup-heading" id="backups">
     <h2 id="backup-heading">Backups</h2>
-    <p class="help">A backup copies your jobs, tracker and settings into the data folder's backups folder. Keys and passwords aren't included. While EmploymentMaxxing is open it makes one a day by itself, and one before an update changes your data; if an update ever fails, it puts your data back from that backup. It keeps the newest 7 daily backups, 5 from before updates and 10 of the others.</p>
+    <p class="help">A backup copies your jobs, tracker and settings into the data folder's backups folder. Keys and passwords aren't included. While EmploymentMaxxing is open it makes one a day by itself, and one before an update changes your data; an update that fails changes nothing. It keeps the newest 7 daily backups, 5 from before updates and 10 of the others.</p>
+    {% if backup_problem %}
+    <p class="notice notice--problem">The last automatic backup didn't work: {{ backup_problem }}. The backups you already have are kept, and it's tried again every 15 minutes.</p>
+    {% endif %}
     <form method="post" action="/settings/backup" hx-post="/settings/backup" hx-target="#settings-body" hx-swap="outerHTML">
       <button type="submit">Back up now</button>
     </form>
     <form method="post" action="/settings/backup-copy" hx-post="/settings/backup-copy" hx-target="#settings-body" hx-swap="outerHTML" class="backup-copy">
       <label for="backup-copy-dir">Also copy every backup to this folder (optional)</label>
-      <p class="help" id="backup-copy-help">A folder on another drive or in OneDrive keeps your data safe if this computer's disk fails. Use a folder only you use. Leave it empty to keep backups in the data folder only.</p>
+      <p class="help" id="backup-copy-help">A folder on another drive or in OneDrive keeps your data safe if this computer's disk fails. Your copies go in a subfolder of their own. Leave it empty to keep backups in the data folder only.</p>
       <input id="backup-copy-dir" name="backup_copy_dir" type="text" spellcheck="false" autocomplete="off" aria-describedby="backup-copy-help" value="{{ s.backup_copy_dir or '' }}" placeholder="e.g. C:\Users\you\OneDrive\EmploymentMaxxing backups">
       <button type="submit" class="secondary">Save copy folder</button>
     </form>

@@ -3,10 +3,7 @@ export/import, job export, and "delete all data".
 
 - Backups are written by `backups.py` (what's in one, how many of each kind are kept, the copy
   folder); here they're made for the app: by hand, once a day while it runs, before a restore.
-- Restoring first gets the backup ready next to the current data: unpacked, checked, and migrated
-  if it came from an older version. Only then is the current state backed up and replaced, the
-  database last and in one step, so a backup that can't be used changes nothing (P-080). The
-  restored settings take effect at once (P-081).
+- Restoring is in `recovery.py`; here the restored settings take effect at once (P-081).
 - Setup export is a JSON file with role profiles, watched companies and saved searches, so two
   people can share watchlists; never secrets.
 - "Delete all data" removes the database, logs, backups, imports and every settings file,
@@ -18,9 +15,6 @@ from __future__ import annotations
 import csv
 import io
 import shutil
-import threading
-import tomllib
-from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -30,24 +24,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from employmentmaxxing import __version__, backups
-from employmentmaxxing.backups import (
-    BEFORE_RESTORE,
-    DAILY,
-    KEEP_BACKUPS,
-    SETTINGS_FILES,
-    BackupInfo,
-    daily_due,
-    staged_file,
-    swap_database,
-    unpacked,
-)
-from employmentmaxxing.config import CONFIG_FILENAME, load_settings, parse_settings, sqlite_file_from_url
+from employmentmaxxing.backups import DAILY, KEEP_BACKUPS, SETTINGS_FILES, BackupInfo, copy_newest, daily_due
+from employmentmaxxing.config import load_settings, sqlite_file_from_url
+from employmentmaxxing.db.files import remove_database, staged_file
 from employmentmaxxing.db.migrate import upgrade_to_head
 from employmentmaxxing.db.models import Company, Job, Posting, SavedSearch
-from employmentmaxxing.errors import BackupError, ConfigError, InvalidInput, NotFound
+from employmentmaxxing.errors import BackupError, InvalidInput, NotFound
 from employmentmaxxing.logging import configure_logging, get_logger
 from employmentmaxxing.normalize.company import company_key
 from employmentmaxxing.profiles import save_profiles_text
+from employmentmaxxing.recovery import Kept, damaged_folders, restore_files
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.saved_searches import create_saved
 from employmentmaxxing.settings_store import apply_to_context, company_blocklist, save_company_blocklist
@@ -59,7 +45,6 @@ __all__ = ["KEEP_BACKUPS", "BackupInfo", "create_backup", "daily_backup", "list_
 
 CONFIRM_WORDS = "DELETE EVERYTHING"
 SETUP_FORMAT = "employmentmaxxing-setup"
-_restoring = threading.Lock()
 
 
 def _db_file(ctx: AppContext) -> Path:
@@ -71,17 +56,23 @@ def _db_file(ctx: AppContext) -> Path:
 
 def create_backup(ctx: AppContext, label: str = "") -> BackupInfo:
     """Write a backup zip (also to the copy folder, if one is set) and prune old ones. Safe while
-    the app is running."""
-    return backups.write_backup(
+    the app is running. Raises DatabaseDamaged when the database isn't sound."""
+    made = backups.write_backup(
         ctx.paths, _db_file(ctx), ctx.clock.now(), label, copy_dir=ctx.settings.backup_copy_dir
     )
+    ctx.backup_problem = None
+    return made
 
 
 def daily_backup(ctx: AppContext) -> BackupInfo | None:
-    """The day's automatic backup, if none was made yet today (the scheduler asks every minute)."""
+    """The day's automatic backup, if none was made yet today (the scheduler asks every minute). If
+    there's one, the copy folder gets the newest backup when it doesn't have it yet (P-093)."""
     if sqlite_file_from_url(ctx.db_url) is None:
         return None
     if not daily_due(ctx.paths.backups_dir, ctx.clock.now(), ctx.timezone()):
+        copy_dir = ctx.settings.backup_copy_dir
+        if copy_dir and copy_newest(ctx.paths, copy_dir) is False:
+            raise BackupError(f"the newest backup couldn't be copied to {copy_dir}")
         return None
     return create_backup(ctx, DAILY)
 
@@ -100,67 +91,22 @@ def _backup_path(ctx: AppContext, name: str) -> Path:
     return path
 
 
-def restore_backup(ctx: AppContext, name: str) -> BackupInfo:
-    """Replace the database and settings with a backup's (after backing up the current state).
+def restore_backup(ctx: AppContext, name: str) -> Kept | None:
+    """Replace the database and settings with a backup's (after keeping the current state).
 
-    Returns the safety backup taken first. Raises BackupError, ConfigError or MigrationError when
-    the backup can't be used; the data is then as it was before. The caller must make sure no
-    refresh is running."""
-    path = _backup_path(ctx, name)
-    db_file = _db_file(ctx)
-    if not _restoring.acquire(blocking=False):
-        raise BackupError("another restore is still running")
-    try:
-        with unpacked(path, db_file) as (staged, settings_files):
-            _check_config(settings_files.get(CONFIG_FILENAME))
-            upgrade_to_head(f"sqlite:///{staged.as_posix()}")
-            safety = create_backup(ctx, BEFORE_RESTORE)
-            _put_in_place(ctx, staged, db_file, settings_files)
-    except OSError as exc:
-        raise BackupError(f"a file couldn't be read or written ({exc})") from exc
-    finally:
-        _restoring.release()
+    Returns what was kept. Raises BackupError, ConfigError or MigrationError when the backup can't
+    be used; the data is then as it was before. The caller must make sure no refresh is running."""
+    kept = restore_files(
+        ctx.paths,
+        _db_file(ctx),
+        _backup_path(ctx, name),
+        ctx.clock.now(),
+        copy_dir=ctx.settings.backup_copy_dir,
+        release=ctx.engine.dispose,
+    )
     apply_to_context(ctx, load_settings(ctx.paths))
-    log.info("backup restored", extra={"file": name})
-    return safety
-
-
-def _put_in_place(ctx: AppContext, staged: Path, db_file: Path, settings_files: Mapping[str, bytes]) -> None:
-    """Replace the settings files, then the database (one step). If either fails, the settings
-    files go back to what they were."""
-    folder = ctx.paths.data_dir
-    before = {n: (folder / n).read_bytes() for n in SETTINGS_FILES if (folder / n).is_file()}
-    try:
-        _write_files(folder, settings_files)
-        swap_database(staged, db_file, ctx.engine.dispose)
-    except (BackupError, OSError):
-        _write_files(folder, before)
-        for added in settings_files.keys() - before.keys():
-            (folder / added).unlink(missing_ok=True)
-        raise
-
-
-def _check_config(raw: bytes | None) -> None:
-    """Raise ConfigError if a backup's config.toml is one this version couldn't start with."""
-    if raw is None:
-        return
-    try:
-        parse_settings(tomllib.loads(raw.decode("utf-8")))
-    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
-        raise ConfigError(f"its {CONFIG_FILENAME} can't be read: {exc}") from exc
-
-
-def _write_files(folder: Path, files: Mapping[str, bytes]) -> None:
-    """Write settings files: all of them under other names first, so a full disk changes none."""
-    partials = {name: folder / f".{name}.partial" for name in files}
-    try:
-        for name, partial in partials.items():
-            partial.write_bytes(files[name])
-        for name, partial in partials.items():
-            partial.replace(folder / name)
-    finally:
-        for partial in partials.values():
-            partial.unlink(missing_ok=True)
+    ctx.backup_problem = None
+    return kept
 
 
 def delete_all_data(ctx: AppContext, typed: str) -> None:
@@ -173,14 +119,9 @@ def delete_all_data(ctx: AppContext, typed: str) -> None:
     ctx.engine.dispose()
     configure_logging(None)  # close the log file so it can be deleted (Windows keeps open files)
     if db_file is not None:
-        for path in (
-            db_file,
-            db_file.with_name(db_file.name + "-wal"),
-            db_file.with_name(db_file.name + "-shm"),
-            staged_file(db_file),  # left behind if the computer stopped in the middle of a restore
-        ):
-            path.unlink(missing_ok=True)
-    for folder in (ctx.paths.logs_dir, ctx.paths.backups_dir, data / "imports"):
+        remove_database(db_file)
+        remove_database(staged_file(db_file))  # left behind if a restore or an update was cut off
+    for folder in (ctx.paths.logs_dir, ctx.paths.backups_dir, data / "imports", *damaged_folders(data)):
         shutil.rmtree(folder, ignore_errors=True)
     for path in (ctx.paths.secrets_path, *(data / name for name in SETTINGS_FILES)):
         path.unlink(missing_ok=True)

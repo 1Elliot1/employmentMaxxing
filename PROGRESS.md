@@ -5,7 +5,7 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 ## Where to pick up (read this first)
 *Updated 2026-12-22. The next steps come first; the history of what merged follows.*
 
-- **State on 2026-12-22:** `main` has everything through PR #41 (search results, D-113).
+- **State on 2026-12-22:** `main` has everything through PR #42 (update safety, D-114).
   Every PR since #31 passed CI on Linux, Windows and macOS, except that GitHub had no Mac free for
   PR #39 in three tries; the same code passed on macOS from `main` right after the merge (run 86).
 - **The independent code review is done** (2026-12-22, PR #37): P-057 to P-160 in `docs/PROBLEMS.md`,
@@ -13,19 +13,18 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   P-097 to P-101) are fixed in PR #38 (D-110), the eight in refreshes and matching (P-057 to
   P-061, P-070 to P-072) in PR #39 (D-111), and the four in scoring and job details (P-142 to P-145)
   in PR #40 (D-112). Twelve that didn't block, about search results (P-111 to P-113, P-146 to P-154),
-  are fixed in PR #41 (D-113). **3 blockers are left before C4:** the board finder's spending limits (P-121 to
+  are fixed in PR #41 (D-113), and eight about updates, damaged databases and backups (P-082 to P-085,
+  P-087, P-088, P-093, P-094) in PR #42 (D-114). **3 blockers are left before C4:** the board finder's spending limits (P-121 to
   P-123). Don't run a board search before they're fixed.
 - **The owner's calls on 2026-12-21:** D-108 confirmed (Hacker News keeps only posts naming a
   profile's terms, on for every profile). The app stays local: one copy per person, refreshes only
   while it's open, no hosting (D-109).
 - **Next, in order** (the owner's picks, D-106):
-  1. **Update safety** (P-082 to P-084): fix before the copywriter relies on the app. Of the review's
-     other open problems, take the ones that touch the same code; the rest wait for patch rounds.
-  2. **Hiring patterns per company** (item 5): pure queries over the history the app keeps (how
+  1. **Hiring patterns per company** (item 5): pure queries over the history the app keeps (how
      often a company reposts a title, how long its jobs stay open), shown on the company row and the
      job page, quiet below about 5 jobs. Hacker News adds a signal: companies that post every month.
-  3. **C4, the v1.0.0 release**, led by the owner, once the 3 blockers above are fixed.
-  4. **Then the rest of the ROADMAP:** item 8 (résumé versions), then priority 2: item 1 (add a
+  2. **C4, the v1.0.0 release**, led by the owner, once the 3 blockers above are fixed.
+  3. **Then the rest of the ROADMAP:** item 8 (résumé versions), then priority 2: item 1 (add a
      company by its website) and item 4 (faster alerts). Item 2's enterprise systems (iCIMS, Taleo,
      SuccessFactors) are on hold until the owners' own bulk adds show a "Not supported yet" row for
      one (D-106).
@@ -274,6 +273,13 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Update safety: P-082 to P-085, P-087, P-088, P-093, P-094, D-114 (2026-12-22)
+- Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1899 tests (0 skipped), coverage 96.2% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
+- Changes (D-114): new `recovery.py` (updates on a copy, restore with or without the app, newest good backup, `damaged-…` folders), `db/files.py` (one place for copying, checking, claiming and swapping the database file) and `cli_restore.py` (`employmentmaxxing restore`, and the offer when `serve` finds a damaged database). `backups.py` checks the copy before pruning, removes leftovers, keeps copies in a subfolder per data folder and copies a missed backup later. The scheduler waits 15 minutes after a failed backup; Today and Settings show the failure. `doctor` names a damaged database. No schema migration.
+- New tests: `tests/integration/test_update_safety.py`, one of which ends a real process in the middle of an update. Two older tests about putting the backup back after a failed update went away with that code. 43 old or wrong behaviours were put back one at a time in throwaway copies; each failed at least one test.
+- Tried with the real commands on a temporary 88 MB database of sample data: start-up with an update took 6.7 seconds (2.2 without one); with its first pages overwritten, `serve` and `doctor` said it was damaged and `restore` brought the backup back in 3.3 seconds.
+- Not done: not tried on a copy of real data or by double-clicking a launcher, and the notices on Today and Settings were checked by tests only, not by eye. Tests on a full disk are simulated.
+
 ### Search results: P-111 to P-113, P-146 to P-154, D-113, with P-162 (2026-12-22)
 - Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1873 tests (0 skipped), coverage 96.2% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
 - Changes (D-113): new `normalize/countries.py` (all ISO countries by code and name, `join_place` for the connectors that get city, region and country apart, large cities whose country code is also a state). `normalize/locations.py` protects OR, IN and OK and drops regions abroad; `normalize/salary.py` rewritten with bounded patterns and a choice between several amounts; `RULES` in `ingest/store.py` is 3. `scoring/engine.py` matches phrases as whole words, `evergreen_titles` in the weights, and `scoring/service.py` asks whether the title is on the employer's board before V2. `search/service.py`: the profile's minimum salary, whole-word company names, no place abroad in a US metro. "Companies to hide" in Settings (`settings_store.py`, export and import included), used by every search, Today, Triage and the digest. No migration.

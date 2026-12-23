@@ -37,5 +37,5 @@ def today_page(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Re
     return templates.TemplateResponse(
         request,
         "pages/today.html",
-        {"active": "today", "t": view, "upcoming_days": UPCOMING_DAYS},
+        {"active": "today", "t": view, "upcoming_days": UPCOMING_DAYS, "backup_problem": ctx.backup_problem},
     )

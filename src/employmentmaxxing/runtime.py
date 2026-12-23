@@ -7,7 +7,6 @@ from datetime import tzinfo
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from employmentmaxxing.backups import upgrade_with_backup
 from employmentmaxxing.clock import Clock, SystemClock, local_timezone
 from employmentmaxxing.config import (
     Paths,
@@ -21,6 +20,7 @@ from employmentmaxxing.config import (
 )
 from employmentmaxxing.db.session import create_db_engine, make_session_factory
 from employmentmaxxing.logging import configure_logging, get_logger
+from employmentmaxxing.recovery import upgrade_with_backup
 
 if TYPE_CHECKING:
     from sqlalchemy.engine import Engine
@@ -42,6 +42,7 @@ class AppContext:
     session_factory: sessionmaker[Session]
     contact_email: str | None = None
     user_agent: str = field(default="")
+    backup_problem: str | None = None  # why the last automatic backup failed, until one works
 
     def timezone(self) -> tzinfo:
         """The user's time zone: the configured one, else the computer's."""
@@ -64,7 +65,8 @@ def open_context(
 
     With `migrate=True` (the default) pending migrations are applied, so a fresh data dir is
     ready to use; a database from an older version is backed up first (D-109). Raises ConfigError
-    for invalid settings and MigrationError if the upgrade fails (the data is put back first).
+    for invalid settings, DatabaseDamaged for a damaged database, and MigrationError if the upgrade
+    fails (the data is then as it was).
     """
     paths = Paths(resolve_data_dir(data_dir))
     paths.ensure()

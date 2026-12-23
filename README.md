@@ -62,12 +62,14 @@ Keys are stored only in the `.env` file in your data folder, never shown again, 
 
 ### Backups and moving to another computer
 
-EmploymentMaxxing backs up your jobs, tracker and settings by itself: once a day while it's open, and before an update changes your data. If an update ever fails, it puts your data back from that backup and tells you. Backups go into the `backups` folder inside your data folder (keys aren't included), about 25 MB each for a few thousand jobs; it keeps the newest 7 daily backups, 5 from before updates and 10 of the others.
+EmploymentMaxxing backs up your jobs, tracker and settings by itself: once a day while it's open, and before an update changes your data. An update works on a copy, so one that fails or is cut off changes nothing. Backups go into the `backups` folder inside your data folder (keys aren't included), about 25 MB each for a few thousand jobs; it keeps the newest 7 daily backups, 5 from before updates and 10 of the others.
 
-**Settings > Back up now** makes one whenever you like; **Restore** puts one back, with its settings (your current state is backed up first, and a damaged backup changes nothing). To keep copies off this computer's disk, set **Also copy every backup to this folder** to a folder in OneDrive or on a USB drive. If the data folder is ever lost, copy a backup zip into the new data folder's `backups` folder and restore it from Settings. To share a watchlist, use **Export my setup** and import it on the other computer. Your data folder is shown on the Settings page:
+**Settings > Back up now** makes one whenever you like; **Restore** puts one back, with its settings (your current state is backed up first, and a damaged backup changes nothing). To keep copies off this computer's disk, set **Also copy every backup to this folder** to a folder in OneDrive or on a USB drive; your copies go into a subfolder there. If the data folder is ever lost, copy a backup zip into the new data folder's `backups` folder and restore it from Settings. To share a watchlist, use **Export my setup** and import it on the other computer. Your data folder is shown on the Settings page:
 - Windows: `%LOCALAPPDATA%\employmentmaxxing`
 - Mac: `~/Library/Application Support/employmentmaxxing`
 - Linux: `~/.local/share/employmentmaxxing`
+
+**If the app says its database is damaged:** nothing was deleted. The launcher's window offers to put the newest good backup back: type `y` and press Enter. The damaged files are kept in a folder named `damaged-…` in your data folder. You can also do it from a terminal in the project folder, with the app closed: `uv run employmentmaxxing restore` (add `--list` to see every backup, or a backup's name to choose one).
 
 ## Daily email (optional)
 EmploymentMaxxing can email you once a day: new jobs scoring 55 or more from saved searches with **Email me** turned on, plus follow-ups that are due. It sends through your own email account, and only while the app is running (or when you run `employmentmaxxing digest --send` from a scheduled task). Nothing is sent on days with nothing new.

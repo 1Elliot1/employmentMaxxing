@@ -6,7 +6,8 @@ automatic backup (before that tick's refresh, so it holds the data as it was).
   moment is stored in the database, so it survives restarts. Never refreshed: due now.
 - After a full refresh that stopped early the next try waits `RETRY_AFTER_FAILURE` (P-057).
 - If a refresh is already running (from "Refresh now" or a source's "Run now"), the tick skips.
-- A failed backup is logged and doesn't stop the refresh; the next tick tries again.
+- A failed backup is logged, shown on Today and Settings, and doesn't stop the refresh; it's tried
+  again after `RETRY_AFTER_FAILURE` (P-087).
 - Every decision reads the injected clock; the background thread only sleeps between ticks.
 - Nightly maintenance (link checks, full rescore) rides along with refreshes (D-049).
 
@@ -104,6 +105,7 @@ class Scheduler:
         self.tick_seconds = tick_seconds
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self._next_backup: datetime | None = None  # set after one that failed
 
     @property
     def interval(self) -> timedelta:
@@ -129,13 +131,17 @@ class Scheduler:
         return TickResult(refresh=refresh, next_refresh_at=due_at, digest=digest, backup=backup)
 
     def _backup(self) -> str | None:
-        if self.backup is None:
+        now = self.ctx.clock.now()
+        if self.backup is None or (self._next_backup is not None and now < self._next_backup):
             return None
         try:
             made = self.backup()
-        except Exception:  # a full disk mustn't stop refreshes; it's logged and retried next tick
+        except Exception as exc:  # a full disk mustn't stop refreshes
             log.exception("daily backup failed")
+            self.ctx.backup_problem = str(exc)
+            self._next_backup = now + RETRY_AFTER_FAILURE
             return "failed"
+        self.ctx.backup_problem = self._next_backup = None
         return made.name if made is not None else None
 
     def start(self) -> None:

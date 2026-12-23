@@ -5,6 +5,9 @@
 <h1>Today</h1>
 <p class="lede">{{ "{:%A}".format(t.day) }}, {{ t.day|day }}.</p>
 
+{% if backup_problem %}
+<p class="notice notice--problem">The last automatic backup didn't work: {{ backup_problem }}. <a href="/settings#backups">See your backups</a>.</p>
+{% endif %}
 <div class="today">
 <section class="today-box" aria-labelledby="goal-heading">
   <h2 id="goal-heading">Daily goal</h2>

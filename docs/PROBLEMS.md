@@ -2,7 +2,7 @@
 
 Bugs and rough edges found while using the app, kept here so they can be fixed in batches ("patch
 rounds") instead of interrupting roadmap work. Pick any open item, fix it on a branch with its test,
-then move it to **Fixed** with the PR number. Number new items from P-162 (P-161 is the highest so far).
+then move it to **Fixed** with the PR number. Number new items from P-163 (P-162 is the highest so far).
 
 **Kind:** *bug* = something is wrong or untrue; *UX* = it works but is confusing or awkward.
 **Size:** S = under an hour or so; M = a few hours.
@@ -92,39 +92,14 @@ with a throwaway script, mocked answers and a temporary data folder. The eight t
   (`ingest/refresh_manager.py:189-195`), so it ends with no error to show. Fix: carry the error over.
 
 Found 2026-12-22 in area 2 of the same review: backups, restore, "Delete all data", start-up and
-updates, the scheduler and `db/`. Reproduced the same way, on Windows. P-080 and P-081 are fixed (see
-Fixed); the rest can wait for a patch round.
+updates, the scheduler and `db/`. Reproduced the same way, on Windows. The ones that could lose
+data are fixed (see Fixed); the rest can wait for a patch round.
 
-- **P-082 · Bug · M · An interrupted update leaves a database that never starts again.** Only a
-  `MigrationError` puts the backup back (`backups.py:243`), so closing the program halfway, or any other
-  error, leaves the database half-changed. Stopped after migration 0005's first statement, every later
-  start failed with "table agent_run already exists" and "nothing was lost". Each start also backs up
-  the half-changed file, and only five of those are kept, so the good one is soon deleted. Fix: migrate
-  a copy of the database and swap it in only when that worked.
-- **P-083 · Bug · M · A damaged database can't be recovered in the app.** `migration_status` lets
-  SQLAlchemy's error out (`db/migrate.py:102`), so the app exits with a traceback, and Restore exists
-  only on the Settings page of a running app. Fix: say plainly that the database is damaged and name
-  the newest backup, and add `employmentmaxxing restore`.
-- **P-084 · Bug · S · Daily backups copy a damaged database and push out the good ones.** Nothing checks
-  the copy before old ones are deleted (`backups.py:141-163`). With two pages of the database damaged,
-  Today, Search and Settings still loaded; seven days later every daily backup was damaged and the last
-  good one was gone. Fix: run `PRAGMA quick_check` on the copy; if it fails, keep the old ones and say so.
-- **P-085 · Bug · S · Two installs with one copy folder delete each other's backups.** Pruning there
-  counts every backup, whoever made it (`backups.py:178`). A new, empty install pointed at the old
-  OneDrive folder deleted all seven real daily copies in seven days. Fix: a subfolder or an id per data
-  folder, and prune only those.
 - **P-086 · Bug · M · A restore or "Delete all data" doesn't stop the app's other work.** They only
   check whether a refresh is running at that moment (`web/routes/settings_page.py:248`, `:341`). With
   something writing in the background, 12 of 15 restores failed with a general error page (nothing was
   lost), and a scheduler tick during a restore started a refresh. The board finder and a bulk add aren't
   checked either. Fix: one lock that holds back new work and waits for what's running, or says why not.
-- **P-087 · Bug · S · Failing daily backups are never shown.** The scheduler logs the error and tries
-  again every minute (`scheduler.py:127-129`); Today, Settings and Status say nothing. Fix: show the last
-  failure on Today and Settings, and wait longer between tries.
-- **P-088 · Bug · S · An old backup in use can stop the app from starting.** If an old backup can't be
-  deleted because another program has it open, `prune` raises (`backups.py:117`, called at `:163`). Back
-  up now then shows an error although the backup was made, and the first start after an update exits with
-  a traceback. Fix: log it and carry on.
 - **P-089 · Bug · S · "Delete all data" can leave backups without saying so.** `rmtree` ignores errors
   (`data_admin.py:151`): with one backup open in another program, the page went on to Setup as if all was
   deleted, and the zip was still there. Copies in the copy folder also stay, which the page doesn't
@@ -140,12 +115,6 @@ Fixed); the rest can wait for a patch round.
 - **P-092 · Bug · S · A clock that was once ahead stops automatic refreshes.** `next_refresh_at`
   (`scheduler.py:61-64`) trusts a last refresh in the future: after one a year ahead, the next was due in
   December 2027. Refresh now corrects it. Fix: treat a time later than now as due.
-- **P-093 · Bug · S · A missed copy to the copy folder isn't tried again that day.** Only the data
-  folder decides whether a daily backup is due (`data_admin.py:78`), so a USB drive plugged in after the
-  day's backup never gets one. Fix: copy the newest backup once the folder is back.
-- **P-094 · Bug · S · Closing the app during a backup leaves large hidden files.** A 60 MB
-  `.snapshot-….db` and a `.partial` file were still there three backups later (`backups.py:139-162`).
-  Fix: remove leftovers before each backup, and clean up when the snapshot step fails too.
 - **P-095 · Bug · S · Local times are an hour off across a clock change.** With the time zone left on
   "local", today's offset is used for every date (`runtime.py:48`, `clock.py` `local_timezone`): 00:30 on
   October 20 in New York reads as 23:30 on October 19 in December. Choosing the zone by name in Settings
@@ -425,6 +394,49 @@ salary scored as structured, the approximate date). 89 of Superpath's 161 jobs m
 employer's posting, and where the board's date is newer the job says "Date refreshed".
 
 ## Fixed
+
+Fixed in PR #42 (updates, damaged databases and backups, from area 2 of the independent code review,
+D-114), found 2026-12-22. File and line numbers are from before the fix.
+
+- **P-082 · Bug · M · An interrupted update leaves a database that never starts again.** Only a
+  `MigrationError` puts the backup back (`backups.py:243`), so closing the program halfway, or any other
+  error, leaves the database half-changed. Stopped after migration 0005's first statement, every later
+  start failed with "table agent_run already exists" and "nothing was lost". Each start also backs up
+  the half-changed file, and only five of those are kept, so the good one is soon deleted. **Fixed:** an
+  update changes a copy of the database, which replaces it in one step once every migration worked;
+  whatever goes wrong before that, the database is as it was. The app must be the only one using the
+  file (D-114).
+- **P-083 · Bug · M · A damaged database can't be recovered in the app.** `migration_status` lets
+  SQLAlchemy's error out (`db/migrate.py:102`), so the app exits with a traceback, and Restore exists
+  only on the Settings page of a running app. **Fixed:** the app says that the database is damaged and
+  nothing was deleted, and names the newest good backup; started from a launcher, it offers to put that
+  one back. `employmentmaxxing restore` does the same without the app. The damaged files are kept in a
+  `damaged-…` folder (D-114).
+- **P-084 · Bug · S · Daily backups copy a damaged database and push out the good ones.** Nothing checks
+  the copy before old ones are deleted (`backups.py:141-163`). With two pages of the database damaged,
+  Today, Search and Settings still loaded; seven days later every daily backup was damaged and the last
+  good one was gone. **Fixed:** the copy is checked before anything is deleted; a damaged one isn't
+  kept, the older backups stay, and the page says so.
+- **P-085 · Bug · S · Two installs with one copy folder delete each other's backups.** Pruning there
+  counts every backup, whoever made it (`backups.py:178`). A new, empty install pointed at the old
+  OneDrive folder deleted all seven real daily copies in seven days. **Fixed:** copies go into a
+  subfolder with an id of the data folder; copies from before move there when this data folder has the
+  same backup, and others stay where they are.
+- **P-087 · Bug · S · Failing daily backups are never shown.** The scheduler logs the error and tries
+  again every minute (`scheduler.py:127-129`); Today, Settings and Status say nothing. **Fixed:** Today
+  and Settings show the last failure until a backup works again, and it's tried every 15 minutes.
+- **P-088 · Bug · S · An old backup in use can stop the app from starting.** If an old backup can't be
+  deleted because another program has it open, `prune` raises (`backups.py:117`, called at `:163`). Back
+  up now then shows an error although the backup was made, and the first start after an update exits
+  with a traceback. **Fixed:** a backup that can't be deleted is logged and tried again after the next
+  backup.
+- **P-093 · Bug · S · A missed copy to the copy folder isn't tried again that day.** Only the data
+  folder decides whether a daily backup is due (`data_admin.py:78`), so a USB drive plugged in after the
+  day's backup never gets one. **Fixed:** the newest backup is copied as soon as the folder is back.
+- **P-094 · Bug · S · Closing the app during a backup leaves large hidden files.** A 60 MB
+  `.snapshot-….db` and a `.partial` file were still there three backups later (`backups.py:139-162`).
+  **Fixed:** leftovers older than an hour are removed before each backup, and a failed step cleans up
+  after itself.
 
 Fixed in PR #41 (search results: places, pay, filters and talent-pool wording from areas 3 and 5 of the
 independent code review, D-113), found 2026-12-22. File and line numbers are from before the fix.

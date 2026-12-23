@@ -10,21 +10,21 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from alembic import command
-from alembic.util.exc import CommandError
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from employmentmaxxing import backups, data_admin
-from employmentmaxxing.backups import DB_ENTRY, list_backups, put_back_database, staged_file, swap_database
+from employmentmaxxing import recovery
+from employmentmaxxing.backups import DB_ENTRY, list_backups
 from employmentmaxxing.clock import FrozenClock
-from employmentmaxxing.config import Paths, database_url, load_settings
+from employmentmaxxing.config import load_settings
 from employmentmaxxing.data_admin import CONFIRM_WORDS, create_backup, delete_all_data, restore_backup
-from employmentmaxxing.db.migrate import alembic_config, downgrade_to
+from employmentmaxxing.db import files
+from employmentmaxxing.db.files import staged_file, swap_database
+from employmentmaxxing.db.migrate import downgrade_to
 from employmentmaxxing.db.models import Company
-from employmentmaxxing.errors import BackupError, ConfigError, MigrationError
+from employmentmaxxing.errors import BackupError, ConfigError
 from employmentmaxxing.normalize.company import company_key
-from employmentmaxxing.runtime import AppContext, open_context
+from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.web.app import create_app
 
 ORIGIN = "http://127.0.0.1:8765"
@@ -40,7 +40,7 @@ def web(ctx: AppContext) -> Iterator[TestClient]:
 
 @pytest.fixture(autouse=True)
 def no_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(backups, "SWAP_WAIT_SECONDS", 0)
+    monkeypatch.setattr(files, "SWAP_WAIT_SECONDS", 0)
 
 
 def _add_company(ctx: AppContext, name: str) -> None:
@@ -156,7 +156,7 @@ def test_P080_a_restore_that_fails_at_the_last_step_puts_the_settings_back(
         assert scoring.exists()  # the settings files are already in place by now
         raise OSError("no space left on device")
 
-    monkeypatch.setattr(data_admin, "swap_database", full_disk)
+    monkeypatch.setattr(recovery, "swap_database", full_disk)
     with pytest.raises(BackupError, match="no space left"):
         restore_backup(ctx, backup.name)
     assert _companies(ctx) == {"Acme", "Globex"}
@@ -175,6 +175,7 @@ def test_P080_the_backup_made_before_a_restore_can_be_restored(
     _add_company(ctx, "Globex")
     frozen_clock.advance(timedelta(minutes=1))
     safety = restore_backup(ctx, first.name)
+    assert safety is not None and not safety.damaged
     assert _companies(ctx) == {"Acme"}
     frozen_clock.advance(timedelta(minutes=1))
     restore_backup(ctx, safety.name)
@@ -242,47 +243,16 @@ def test_P080_a_database_in_use_is_waited_for_then_left_alone(
     else:
         with pytest.raises(BackupError, match="in use"):
             swap_database(staged, live, lambda: released.append(1))
-        assert len(tries) == backups.SWAP_TRIES
+        assert len(tries) == files.SWAP_TRIES
     assert _name_in(live) == ("staged" if swapped else "live")
 
 
 def test_P080_two_restores_dont_run_at_once(ctx: AppContext) -> None:
     _add_company(ctx, "Acme")
     backup = create_backup(ctx)
-    with data_admin._restoring, pytest.raises(BackupError, match="another restore"):
+    with recovery._restoring, pytest.raises(BackupError, match="another restore"):
         restore_backup(ctx, backup.name)
     assert _companies(ctx) == {"Acme"}
-
-
-def test_P080_a_failed_upgrade_that_cant_be_undone_says_where_the_data_is(
-    data_dir: Path, frozen_clock: FrozenClock, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    paths = Paths(data_dir)
-    paths.ensure()
-    command.upgrade(alembic_config(database_url(paths)), "head")
-    downgrade_to(database_url(paths), "-1")
-
-    def fails(cfg: object, revision: str) -> None:
-        raise CommandError("a migration broke halfway")
-
-    def in_use(backup: Path, db_file: Path) -> None:
-        raise BackupError("the database is in use")
-
-    monkeypatch.setattr(command, "upgrade", fails)
-    monkeypatch.setattr(backups, "put_back_database", in_use)
-    with pytest.raises(MigrationError, match="couldn't be put back by itself") as failed:
-        open_context(data_dir, clock=frozen_clock)
-    assert str(list_backups(paths.backups_dir)[0].path) in str(failed.value)
-
-
-def test_P080_putting_a_database_back_takes_it_as_it_was(ctx: AppContext) -> None:
-    """After a failed upgrade the copy goes back even if the database had a flaw before that."""
-    backup = create_backup(ctx)
-    _damage_pages(backup.path)
-    ctx.engine.dispose()
-    put_back_database(backup.path, _db_file(ctx))
-    with zipfile.ZipFile(backup.path) as archive:
-        assert len(archive.read(DB_ENTRY)) == _db_file(ctx).stat().st_size
 
 
 def test_P080_delete_all_data_also_removes_an_interrupted_restore(ctx: AppContext) -> None:

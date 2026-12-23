@@ -54,7 +54,7 @@ def upgrade_to_head(db_url: str) -> list[str]:
         return []
     try:
         command.upgrade(alembic_config(db_url), "head")
-    except (CommandError, SQLAlchemyError) as exc:
+    except Exception as exc:  # whatever a migration raises; the app upgrades a copy (P-082)
         raise MigrationError(f"database upgrade failed: {exc}") from exc
     log.info(
         "database upgraded",
