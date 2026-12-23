@@ -42,6 +42,7 @@ from employmentmaxxing.normalize.geo import (
     ONSITE_WORDS,
     REMOTE_WORDS,
     has_any,
+    is_only_location,
     looks_like_location,
 )
 from employmentmaxxing.normalize.titles import has_term, normalize_title
@@ -247,7 +248,7 @@ def company_of(parts: Sequence[str]) -> str:
     hiring = _HIRING.match(name)
     if hiring:
         name = hiring.group(1)
-    if not name or len(name.split()) > MAX_COMPANY_WORDS or looks_like_location(name):
+    if not name or len(name.split()) > MAX_COMPANY_WORDS or is_only_location(name):
         return UNKNOWN_COMPANY
     return name
 

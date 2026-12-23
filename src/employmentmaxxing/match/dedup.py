@@ -2,12 +2,13 @@
 
 Order: ATS URL match (done by the caller, see `match.ats_urls`), then the exact key
 `(company_key, normalized_title, primary_location_key)`, then fuzzy matching. Never across
-companies (callers only pass same-company candidates) and never across role nouns.
+companies (callers only pass same-company candidates), role nouns or levels of seniority. Whether two
+ids on one board are the same opening is decided in `ingest.openings`.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import lru_cache
@@ -15,6 +16,7 @@ from functools import lru_cache
 from rapidfuzz import fuzz
 
 from employmentmaxxing.domain import Location, RemoteType
+from employmentmaxxing.normalize.seniority import infer_seniority
 
 FUZZY_THRESHOLD = 92.0
 FUZZY_WINDOW = timedelta(days=45)
@@ -67,6 +69,7 @@ ROLE_NOUNS = frozenset(
         "writer",
     }
 )
+_LEVELS = frozenset({"i", "ii", "iii", "iv", "v", "1", "2", "3", "4", "5"})  # "Engineer II", "Tier 1"
 
 
 @dataclass(frozen=True)
@@ -93,8 +96,29 @@ def roles_compatible(title_a: str, title_b: str) -> bool:
 
 
 def title_similarity(title_a: str, title_b: str) -> float:
-    """rapidfuzz token_set_ratio of two normalized titles (0-100)."""
-    return float(fuzz.token_set_ratio(title_a, title_b))
+    """rapidfuzz token_sort_ratio of two normalized titles (0-100): word order doesn't matter, but
+    every word counts. With token_set_ratio "marketing manager" was "product marketing manager"."""
+    return float(fuzz.token_sort_ratio(title_a, title_b))
+
+
+@lru_cache(maxsize=8192)
+def _seniority(normalized_title: str) -> tuple[str, frozenset[str]]:
+    return infer_seniority(normalized_title).value, _LEVELS.intersection(normalized_title.split())
+
+
+def same_seniority(title_a: str, title_b: str) -> bool:
+    """False for "engineer" vs "senior engineer", and for "engineer ii" vs "engineer iii"."""
+    (rank_a, levels_a), (rank_b, levels_b) = _seniority(title_a), _seniority(title_b)
+    return rank_a == rank_b and (not levels_a or not levels_b or levels_a == levels_b)
+
+
+def same_role(title_a: str, title_b: str) -> bool:
+    """The title part of FR-407 rule 3 (an equal title is always the same role)."""
+    return title_a == title_b or (
+        roles_compatible(title_a, title_b)
+        and title_similarity(title_a, title_b) >= FUZZY_THRESHOLD
+        and same_seniority(title_a, title_b)
+    )
 
 
 def _any_remote(locations: Iterable[Location]) -> bool:
@@ -130,24 +154,28 @@ def is_exact_match(new: MatchCandidate, existing: MatchCandidate) -> bool:
 
 
 def is_fuzzy_match(new: MatchCandidate, existing: MatchCandidate) -> bool:
-    """FR-407 rule 3: similar title, overlapping location, posted within 45 days, same role noun."""
+    """FR-407 rule 3: similar title, overlapping location, posted within 45 days, same role noun
+    and seniority."""
     return (
-        roles_compatible(new.normalized_title, existing.normalized_title)
-        and title_similarity(new.normalized_title, existing.normalized_title) >= FUZZY_THRESHOLD
+        same_role(new.normalized_title, existing.normalized_title)
         and locations_overlap(new.locations, existing.locations)
         and abs(new.best_posted_at - existing.best_posted_at) <= FUZZY_WINDOW
     )
 
 
-def choose_match(new: MatchCandidate, candidates: Sequence[MatchCandidate]) -> int | None:
-    """The job id `new` belongs to: an exact match first, else the most similar fuzzy match."""
+def matches(new: MatchCandidate, candidates: Sequence[MatchCandidate]) -> Iterator[int]:
+    """The job ids `new` may belong to, best first: exact matches, then fuzzy ones by similarity;
+    the latest posted wins a tie."""
     exact = [c for c in candidates if is_exact_match(new, c)]
-    if exact:
-        return max(exact, key=lambda c: c.best_posted_at).job_id
-    fuzzy = [c for c in candidates if is_fuzzy_match(new, c)]
-    if not fuzzy:
-        return None
-    best = max(
-        fuzzy, key=lambda c: (title_similarity(new.normalized_title, c.normalized_title), c.best_posted_at)
-    )
-    return best.job_id
+    for found in sorted(exact, key=lambda c: c.best_posted_at, reverse=True):
+        yield found.job_id
+    taken = {c.job_id for c in exact}
+    fuzzy = [c for c in candidates if c.job_id not in taken and is_fuzzy_match(new, c)]
+    similarity = {c.job_id: title_similarity(new.normalized_title, c.normalized_title) for c in fuzzy}
+    for found in sorted(fuzzy, key=lambda c: (similarity[c.job_id], c.best_posted_at), reverse=True):
+        yield found.job_id
+
+
+def choose_match(new: MatchCandidate, candidates: Sequence[MatchCandidate]) -> int | None:
+    """The job id `new` most likely belongs to, if any."""
+    return next(matches(new, candidates), None)

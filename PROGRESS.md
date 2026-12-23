@@ -5,13 +5,15 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 ## Where to pick up (read this first)
 *Updated 2026-12-22. The next steps come first; the history of what merged follows.*
 
-- **State on 2026-12-22:** `main` has everything through PR #39 (refreshes and matching, D-111).
-  Every PR since #31 passed CI on Linux, Windows and macOS.
+- **State on 2026-12-22:** `main` has everything through PR #40 (scoring and job details, D-112).
+  Every PR since #31 passed CI on Linux, Windows and macOS, except that GitHub had no Mac free for
+  PR #39 in three tries; the same code passed on macOS from `main` right after the merge (run 86).
 - **The independent code review is done** (2026-12-22, PR #37): P-057 to P-160 in `docs/PROBLEMS.md`,
   22 of them marked "Blocks v1.0.0". The seven that could lose what the user entered (P-080, P-081,
-  P-097 to P-101) are fixed in PR #38 (D-110), and the eight in refreshes and matching (P-057 to
-  P-061, P-070 to P-072) in PR #39 (D-111). **7 blockers are left before C4:** the board finder's
-  spending limits (P-121 to P-123), and scoring and normalizing (P-142 to P-145).
+  P-097 to P-101) are fixed in PR #38 (D-110), the eight in refreshes and matching (P-057 to
+  P-061, P-070 to P-072) in PR #39 (D-111), and the four in scoring and job details (P-142 to P-145)
+  in PR #40 (D-112). **3 blockers are left before C4:** the board finder's spending limits (P-121 to
+  P-123). Don't run a board search before they're fixed.
 - **The owner's calls on 2026-12-21:** D-108 confirmed (Hacker News keeps only posts naming a
   profile's terms, on for every profile). The app stays local: one copy per person, refreshes only
   while it's open, no hosting (D-109).
@@ -19,7 +21,7 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   1. **Hiring patterns per company** (item 5): pure queries over the history the app keeps (how
      often a company reposts a title, how long its jobs stay open), shown on the company row and the
      job page, quiet below about 5 jobs. Hacker News adds a signal: companies that post every month.
-  2. **C4, the v1.0.0 release**, led by the owner, once the 7 blockers above are fixed.
+  2. **C4, the v1.0.0 release**, led by the owner, once the 3 blockers above are fixed.
   3. **Then the rest of the ROADMAP:** item 8 (résumé versions), then priority 2: item 1 (add a
      company by its website) and item 4 (faster alerts). Item 2's enterprise systems (iCIMS, Taleo,
      SuccessFactors) are on hold until the owners' own bulk adds show a "Not supported yet" row for
@@ -269,6 +271,13 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### The four blockers in scoring and job details: P-142 to P-145, D-112 (2026-12-22)
+- Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1671 tests (0 skipped), coverage 96.2% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs. The run before it failed Q10 on that one browser test.
+- Changes (D-112): `match/dedup.py` compares titles with `token_sort_ratio` and never across seniority or level. New `ingest/openings.py`: two ids up at the same time on an employer's own board are one job only when word for word the same, and openings merged by an older version are taken apart when their source is next read. `ingest/store.RULES` in the content hash makes that read work every posting out again; `update_claim` and `set_best_date` moved to the new `ingest/claims.py`. `normalize/geo.is_only_location` for title parts and Hacker News company names; `normalize/employment.from_description`; ages and years in business skipped in `normalize/seniority.py`. No migration.
+- New tests (115): `tests/integration/test_same_opening.py`, and tables of titles, types and years in `test_dedup.py`, `test_titles_seniority.py`, `test_salary_employment.py` and `test_hackernews.py`. One case in `test_open_and_closed.py` changed on purpose: a second listing with other text is now its own job. The browser test for Save and Dismiss now picks a card that isn't saved yet: the demo has 22 more jobs, so its random draws put a saved one first. 52 old or wrong behaviours were put back one at a time in throwaway copies; each failed at least one test.
+- Tried with the code of `main` beside this branch: of eight made-up openings taken from the review's examples, `main` stored five jobs and the starter profiles showed none; this branch stores and shows all eight. After `main` had stored 900 made-up postings, 543 were shown under another opening's title; after one read by this branch, none.
+- Measured on this machine: the first read of 900 made-up postings takes about as long as before (9.1 s, 8.5 s on `main`); the first read after updating took 9.4 s, with the database locked for 4.6 s; an unchanged read 0.3 s.
+- Not done: no refresh against live sources, and no click-through by hand on a copy of real data.
 ### The eight blockers in refreshes and matching: P-057 to P-061, P-070 to P-072, D-111, with P-161 (2026-12-22)
 - Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1556 tests (0 skipped), coverage 96.2% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs. The run before it failed Q10 on one of 73 browser tests, a real and older timing bug on the Companies page, now fixed (P-161).
 - Changes (D-111): `ingest/orchestrator.py` keeps any error inside its source, item or batch, with recording runs moved to the new `ingest/runs.py`; `scheduler.RETRY_AFTER_FAILURE` (15 minutes). `ingest/store.py` parses and matches before the first write, with the new `ingest/company_jobs.py`; reposts by the owner's rule; stand-in company names matched only by a board link. `ingest/liveness.py`: boards unseen for `stale_after_days` vouch for nothing, closed jobs can open again, link checks read visible text only (`html_scan.visible_text`), and the sweep's choices moved into SQL. `normalize/dates.parse_closing`; `normalize/text.repair_text`. `web/deps.refresh_state` reads the refresh state once per request (P-161). No migration.

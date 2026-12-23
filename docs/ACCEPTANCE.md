@@ -76,22 +76,22 @@ For **each** connector (`greenhouse, lever, ashby, smartrecruiters, workable, wo
 
 ### 3.4 Normalization (M1)
 Table-driven unit tests with **≥ 15 cases each**:
-- **AT-NORM-01 Titles:** e.g. `"Sr. Copywriter - Remote (US)"` → `senior copywriter`; `"Content Writer II [REQ-1234]"` → `content writer ii`; `"Security Engineer, Detection & Response"` → `security engineer detection and response`.
-- **AT-NORM-02 Seniority:** "Associate Copywriter" → entry; "Copywriter" → mid; "Senior Copywriter" → senior; "Head of Content" → lead_plus; "Marketing Intern" → intern. **Years required:** "3+ years of experience" → 3; "two to four years" → 2; "minimum of five years" → 5; no mention → null.
+- **AT-NORM-01 Titles:** e.g. `"Sr. Copywriter - Remote (US)"` → `senior copywriter`; `"Content Writer II [REQ-1234]"` → `content writer ii`; `"Security Engineer, Detection & Response"` → `security engineer detection and response`; `"Software Engineer, Distributed Systems"` keeps every word (D-112).
+- **AT-NORM-02 Seniority:** "Associate Copywriter" → entry; "Copywriter" → mid; "Senior Copywriter" → senior; "Head of Content" → lead_plus; "Marketing Intern" → intern. **Years required:** "3+ years of experience" → 3; "two to four years" → 2; "minimum of five years" → 5; no mention → null; "at least 18 years of age" and "25+ years in business" → null.
 - **AT-NORM-03 Locations:** "Remote - US" → remote/us; "New York, NY or Remote" → [NYC onsite, remote/unknown-scope]; "Hybrid - Boston, MA" → hybrid Boston/MA; "Anywhere" → remote/worldwide; "Brooklyn, NY" matches metro NYC.
 - **AT-NORM-04 Salary:** "$60,000 – $75,000" → 60000/75000/year/parsed; "$28-$32/hr" → annualized 58240/66560; "$90k" → 90000/90000; Adzuna predicted → `predicted` (not disclosed); "competitive salary" → null.
-- **AT-NORM-05 Employment type:** structured and keyword mappings, including "Freelance" and "1099 contract".
+- **AT-NORM-05 Employment type:** structured and keyword mappings, including "Freelance" and "1099 contract"; a description that only mentions interns or freelancers → unknown.
 - **AT-NORM-06 HTML sanitize:** an XSS payload corpus (script, img onerror, svg onload, `javascript:` href, style tag, iframe) is fully neutralized. Allowed tags survive.
 
 ### 3.5 Dedupe, dates, reposts, liveness (M1, M5)
 - **AT-DEDUP-01** ATS URL match merges a scraper posting into the ATS job (see AT-DISC-01).
-- **AT-DEDUP-02** Fuzzy: "Sr. Copywriter" vs "Senior Copywriter" (same company, both remote) → merged. "Copywriter" vs "Copy Editor" → **not** merged. Same title, different companies → **not** merged. Same company and title, NYC vs Chicago onsite → **not** merged.
+- **AT-DEDUP-02** Fuzzy: "Sr. Copywriter" vs "Senior Copywriter" (same company, both remote) → merged. "Copywriter" vs "Copy Editor" → **not** merged. Same title, different companies → **not** merged. Same company and title, NYC vs Chicago onsite → **not** merged. "Security Engineer" vs "Senior Security Engineer", and two ids on one board whose text differs → **not** merged (D-112).
 - **AT-DEDUP-03** Canonical fields come from the highest tier (ATS beats scraper) regardless of ingest order.
 - **AT-DATE-01** Priority: when an ATS `first_published` and a scraper `date_posted` both exist, `best_posted_at` = the ATS date with `exact` confidence.
 - **AT-DATE-02** Earliest-credible rule: LinkedIn claims 1 day ago, but the job was first seen 23 days ago → `best_posted_at` = 23 days ago and `date_refreshed=true`. The card shows both.
 - **AT-DATE-03** Workday: "Posted Today" → today/approx; "Posted Yesterday" → −1 d; "Posted 5 Days Ago" → −5 d; "Posted 30+ Days Ago" → −31 d/lower_bound.
 - **AT-DATE-04** Unknown date → `first_seen_at` with `lower_bound`.
-- **AT-REPOST-01** Job A (ATS id 100) closes. 10 days later, id 200 appears with the same company, title and location → attached to job A, `repost_count=1`, status `open`, a `reposted` event is written, and `best_posted_at` stays A's original date. Several ids in one read, or a later id with other text beside the first, aren't reposts (D-111).
+- **AT-REPOST-01** Job A (ATS id 100) closes. 10 days later, id 200 appears with the same company, title and location → attached to job A, `repost_count=1`, status `open`, a `reposted` event is written, and `best_posted_at` stays A's original date. Several ids in one read, or a later id with other text beside the first (its own job since D-112), aren't reposts (D-111).
 - **AT-LIVE-01** An ATS job missing from **one** successful fetch → still `open` (`missing_count=1`). Missing from two → `closed`. A failed fetch in between does **not** count as a miss.
 - **AT-LIVE-02** Non-ATS postings not seen for 10 days → `stale`; `validThrough` in the past → `closed`; a bare date counts to the end of that day, and a later date opens the job again (D-111).
 - **AT-LIVE-03** The saved-job URL check marks a job `closed` on 404, on 410, on a redirect to the site root, and on the phrase "no longer accepting applications" where a visitor can read it. It skips linkedin.com. It never checks more than once per day per job.

@@ -349,39 +349,11 @@ round.
   too and say to save the file as UTF-8.
 
 Found 2026-12-22 in area 5, the last of the same review: `scoring/`, `match/` and `normalize/`.
-Reproduced on Windows, most through a fake job board, scoring and Search. The four marked "Blocks v1.0.0"
-(P-142 to P-145) keep real jobs out of the user's results without a word; the rest can wait for a patch
-round. Titles, places, pay, type and years are worked out only when a posting is new or changes
-(`ingest/store.py:215`), so a fix to any of those also needs a one-time pass over the stored jobs. Merged
-jobs can't be split that way: their postings must be matched again.
+Reproduced on Windows, most through a fake job board, scoring and Search. The four that blocked v1.0.0
+(P-142 to P-145) are fixed (see Fixed); the rest can wait for a patch round. Titles, places, pay, type
+and years are worked out only when a posting is new or changes, so a fix to any of those must also raise
+`RULES` in `ingest/store.py`: every posting is then worked out again when its source is next read (D-112).
 
-- **P-142 · Bug · M · Different openings at one company are merged into one job. Blocks v1.0.0.**
-  `token_set_ratio` gives 100 whenever all words of one title appear in the other (`match/dedup.py:134`).
-  "Security Engineer" and "Senior Security Engineer", both remote, on one Greenhouse board became one job
-  with the second's title, marked "Reposted" and 8 points lower; so did "Marketing Manager" and "Product
-  Marketing Manager" in New York. The other opening is never seen. Fix: never merge two ids that are open
-  on the same board unless the listing is exactly the same (the P-061 decision), never merge different
-  seniority, and compare with `token_sort_ratio`. SPEC FR-407 names the current ratio, so this needs an
-  entry in `docs/DECISIONS.md`.
-- **P-143 · Bug · S · Specialisms are cut from titles as if they were places. Blocks v1.0.0.**
-  `looks_like_location` is true when a part of the title merely contains a word like "distributed",
-  "global", "virtual" or "hybrid" (`normalize/titles.py:56`). "Software Engineer, Distributed Systems",
-  "…, Global Payments" and "…, Virtual Reality" in New York became one job, "Reposted ×2" and 16 points
-  lower, and a title search for "hybrid cloud" misses "Security Engineer, Hybrid Cloud". Fix: drop a part
-  only when every word in it is a place, a work style or filler.
-- **P-144 · Bug · S · Mentioning interns or freelancers hides a full-time job. Blocks v1.0.0.**
-  Descriptions should count only when they speak about the role itself (D-017), but "internship",
-  "freelance" and "1099" match anywhere (`normalize/employment.py:68`). "This is a full-time role. You
-  will mentor interns in our internship program." was stored as an internship. With the starter profiles,
-  a security job that mentions "freelance testers" and a copywriter job where "a previous internship is a
-  plus" didn't appear. It happens where the board gives no type, as on Greenhouse. Fix: ask for wording
-  about this role, as the part-time and contract rules do, and look for full-time statements first.
-- **P-145 · Bug · S · "At least 18 years of age" is read as 18 years of experience. Blocks v1.0.0.** Any
-  number of years after "at least" or "minimum", or with a "+", counts (`normalize/seniority.py:90`).
-  "You must be at least 18 years of age" gave 18 required years and "With 25+ years in business" gave 25,
-  so both jobs were missing from the starter security profile (limit 6). Fix: skip "years of age", "in
-  business" and the like, and accept a number without experience wording only when nothing says
-  otherwise.
 - **P-146 · Bug · S · Jobs in OR, IN and OK lose their state.** "Or" splits places in any case
   (`normalize/locations.py:22`), and "in" and "ok" are removed as filler (line 25). "Portland, OR",
   "Indianapolis, IN" and "Tulsa, OK" were stored without a state, "Portland, OR, USA" became two places,
@@ -449,7 +421,8 @@ jobs can't be split that way: their postings must be matched again.
 - **P-160 · Bug · S · Tests don't pin when titles match or when a job is in many places.** With the title
   threshold changed from 92 to 60 or to 99.5, or the 15 places to 5, all 439 scoring, matching,
   normalizing, ingest and liveness tests still passed. Fix: a table of title pairs that must and must not
-  merge (`tests/unit/match/test_dedup.py`), and a test that 14 places don't count.
+  merge (`tests/unit/match/test_dedup.py`), and a test that 14 places don't count. The table is there
+  since PR #40; the 14 places are still to do.
 
 Found in the 2026-12-17 click-through above:
 
@@ -506,6 +479,43 @@ salary scored as structured, the approximate date). 89 of Superpath's 161 jobs m
 employer's posting, and where the board's date is newer the job says "Date refreshed".
 
 ## Fixed
+
+Fixed in PR #40 (scoring and job details: the blockers in area 5 of the independent code review,
+D-112), found 2026-12-22. File and line numbers are from before the fix.
+
+- **P-142 · Bug · M · Different openings at one company are merged into one job.** `token_set_ratio`
+  gives 100 whenever all words of one title appear in the other (`match/dedup.py:134`). "Security
+  Engineer" and "Senior Security Engineer", both remote, on one Greenhouse board became one job with the
+  second's title, marked "Reposted" and 8 points lower; so did "Marketing Manager" and "Product
+  Marketing Manager" in New York. The other opening is never seen. **Fixed:** on an employer's own
+  board, two ids that are up at the same time are one job only when title, places and description are
+  the same (D-112); if a description wasn't read, the title decides. Elsewhere titles are compared with
+  `token_sort_ratio`, and never across seniority or level ("Engineer II" and "III"). Openings that were
+  merged come apart when their source is next read: the job that was shown keeps the user's work, and
+  loses the false repost. Checked by letting the old version store 900 made-up postings: 543 were shown
+  under another opening's title, and none after one read by this version.
+- **P-143 · Bug · S · Specialisms are cut from titles as if they were places.** `looks_like_location` is
+  true when a part of the title merely contains a word like "distributed", "global", "virtual" or
+  "hybrid" (`normalize/titles.py:56`). "Software Engineer, Distributed Systems", "…, Global Payments"
+  and "…, Virtual Reality" in New York became one job, "Reposted ×2" and 16 points lower, and a title
+  search for "hybrid cloud" misses "Security Engineer, Hybrid Cloud". **Fixed:** a part goes only when
+  every word in it is a place, a work style or filler such as "only" or "3 days a week"
+  (`is_only_location` in `normalize/geo.py`). For the same reason, a company called "Global
+  Payments" in a Hacker News post was stored as an unknown company; it keeps its name now.
+- **P-144 · Bug · S · Mentioning interns or freelancers hides a full-time job.** Descriptions should
+  count only when they speak about the role itself (D-017), but "internship", "freelance" and "1099"
+  match anywhere (`normalize/employment.py:68`). "This is a full-time role. You will mentor interns in
+  our internship program." was stored as an internship. With the starter profiles, a security job that
+  mentions "freelance testers" and a copywriter job where "a previous internship is a plus" didn't
+  appear. It happens where the board gives no type, as on Greenhouse. **Fixed:** each kind needs wording
+  about this role ("this is a freelance role", "as a 1099 contractor", "Employment type: Internship"),
+  and a full-time statement comes first unless it says "may become" or "not".
+- **P-145 · Bug · S · "At least 18 years of age" is read as 18 years of experience.** Any number of
+  years after "at least" or "minimum", or with a "+", counts (`normalize/seniority.py:90`). "You must be
+  at least 18 years of age" gave 18 required years and "With 25+ years in business" gave 25, so both
+  jobs were missing from the starter security profile (limit 6). **Fixed:** ages, "in business", "ago"
+  and the like are skipped, and the rest of the line is still read; more than 15 years counts only with
+  experience wording beside it.
 
 Fixed in PR #39 (refreshes and matching: the last of the blockers in area 1 of the independent code
 review, D-111), found 2026-12-22. File and line numbers are from before the fix.

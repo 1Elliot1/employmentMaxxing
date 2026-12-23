@@ -134,6 +134,24 @@ REMOTE_WORDS = ("remote", "work from home", "wfh", "telecommute", "telework", "d
 HYBRID_WORDS = ("hybrid", "flexible location")
 ONSITE_WORDS = ("on-site", "onsite", "on site", "in-office", "in office", "in person", "in-person")
 REGION_WORDS = ("emea", "apac", "latam", "americas", "europe", "eu", "north america", "asia")
+_WORK_STYLE = re.compile(
+    r"(?i)(?<![a-z])(?:"
+    + "|".join(map(re.escape, REMOTE_WORDS + HYBRID_WORDS + ONSITE_WORDS))
+    + r")(?![a-z])"
+)
+_STYLE_THEN_PLACE = re.compile(r"(?i)\W*(?:in|from|near|around|within|at)\s+\w")  # "Hybrid in Leeds"
+# Words that say nothing about the job beside a work style: "Remote, US only", "Hybrid (3 days/week)".
+_FILLER = (
+    "a an and at based for from in near of only or the to with within "
+    "fully full completely flexible first friendly ok okay eligible possible optional option options "
+    "available preferred required work working job role position opportunity candidates residents "
+    "day days per week weekly hours office offices hq "
+    "area bay city coast greater metro region east west north south northeast northwest southeast southwest "
+    "midwest central eastern mountain pacific time zone zones timezone timezones "
+    "est edt et cst cdt ct mst mdt mt pst pdt pt utc gmt cet bst"
+)
+_STYLE_FILLER = frozenset(_FILLER.split())
+_PLACE_WORDS = 4  # "United States of America"
 
 
 @cache
@@ -177,8 +195,37 @@ def has_any(text: str, words: tuple[str, ...]) -> bool:
     return any(re.search(rf"(?<![a-z]){re.escape(word)}(?![a-z])", lowered) for word in words)
 
 
+def is_only_location(fragment: str) -> bool:
+    """True when every word of a title fragment is a place, a work style or filler: "Remote (US)",
+    "NYC", "Hybrid, 3 days a week". "Hybrid Cloud" and "Global Payments" are specialisms (P-143)."""
+    rest, styles = _WORK_STYLE.subn(" ", fragment)
+    if styles and _STYLE_THEN_PLACE.match(rest):
+        return True
+    words = re.findall(r"[^\W_]+(?:\.[^\W_]+)*\.?", rest)
+    places = at = 0
+    while at < len(words):
+        for size in range(min(_PLACE_WORDS, len(words) - at), 0, -1):
+            if _names_a_place(" ".join(words[at : at + size])):
+                places += 1
+                at += size
+                break
+        else:
+            word = words[at].lower()
+            filler = word in _STYLE_FILLER or word.isdigit() if styles else word in ("and", "or")
+            if not filler:
+                return False
+            at += 1
+    return bool(styles or places)
+
+
+def _names_a_place(words: str) -> bool:
+    # "PR" in a title almost always means public relations, not Puerto Rico.
+    return words != "PR" and (_is_place_token(words) or words.lower() in WORLDWIDE_WORDS + REGION_WORDS)
+
+
 def looks_like_location(fragment: str) -> bool:
-    """True when a title fragment such as "Remote (US)" or "NYC" names a place or work mode."""
+    """True when a line such as "Remote (US), 3 days in Leeds" mentions a place or work mode. Titles
+    need `is_only_location`: there "Distributed Systems" isn't one."""
     text = fragment.strip(" -\u2013\u2014|,:()[]")
     if not text:
         return False

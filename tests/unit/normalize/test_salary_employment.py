@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from employmentmaxxing.domain import EmploymentType, SalaryOrigin, SalaryPeriod
-from employmentmaxxing.normalize.employment import from_keywords, from_structured, map_employment_type
+from employmentmaxxing.normalize.employment import (
+    from_description,
+    from_keywords,
+    from_structured,
+    map_employment_type,
+)
 from employmentmaxxing.normalize.salary import annualize, parse_period, parse_salary_text
 from employmentmaxxing.normalize.salary import from_structured as salary_from_structured
+from employmentmaxxing.normalize.seniority import parse_years_required
 
 Y, HR, MO = SalaryPeriod.YEAR, SalaryPeriod.HOUR, SalaryPeriod.MONTH
 
@@ -134,6 +142,54 @@ EMPLOYMENT_CASES: list[tuple[str | None, str, str, EmploymentType]] = [
     (None, "Writer", "", EmploymentType.UNKNOWN),
 ]
 
+# P-144: what a description says about this role, not about others.
+ABOUT_THE_ROLE = [
+    ("This is a full-time role. You will mentor interns in our internship program.", "full_time"),
+    ("Work with freelance testers on every release.", "unknown"),
+    ("A previous internship is a plus.", "unknown"),
+    ("Experience as an intern is a plus.", "unknown"),
+    ("This role requires a prior internship.", "unknown"),
+    ("We file 1099 forms for contractors.", "unknown"),
+    ("W2 only, no C2C.", "unknown"),
+    ("We are hiring a team of freelance writers and you will lead it.", "unknown"),
+    ("We're looking for a freelance copywriter to join us.", "freelance"),
+    ("We are seeking an experienced freelance editor.", "freelance"),
+    ("This is a freelance role.", "freelance"),
+    ("A freelance gig, 10 hours a week.", "freelance"),
+    ("This is a paid, remote internship for students.", "internship"),
+    ("This summer internship runs for 12 weeks.", "internship"),
+    ("As a marketing intern, you will write.", "internship"),
+    ("You will be engaged as a 1099 contractor.", "contract"),
+    ("1099 contract position.", "contract"),
+    ("This is a full-time contract role for 12 months.", "contract"),
+    ("This is a full-time, temporary position.", "temporary"),
+    ("This is a 6-month contract role that may convert to a full-time position.", "contract"),
+    ("A part-time role with the possibility of a full-time position.", "part_time"),
+    ("This is not a full-time position. It is a part-time role.", "part_time"),
+    ("Reporting to the team lead, this is a full-time position.", "full_time"),
+    ("A conversion copywriter in a full-time role.", "full_time"),
+    ("Employment type: Full-time\nYou will manage freelance writers.", "full_time"),
+    ("Job Type: Contract", "contract"),
+    ("Position type - Internship", "internship"),
+]
+
+
+@pytest.mark.parametrize(("description", "expected"), ABOUT_THE_ROLE)
+def test_AT_NORM_05_only_wording_about_this_role_counts(description: str, expected: str) -> None:
+    """AT-NORM-05 / P-144: mentioning interns or freelancers doesn't make the job one of theirs."""
+    assert map_employment_type(None, "Security Engineer", description).value == expected
+    assert map_employment_type("Part-time", "Security Engineer", description) is EmploymentType.PART_TIME
+
+
+def test_a_long_description_is_read_quickly() -> None:
+    """P-144 / P-145: no wording makes the patterns try again from every place in the text."""
+    started = time.perf_counter()
+    for words in ("this is a ", "looking for a ", "job type: ", "full time ", "18 years of age ", "9"):
+        text = words * (200_000 // len(words))
+        map_employment_type(None, "Writer", text)
+        parse_years_required(text)
+    assert time.perf_counter() - started < 10
+
 
 @pytest.mark.parametrize(("structured", "title", "description", "expected"), EMPLOYMENT_CASES)
 def test_AT_NORM_05_employment_type(
@@ -147,4 +203,4 @@ def test_AT_NORM_05_case_count_and_helpers() -> None:
     assert len(EMPLOYMENT_CASES) >= 15
     assert from_structured(None) is EmploymentType.UNKNOWN
     assert from_keywords("seasonal help") is EmploymentType.TEMPORARY
-    assert from_keywords("this is a full-time job", strict=True) is EmploymentType.FULL_TIME
+    assert from_description("This is a full-time job.") is EmploymentType.FULL_TIME

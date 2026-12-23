@@ -49,14 +49,27 @@ _YEARS = re.compile(
     + _NUM.replace("(", "(?P<high>", 1)
     + r")?"
     + r"(?P<plus2>\s*\+)?"
-    + r"\s+(?:full[- ]time\s+)?(?:years?|yrs?)\b(?![- ]old)"
+    + r"\s+(?:full[- ]time\s+)?(?:years?|yrs?)\b"
     + r"(?P<post>[^.;\n]{0,60})",
     re.IGNORECASE,
 )
 _EXPERIENCE_WORDS = re.compile(
     r"(?i)\b(experience|exp\b|background|working|work in|in a similar|professional)"
 )
+# "18 years of age", "25+ years in business", "10+ years ago": never a requirement (P-145).
+_NOT_WORK = re.compile(
+    r"(?i)[\s,-]*(?:of\s+age|of\s+combined|old|or\s+older|in\s+(?:business|operation|existence|a\s+row)"
+    r"|in\s+the\s+(?:business|making)|ago|and\s+counting|strong|running)\b"
+)
+# Not a requirement either, unless experience is mentioned: "5+ years of service desk experience".
+_NOT_WORK_ALONE = re.compile(
+    r"(?i)\s+of\s+(?:[\w-]+\s+)?(?:service|history|heritage|tradition|innovation|excellence|success|growth"
+    r"|trust|leadership|serving|helping)\b"
+)
+_AGE_BEFORE = re.compile(r"(?i)\b(?:be|aged?)(?:\s+over)?\s+$")  # "must be at least 18 years"
+_YOUNGEST = 14
 _MAX_YEARS = 30
+_MAX_PLAIN_YEARS = 15  # more than this needs experience wording beside it
 
 
 def infer_seniority(title: str) -> Seniority:
@@ -82,18 +95,21 @@ def parse_years_required(text: str) -> int | None:
 
     A mention counts when it is a range ("2-4 years"), has a plus ("3+ years"), follows
     "minimum of"/"at least", or is followed by experience wording. The smallest one wins, so a
-    "5+ years preferred" line never hides a job whose stated requirement is lower.
+    "5+ years preferred" line never hides a job whose stated requirement is lower. An age, or how
+    long the company has been around, isn't experience (P-145).
     """
     found: list[int] = []
-    for match in _YEARS.finditer(text):
-        low = _number(match.group("low"))
-        qualified = (
-            match.group("high") is not None
-            or match.group("plus") is not None
-            or match.group("plus2") is not None
-            or match.group("pre") is not None
-            or bool(_EXPERIENCE_WORDS.search(match.group("post") or ""))
-        )
-        if qualified and 0 <= low <= _MAX_YEARS:
+    match = _YEARS.search(text)
+    while match is not None:
+        low, post = _number(match.group("low")), match.group("post")
+        experience = bool(_EXPERIENCE_WORDS.search(post))
+        an_age = low >= _YOUNGEST and _AGE_BEFORE.search(text[max(0, match.start() - 20) : match.start()])
+        if an_age or _NOT_WORK.match(post):
+            match = _YEARS.search(text, match.start("post"))  # the rest of the line may say more
+            continue
+        named = any(match.group(part) is not None for part in ("high", "plus", "plus2", "pre"))
+        plain = named and low <= _MAX_PLAIN_YEARS and not _NOT_WORK_ALONE.match(post)
+        if (experience or plain) and low <= _MAX_YEARS:
             found.append(low)
+        match = _YEARS.search(text, match.end())
     return min(found) if found else None

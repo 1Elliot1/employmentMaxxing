@@ -77,9 +77,10 @@ def test_save_and_dismiss_from_results(page_strict: Page, demo_server: str) -> N
     """Save and Dismiss work through HTMX (same-origin + CSRF header) without a page reload."""
     page = page_strict
     page.goto(demo_server + "/search")
-    card_id = page.locator("article.card").first.get_attribute("id")
+    save = page.get_by_role("button", name="Save", exact=True)  # the demo has saved some already
+    card_id = page.locator("article.card").filter(has=save).first.get_attribute("id")
     card = page.locator(f"#{card_id}")
-    card.get_by_role("button", name="Save").click()
+    card.get_by_role("button", name="Save", exact=True).click()
     expect(card.get_by_role("button", name="Saved")).to_be_visible()
     card.get_by_label("Reason for dismissing this job").select_option("too_senior")
     card.get_by_role("button", name="Dismiss").click()

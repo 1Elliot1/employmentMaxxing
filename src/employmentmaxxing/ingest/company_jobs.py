@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from employmentmaxxing.db.models import Company, Job
 from employmentmaxxing.domain import Location
 from employmentmaxxing.match.dedup import MatchCandidate
+from employmentmaxxing.normalize.titles import normalize_title
 
 
 @dataclass
@@ -63,14 +64,14 @@ class CompanyJobs:
         for row in rows:
             self._by_company[row].append(employer)
         jobs = self.session.execute(
-            select(Job.id, Job.normalized_title, Job.primary_location_key, Job.locations, Job.best_posted_at)
+            select(Job.id, Job.title, Job.primary_location_key, Job.locations, Job.best_posted_at)
             .where(Job.company_id.in_(rows), or_(Job.status == "open", Job.last_seen_at >= self.seen_since))
             .order_by(Job.id)
         )
         for job_id, title, place, locations, posted in jobs:
             employer.jobs[job_id] = MatchCandidate(
                 job_id=job_id,
-                normalized_title=title,
+                normalized_title=normalize_title(title),  # the stored one may be from older rules
                 primary_location_key=place or "unknown",
                 locations=tuple(Location.from_dict(loc) for loc in locations),
                 best_posted_at=posted,

@@ -325,19 +325,19 @@ def test_AT_REPOST_01_one_role_listed_twice_at_once_is_not_a_repost(
 
 
 @pytest.mark.parametrize(
-    ("change", "reposts"),
+    ("change", "same"),
     [
-        ({}, 1),
-        ({"content": "&lt;p&gt;Another team.&lt;/p&gt;"}, 0),
-        ({"title": "Copywriter (Brand)"}, 0),
-        ({"location": {"name": "New York, NY; Remote"}}, 0),
+        ({}, True),
+        ({"content": "&lt;p&gt;Another team.&lt;/p&gt;"}, False),
+        ({"title": "Copywriter (Brand)"}, False),
+        ({"location": {"name": "New York, NY; Remote"}}, False),
     ],
 )
 def test_AT_REPOST_01_a_second_id_beside_the_first_counts_only_when_it_is_the_same(
-    ctx: AppContext, frozen_clock: FrozenClock, change: dict[str, Any], reposts: int
+    ctx: AppContext, frozen_clock: FrozenClock, change: dict[str, Any], same: bool
 ) -> None:
     """AT-REPOST-01 / P-061, the owner's rule (D-111): word for word the same listing again is a
-    repost; anything else is another listing of the role."""
+    repost; anything else is another opening, with a job of its own (P-142)."""
     watch(ctx, "greenhouse", "acme", "Acme")
     posted = ctx.clock.now() - DAY
     first = gh_job(100, "Copywriter", posted)
@@ -346,8 +346,8 @@ def test_AT_REPOST_01_a_second_id_beside_the_first_counts_only_when_it_is_the_sa
     second = gh_job(300, "Copywriter", posted) | change
     run_refresh(ctx, Router().add(GH, board(first, second)))
     job, _ = job_by_posting(ctx, "300")
-    assert job.id == job_by_posting(ctx, "100")[0].id
-    assert job.repost_count == reposts and events(ctx, job.id).count("reposted") == reposts
+    assert (job.id == job_by_posting(ctx, "100")[0].id) is same
+    assert job.repost_count == int(same) and events(ctx, job.id).count("reposted") == int(same)
 
 
 def test_AT_REPOST_01_an_id_that_replaces_the_first_is_a_repost(

@@ -6,6 +6,13 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 
 v1.0.0 will be tagged once the owners sign off after a fresh install with the launchers on both their machines (ACCEPTANCE §6, ROADMAP C4). CI already passes on Linux, Windows and macOS.
 
+### Fixed (jobs you never saw, D-112)
+- Every opening on a company's job board is now a job of its own. Before, "Security Engineer" could disappear behind "Senior Security Engineer" at the same company, and the one you did see was marked "Reposted" and scored lower. Jobs you already have are put right at the next refresh; anything you saved or applied to stays as it is.
+- Titles keep specialisms such as "Distributed Systems", "Global Payments" and "Hybrid Cloud", so you can search for them.
+- A full-time job that mentions interns, an internship program or freelancers is no longer taken for an internship or freelance work, and hidden by your role profile.
+- "At least 18 years of age" and "25+ years in business" no longer count as years of experience you'd need.
+- The first refresh after this update takes longer than usual, because every job is read again. You may see more jobs than before from companies with many openings.
+
 ### Fixed (refreshes and matching, D-111)
 - One site answering with something unexpected no longer stops the whole refresh, or makes it start over every minute. That site is marked "Failed" on Sources, and the others carry on.
 - Reading a big company's board for the first time no longer locks the app for many seconds, so Save and Mark applied keep working meanwhile.
