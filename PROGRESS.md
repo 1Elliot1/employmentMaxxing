@@ -5,7 +5,7 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 ## Where to pick up (read this first)
 *Updated 2026-12-22. The next steps come first; the history of what merged follows.*
 
-- **State on 2026-12-22:** `main` has everything through PR #43 (hiring patterns, D-115).
+- **State on 2026-12-22:** `main` has everything through PR #44 (resume and cover-letter versions, D-116).
   Every PR since #31 passed CI on Linux, Windows and macOS, except that GitHub had no Mac free for
   PR #39 in three tries; the same code passed on macOS from `main` right after the merge (run 86).
 - **The independent code review is done** (2026-12-22, PR #37): P-057 to P-160 in `docs/PROBLEMS.md`,
@@ -21,8 +21,8 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   while it's open, no hosting (D-109).
 - **Next, in order** (the owner's picks, D-106):
   1. **C4, the v1.0.0 release**, led by the owner, once the 3 blockers above are fixed.
-  2. **The rest of the ROADMAP:** item 8 (résumé versions), then priority 2: item 1 (add a
-     company by its website) and item 4 (faster alerts). Item 2's enterprise systems (iCIMS, Taleo,
+  2. **The rest of the ROADMAP**, priority 2: item 1 (add a company by its website), then item 4
+     (faster alerts). Item 2's enterprise systems (iCIMS, Taleo,
      SuccessFactors) are on hold until the owners' own bulk adds show a "Not supported yet" row for
      one (D-106).
   - **Checks before each merge (D-104):** the full gate on Windows (`run_gate.py --milestone 8`,
@@ -51,6 +51,8 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     has "Pay by role and place"; job pages say how a job's pay compares.
   - **Item 5, hiring patterns per company: merged** (PR #43, D-115; gate report below). Job pages and
     Companies say how long a company's jobs stay open and how often it posts the same role.
+  - **Item 8, resume and cover-letter versions: merged** (PR #44, D-116; gate report below). Tracker >
+    "Resumes and cover letters" keeps the files; applications name them, Insights compares them.
   - **Item 9, contacts and referrals per company: merged** (PR #12, D-089; gate report below). The
     People page (`/people`), linked from every Companies row, job pages and the Tracker drawer.
   - **Ideas for later:** the owner's "up-and-coming companies" idea was brainstormed in ROADMAP (signals,
@@ -272,6 +274,12 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Resume and cover-letter versions: ROADMAP item 8, D-116, with P-163 (2026-12-22)
+- Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1986 tests (0 skipped), coverage 96.3% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
+- Changes (D-116): new `tracker/documents.py`, `web/routes/documents.py` and the page Tracker > "Resumes and cover letters"; a `document` table and `application.cover_letter_version` (migration 0006, reversible); suggestions and download links on applications; two Insights tables; the cover-letter name in the CSV and the API. P-163: `app.css` styles email, link, password and time boxes like the others.
+- New tests: `tests/integration/test_documents.py` (45: the rules, pages, CSV, API, Insights, backup and restore, "Delete all data", the migration both ways with an application and its history in place), `tests/e2e/test_documents_journey.py` (add, pick, download, rename and remove under the strict CSP; axe in all four themes), and one in `test_app.py` for P-163. 50 wrong versions were tried one at a time in throwaway copies; each failed at least one test.
+- Looked at in the browser with sample data, at desktop and phone width. Not done: not tried on a copy of real data, or with a real resume from Word or a Mac.
+
 ### Hiring patterns per company: ROADMAP item 5, D-115 (2026-12-22)
 - Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1940 tests (0 skipped), coverage 96.3% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
 - Changes (D-115): new `hiring_patterns.py` (how long a company's jobs stay open, how often it posts one title, whether it often lists the same job again, "Who is hiring?" threads), shown as one line on job pages and under "Open jobs" on Companies. Queries only: no new data, no migration, no change to the Real Job Score.

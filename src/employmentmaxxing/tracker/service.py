@@ -40,6 +40,7 @@ if TYPE_CHECKING:
 
 TEXT_LIMITS = {
     "resume_version": 200,
+    "cover_letter_version": 200,
     "referral_contact": 200,
     "contact_name": 200,
     "contact_email": 254,
@@ -60,6 +61,7 @@ _USER_FIELDS = (
     "method",
     "resume_version",
     "cover_letter",
+    "cover_letter_version",
     "referral_contact",
     "contact_name",
     "contact_email",
@@ -107,6 +109,7 @@ class ApplicationInput:
     method: str | None = None
     resume_version: str | None = None
     cover_letter: bool = False
+    cover_letter_version: str | None = None  # naming one means a cover letter was sent
     referral_contact: str | None = None
     contact_name: str | None = None
     contact_email: str | None = None
@@ -345,7 +348,8 @@ def find_job_by_url(session: Session, url: str | None) -> int | None:
 def _apply_fields(app: Application, data: ApplicationInput, config: TrackerConfig) -> None:
     app.method = check_method(data.method)
     app.resume_version = check_text("resume_version", data.resume_version)
-    app.cover_letter = bool(data.cover_letter)
+    app.cover_letter_version = check_text("cover_letter_version", data.cover_letter_version)
+    app.cover_letter = bool(data.cover_letter or app.cover_letter_version)
     app.referral_contact = check_text("referral_contact", data.referral_contact)
     app.contact_name = check_text("contact_name", data.contact_name)
     app.contact_email = check_text("contact_email", data.contact_email)
@@ -454,6 +458,7 @@ def input_from_form(form: Mapping[str, Any]) -> ApplicationInput:
         method=blank(form.get("method")),
         resume_version=blank(form.get("resume_version")),
         cover_letter=str(form.get("cover_letter") or "") in ("1", "on", "true", "yes"),
+        cover_letter_version=blank(form.get("cover_letter_version")),
         referral_contact=blank(form.get("referral_contact")),
         contact_name=blank(form.get("contact_name")),
         contact_email=blank(form.get("contact_email")),
@@ -479,6 +484,7 @@ def input_from_application(app: Application, config: TrackerConfig) -> Applicati
         method=app.method,
         resume_version=app.resume_version,
         cover_letter=app.cover_letter,
+        cover_letter_version=app.cover_letter_version,
         referral_contact=app.referral_contact,
         contact_name=app.contact_name,
         contact_email=app.contact_email,

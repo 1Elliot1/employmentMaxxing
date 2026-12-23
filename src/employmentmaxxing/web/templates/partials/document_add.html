@@ -1,0 +1,19 @@
+{# "Add a version" (ROADMAP item 8). A problem re-renders this block; browsers don't let a page put the
+   chosen file back, so the message says to choose it again. #}
+<section id="add-file" class="add-contact" aria-labelledby="add-file-heading">
+  <h2 id="add-file-heading">Add a version</h2>
+  <form method="post" action="/tracker/files" enctype="multipart/form-data" hx-post="/tracker/files" hx-encoding="multipart/form-data" hx-target="#add-file" hx-swap="outerHTML">
+    {% if error %}<p class="notice notice--problem" role="alert" tabindex="-1" data-focus-on-swap>{{ error }} Then choose the file again.</p>{% endif %}
+    <label for="file-kind">What is it?</label>
+    <select id="file-kind" name="kind">
+      {% for key, label in kinds.items() %}<option value="{{ key }}"{% if key == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <label for="file-name">Name</label>
+    <input id="file-name" name="name" type="text" maxlength="200" value="{{ name }}" placeholder="e.g. Tech focus" aria-describedby="file-name-help">
+    <p id="file-name-help" class="help">What you'll pick in the tracker. Leave it empty to use the file's name.</p>
+    <label for="file-upload">File</label>
+    <input id="file-upload" name="file" type="file" accept="{{ accept }}" required aria-describedby="file-upload-help">
+    <p id="file-upload-help" class="help">PDF, Word or another text document, up to {{ max_mb }} MB. Changed your resume? Add it as a new version, so earlier applications keep the file you sent.</p>
+    <button type="submit">Add version</button>
+  </form>
+</section>

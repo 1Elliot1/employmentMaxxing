@@ -46,6 +46,7 @@ from employmentmaxxing.web.routes import (
     api_tracker,
     board_finder,
     companies,
+    documents,
     health,
     people,
     profiles,
@@ -267,6 +268,7 @@ def create_app(
     app.include_router(sources.router)
     app.include_router(setup.router)
     app.include_router(profiles.router)
+    app.include_router(documents.router)
     app.include_router(tracker_io.router)  # before tracker: /tracker/import must win over /tracker/{id}
     app.include_router(tracker.router)
     app.include_router(api_tracker.router)

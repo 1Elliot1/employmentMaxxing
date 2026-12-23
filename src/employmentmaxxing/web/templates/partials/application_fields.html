@@ -30,10 +30,18 @@
     </div>
     <div>
       <label for="f-resume">Resume version</label>
-      <input id="f-resume" name="resume_version" type="text" maxlength="200" value="{{ f.resume_version or '' }}">
+      <input id="f-resume" name="resume_version" type="text" maxlength="200" value="{{ f.resume_version or '' }}" list="resume-versions" aria-describedby="f-resume-help">
+      <datalist id="resume-versions">{% for name in shelves.resume.names %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+      <p id="f-resume-help" class="help">Pick one of <a href="/tracker/files">your resumes</a> or type a name.</p>
     </div>
     <div class="checks">
       <label><input type="checkbox" name="cover_letter" value="1"{% if f.cover_letter %} checked{% endif %}> Sent a cover letter</label>
+    </div>
+    <div>
+      <label for="f-cover">Cover letter version</label>
+      <input id="f-cover" name="cover_letter_version" type="text" maxlength="200" value="{{ f.cover_letter_version or '' }}" list="cover-versions" aria-describedby="f-cover-help">
+      <datalist id="cover-versions">{% for name in shelves.cover_letter.names %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+      <p id="f-cover-help" class="help">Naming one also records that you sent a cover letter.</p>
     </div>
     <div>
       <label for="f-referral">Referral</label>

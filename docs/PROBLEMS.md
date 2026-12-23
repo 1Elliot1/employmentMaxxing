@@ -2,7 +2,7 @@
 
 Bugs and rough edges found while using the app, kept here so they can be fixed in batches ("patch
 rounds") instead of interrupting roadmap work. Pick any open item, fix it on a branch with its test,
-then move it to **Fixed** with the PR number. Number new items from P-163 (P-162 is the highest so far).
+then move it to **Fixed** with the PR number. Number new items from P-164 (P-163 is the highest so far).
 
 **Kind:** *bug* = something is wrong or untrue; *UX* = it works but is confusing or awkward.
 **Size:** S = under an hour or so; M = a few hours.
@@ -394,6 +394,12 @@ salary scored as structured, the approximate date). 89 of Superpath's 161 jobs m
 employer's posting, and where the board's date is newer the job says "Date refreshed".
 
 ## Fixed
+
+Fixed in PR #44 (found while adding resume versions, 2026-12-22).
+
+- **P-163 · UX · S · Email, link, password and time boxes look different from the rest.** The style
+  sheet's rule for text boxes (`app.css:303`) names only text, search, number and date, so "Contact
+  email" in the Tracker and the password boxes in Settings had the browser's own border and width.
 
 Fixed in PR #42 (updates, damaged databases and backups, from area 2 of the independent code review,
 D-114), found 2026-12-22. File and line numbers are from before the fix.

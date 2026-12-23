@@ -1,0 +1,11 @@
+{# Rename one version (ROADMAP item 8). Needs `d` (the version), `typed` (what to show) and `error`. #}
+<details id="rename-file-{{ d.id }}" class="edit-contact"{% if error %} open{% endif %}>
+  <summary>Rename<span class="visually-hidden"> {{ d.name }}</span></summary>
+  <form method="post" action="/tracker/files/{{ d.id }}" hx-post="/tracker/files/{{ d.id }}" hx-target="#rename-file-{{ d.id }}" hx-swap="outerHTML">
+    {% if error %}<p class="notice notice--problem" role="alert" tabindex="-1" data-focus-on-swap>{{ error }}</p>{% endif %}
+    <label for="rename-{{ d.id }}">New name</label>
+    <input id="rename-{{ d.id }}" name="name" type="text" required maxlength="200" value="{{ typed }}" aria-describedby="rename-{{ d.id }}-help">
+    <p id="rename-{{ d.id }}-help" class="help">Applications that used it get the new name too.</p>
+    <button type="submit" class="small">Save<span class="visually-hidden"> the new name for {{ d.name }}</span></button>
+  </form>
+</details>

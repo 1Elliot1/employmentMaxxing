@@ -93,8 +93,8 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
   per job.
 
 ### 8. Résumé and cover-letter versions in the tracker (M)
-- [ ] A small local library of the user's files (kept in the data folder, included in backups, never
-  uploaded anywhere). Each application records which versions it used (today `resume_version` is free
+- [x] (PR #44, D-116) A small local library of the user's files (kept in the data folder, included in backups, never
+  uploaded anywhere). Each application records which versions it used (`resume_version` was free
   text), opens them with one click, and Insights shows reply rates by résumé version.
 - **Why:** the app already shows which sources get replies. Adding which résumé got replies tells you
   which one to send next.

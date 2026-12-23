@@ -50,6 +50,7 @@ class ApplicationBody(BaseModel):
     method: str | None = None
     resume_version: str | None = None
     cover_letter: bool | None = None
+    cover_letter_version: str | None = None
     referral_contact: str | None = None
     contact_name: str | None = None
     contact_email: str | None = None
@@ -77,6 +78,7 @@ def as_json(session: Session, app: Application) -> dict[str, Any]:
         "method": app.method,
         "resume_version": app.resume_version,
         "cover_letter": app.cover_letter,
+        "cover_letter_version": app.cover_letter_version,
         "referral_contact": app.referral_contact,
         "contact_name": app.contact_name,
         "contact_email": app.contact_email,
@@ -100,6 +102,8 @@ def _merged(base: ApplicationInput, body: ApplicationBody) -> ApplicationInput:
         if value is None and key in ("status", "notes", "tags", "cover_letter"):
             continue  # these always have a value; null means "leave as is"
         setattr(base, key, value)
+    if body.cover_letter is False and "cover_letter_version" not in body.model_fields_set:
+        base.cover_letter_version = None  # no cover letter was sent, so none has a name
     return base
 
 

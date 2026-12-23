@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Resumes and cover letters · {{ app_name }}{% endblock %}
+{% macro times(n) %}{% if n == 0 %}Not used yet{% elif n == 1 %}Used for 1 application{% else %}Used for {{ n }} applications{% endif %}{% endmacro %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/tracker">Tracker</a></nav>
+<h1>Resumes and cover letters</h1>
+<p class="lede">The versions you send, so each application can say which one it used. <a href="/insights#by-resume">Insights</a> then shows which version gets replies. The files are kept on this computer only, and in your backups.</p>
+<p><a href="#add-file">Add a version</a></p>
+{% if notice %}<p id="files-notice" class="notice notice--ok" role="status">{{ notice }}</p>{% endif %}
+
+{% for shelf in shelves.values() %}
+<section class="people-group" aria-labelledby="files-{{ shelf.kind }}">
+  <h2 id="files-{{ shelf.kind }}">{{ shelf.label }}s</h2>
+  {% if shelf.versions %}
+  <ul class="contacts">
+    {% for d in shelf.versions %}
+    <li id="file-{{ d.id }}" class="contact">
+      <p><strong>{{ d.name }}</strong></p>
+      <p><a href="/tracker/files/{{ d.id }}/download" download>{{ d.filename }}</a> <span class="muted">({{ d.size_text }}, added {{ d.created_at|day }})</span></p>
+      <p class="muted">{{ times(d.used) }}</p>
+      <div class="row-actions">
+        {% with typed=d.name, error=None %}{% include "partials/document_rename.html" %}{% endwith %}
+        <form method="post" action="/tracker/files/{{ d.id }}/delete" hx-post="/tracker/files/{{ d.id }}/delete" hx-confirm="Remove the file for “{{ d.name }}”? {% if d.used %}{{ times(d.used) }}: the name stays there, but the file can't be opened any more. {% endif %}This can't be undone.">
+          <button type="submit" class="secondary small">Remove<span class="visually-hidden"> {{ d.name }}</span></button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No files yet.</p>
+  {% endif %}
+  {% if shelf.unfiled %}
+  <h3>Named in your tracker, without a file</h3>
+  <ul class="unfiled">
+    {% for u in shelf.unfiled %}
+    <li>{{ u.name }} <span class="muted">({{ times(u.used)|lower }})</span> <a href="/tracker/files?kind={{ shelf.kind }}&amp;name={{ u.name|urlencode }}#add-file">Add its file<span class="visually-hidden"> for {{ u.name }}</span></a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endfor %}
+
+{% include "partials/document_add.html" %}
+{% endblock %}

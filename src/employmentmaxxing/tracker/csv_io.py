@@ -61,6 +61,7 @@ FIELDS = (
     FieldSpec("method", "How you applied", ("applied via", "channel", "how applied", "apply method")),
     FieldSpec("resume_version", "Resume version", ("resume", "cv", "cv version")),
     FieldSpec("cover_letter", "Cover letter", ("cover letter sent",)),
+    FieldSpec("cover_letter_version", "Cover letter version", ("cover letter name",)),
     FieldSpec("referral_contact", "Referral", ("referral", "referred by", "referrer")),
     FieldSpec("contact_name", "Contact", ("contact", "recruiter", "hiring manager", "contact person")),
     FieldSpec("contact_email", "Contact email", ("email", "recruiter email")),
@@ -136,6 +137,7 @@ def _row_for(app: Application, events: list[ApplicationEvent]) -> list[str]:
         method=app.method,
         resume_version=app.resume_version,
         cover_letter="yes" if app.cover_letter else "no",
+        cover_letter_version=app.cover_letter_version,
         referral_contact=app.referral_contact,
         contact_name=app.contact_name,
         contact_email=app.contact_email,
@@ -411,13 +413,15 @@ def _build(
         if job is not None:  # fill what the spreadsheet didn't have from the matching job
             fresh = snapshot_job(session, job)
             snapshot = {k: snapshot[k] if snapshot[k] is not None else fresh[k] for k in SNAPSHOT_KEYS}
+    cover_version = check_text("cover_letter_version", cells.get("cover_letter_version"))
     app = Application(
         job_id=job_id,
         status=status,
         applied_at=applied_at,
         method=parse_method(cells.get("method")),
         resume_version=check_text("resume_version", cells.get("resume_version")),
-        cover_letter=parse_bool(cells.get("cover_letter")),
+        cover_letter=parse_bool(cells.get("cover_letter")) or cover_version is not None,
+        cover_letter_version=cover_version,
         referral_contact=check_text("referral_contact", cells.get("referral_contact")),
         contact_name=check_text("contact_name", cells.get("contact_name")),
         contact_email=check_text("contact_email", cells.get("contact_email")),

@@ -16,6 +16,13 @@
     {% if app.applied_at %}<li class="chip">Applied {{ app.applied_at|day }}</li>{% endif %}
     {% if app.next_action_due %}<li class="chip">{{ app.next_action or 'Next step' }}: due {{ app.next_action_due|day }}</li>{% endif %}
   </ul>
+  {% if sent %}
+  <ul class="sent-files" aria-label="Resume and cover letter">
+    {% for s in sent %}
+    <li>{{ s.label }}: {% if s.document_id %}<a href="/tracker/files/{{ s.document_id }}/download" download>{{ s.name }}</a> <span class="muted">({{ s.filename }})</span>{% else %}{{ s.name }} <span class="muted">(no file kept)</span> <a href="/tracker/files?kind={{ s.kind }}&amp;name={{ s.name|urlencode }}#add-file">Add its file</a>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
   <p class="row-actions">
     {% if snap.url and is_sample_url(snap.url) %}<span class="muted sample-note">Sample job: no real listing</span>
     {% elif snap.url %}<a class="button-link" href="{{ snap.url }}" target="_blank" rel="noopener noreferrer">Open listing<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
