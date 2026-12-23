@@ -3,9 +3,9 @@
 - **How long its jobs stay open:** the age by which half of them are gone. For each day of age, the
   share of the jobs watched on that day that closed gives the share still open (the Kaplan-Meier
   estimate; a job that was 10 days old when first seen joins at that age). Jobs still open count
-  too: the closed ones alone gave half the true time or less on simulated boards without dates, on
-  new boards, and where some jobs are never taken down. Only jobs from the company's own job board
-  count: elsewhere a job can vanish because the list is short. A job of unknown age is left out.
+  too: the closed ones alone gave a quarter to three quarters of the true time on simulated boards
+  without dates, on new boards, and where some jobs stay up for good. Only the company's own board
+  counts: elsewhere a job can vanish because the list is short. A job of unknown age is left out.
 - **How often it posts one title:** times at least `ROUND_APART` apart, so ten places on one day are
   one time. Only what the employer posts itself counts, on its board or in the monthly "Who is
   hiring?" thread: other sites repeat one opening under many ids. The two aren't added up.
