@@ -26,6 +26,7 @@ from employmentmaxxing.connectors.base import (
     RemoteType,
 )
 from employmentmaxxing.errors import BudgetExhausted, NotFound, RateLimited, SourceError
+from employmentmaxxing.normalize.countries import join_place
 from employmentmaxxing.normalize.dates import parse_iso
 
 API = "https://api.smartrecruiters.com/v1/companies/{company}/postings"
@@ -118,8 +119,8 @@ class SmartRecruitersConnector(BaseConnector):
         item = raw.data
         detail = item.get("_detail") or {}
         location = item.get("location") or {}
-        place = location.get("fullLocation") or ", ".join(
-            str(location[k]) for k in ("city", "region", "country") if location.get(k)
+        place = location.get("fullLocation") or join_place(
+            location.get("city"), location.get("region"), location.get("country")
         )
         released = parse_iso(item.get("releasedDate"))
         company = item.get("company") or {}

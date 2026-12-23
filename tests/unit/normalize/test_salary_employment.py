@@ -44,6 +44,48 @@ SALARY_CASES: list[tuple[str, tuple[float, float, str, SalaryPeriod, float, floa
     ("401(k) match", None),
     ("$5,000 per year stipend", None),
     ("$8,000 bonus", None),
+    # P-148: cents, a currency or a unit after either figure, and "between ... and ...".
+    ("$120,000.00 - $150,000.00", (120000, 150000, "USD", Y, 120000, 150000)),
+    ("$60,000 USD - $75,000 USD", (60000, 75000, "USD", Y, 60000, 75000)),
+    ("60,000 USD - 75,000 USD", (60000, 75000, "USD", Y, 60000, 75000)),
+    ("$28.50/hr - $32.00/hr", (28.5, 32, "USD", HR, 59280, 66560)),
+    ("$28.50 per hour to $32.00 per hour", (28.5, 32, "USD", HR, 59280, 66560)),
+    ("between $60,000 and $75,000", (60000, 75000, "USD", Y, 60000, 75000)),
+    ("$60,000 up to $75,000", (60000, 75000, "USD", Y, 60000, 75000)),
+    ("$120-150,000", (120000, 150000, "USD", Y, 120000, 150000)),
+    ("CA$80,000 - CA$100,000", (80000, 100000, "CAD", Y, 80000, 100000)),
+    ("C$80,000", (80000, 80000, "CAD", Y, 80000, 80000)),
+    ("$80,000 - $100,000 CAD", (80000, 100000, "CAD", Y, 80000, 100000)),
+    ("\u20ac35.000 \u2013 \u20ac49.000", (35000, 49000, "EUR", Y, 35000, 49000)),
+    # P-149: a bonus, a budget and the like aren't the salary.
+    (
+        "$20,000 signing bonus. Pay range: $130,000 - $150,000.",
+        (130000, 150000, "USD", Y, 130000, 150000),
+    ),
+    ("We manage $250,000 budgets. Pay is $30/hr", (30, 30, "USD", HR, 62400, 62400)),
+    ("You'll look after $500,000 accounts. $30/hr", (30, 30, "USD", HR, 62400, 62400)),
+    ("A sign-on bonus of up to $15,000", None),
+    ("Life insurance up to $500,000", None),
+    ("Own $400,000 in annual revenue", None),
+    ("Salary: $130,000 plus bonus", (130000, 130000, "USD", Y, 130000, 130000)),
+    ("$130,000 - $150,000, bonus eligible", (130000, 150000, "USD", Y, 130000, 150000)),
+    ("$130,000 - $150,000 bonus-eligible", (130000, 150000, "USD", Y, 130000, 150000)),
+    ("We moved $60,000 to $90,000 orders. The salary is $70,000.", (70000, 70000, "USD", Y, 70000, 70000)),
+    ("NYC pay is $90,000 - $99,000. Elsewhere, pay is $80,000.", (90000, 99000, "USD", Y, 90000, 99000)),
+    ("A $90,000,000 raise", None),
+    ("We raised $4,000,000 last year.", None),
+    ("$50,000 in equity", None),
+    ("$150k-$180k equity", (150000, 180000, "USD", Y, 150000, 180000)),
+    ("Salary: $130,000 annual bonus of 10%", (130000, 130000, "USD", Y, 130000, 130000)),
+    ("$130,000 plus bonus", (130000, 130000, "USD", Y, 130000, 130000)),
+    ("$60,000 and $25,000 in equity", (60000, 60000, "USD", Y, 60000, 60000)),
+    ("NYC pay is $90,000. Elsewhere, pay is $80,000.", (90000, 90000, "USD", Y, 90000, 90000)),
+    ("$\u00a060,000 \u2013 $\u00a075,000", (60000, 75000, "USD", Y, 60000, 75000)),  # non-breaking spaces
+    ("Gehalt: €35.000,00 - €49.000,00", (35000, 49000, "EUR", Y, 35000, 49000)),
+    ("Build 1.591.5 costs $1.591.5", None),  # a version number; this crashed
+    ("$0/hr", None),
+    ("Salary: $\n60,000", (60000, 60000, "USD", Y, 60000, 60000)),
+    ("$70,000 grant writer role", (70000, 70000, "USD", Y, 70000, 70000)),
 ]
 
 
@@ -60,6 +102,17 @@ def test_AT_NORM_04_salary_parsing(
     assert (info.min, info.max, info.currency, info.period, info.annual_min, info.annual_max) == expected
     assert info.origin is SalaryOrigin.PARSED
     assert info.disclosed
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["1" * 30_000, "$" + "1" * 30_000, "USD" + " " * 30_000, "111," * 8_000, "$90,000 bonus " * 2_000],
+)
+def test_a_long_run_of_digits_or_spaces_is_read_quickly(text: str) -> None:
+    """P-152: a 20,000-digit run took 12.5 seconds. Every part of a figure now has a limit."""
+    started = time.perf_counter()
+    assert parse_salary_text(text) is None
+    assert time.perf_counter() - started < 2
 
 
 def test_AT_NORM_04_case_count() -> None:

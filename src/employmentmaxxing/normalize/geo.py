@@ -9,6 +9,7 @@ from typing import Any
 
 import yaml
 
+from employmentmaxxing.normalize.countries import country_code, is_iso_code
 from employmentmaxxing.resources import bundled_config_path
 
 US_STATES: dict[str, str] = {
@@ -66,54 +67,6 @@ US_STATES: dict[str, str] = {
     "WY": "Wyoming",
 }
 STATE_BY_NAME: dict[str, str] = {name.lower(): code for code, name in US_STATES.items()}
-
-COUNTRIES: dict[str, str] = {
-    "united states": "US",
-    "united states of america": "US",
-    "usa": "US",
-    "us": "US",
-    "u.s.": "US",
-    "u.s.a.": "US",
-    "america": "US",
-    "canada": "CA",
-    "united kingdom": "GB",
-    "uk": "GB",
-    "u.k.": "GB",
-    "england": "GB",
-    "great britain": "GB",
-    "scotland": "GB",
-    "ireland": "IE",
-    "germany": "DE",
-    "france": "FR",
-    "spain": "ES",
-    "portugal": "PT",
-    "italy": "IT",
-    "netherlands": "NL",
-    "belgium": "BE",
-    "switzerland": "CH",
-    "austria": "AT",
-    "sweden": "SE",
-    "norway": "NO",
-    "denmark": "DK",
-    "finland": "FI",
-    "poland": "PL",
-    "czech republic": "CZ",
-    "romania": "RO",
-    "greece": "GR",
-    "israel": "IL",
-    "india": "IN",
-    "singapore": "SG",
-    "japan": "JP",
-    "australia": "AU",
-    "new zealand": "NZ",
-    "philippines": "PH",
-    "mexico": "MX",
-    "brazil": "BR",
-    "argentina": "AR",
-    "colombia": "CO",
-    "chile": "CL",
-    "south africa": "ZA",
-}
 
 # Informal names that mean a specific city.
 CITY_ALIASES: dict[str, tuple[str, str]] = {
@@ -184,9 +137,9 @@ def state_code(token: str) -> str | None:
     return STATE_BY_NAME.get(stripped.lower())
 
 
-def country_code(token: str) -> str | None:
-    """'United States' / 'USA' / 'UK' -> ISO code."""
-    return COUNTRIES.get(token.strip().lower().replace(".", "") or "-")
+def foreign_code(token: str) -> str | None:
+    """'GB' -> 'GB': a two-letter country code that isn't also a US state ("DE", "CA" and "IN" are)."""
+    return token if is_iso_code(token) and token not in US_STATES else None
 
 
 def has_any(text: str, words: tuple[str, ...]) -> bool:

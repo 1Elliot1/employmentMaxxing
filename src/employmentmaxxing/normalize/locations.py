@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
+from dataclasses import dataclass
 
 from employmentmaxxing.domain import Location, RemoteType
+from employmentmaxxing.normalize.countries import ABROAD, country_code, is_iso_code
 from employmentmaxxing.normalize.geo import (
     CITY_ALIASES,
     HYBRID_WORDS,
@@ -13,18 +15,31 @@ from employmentmaxxing.normalize.geo import (
     REGION_WORDS,
     REMOTE_WORDS,
     WORLDWIDE_WORDS,
-    country_code,
+    foreign_code,
     has_any,
     metros,
     state_code,
 )
 
-_ALTERNATIVES = re.compile(r"\s*(?:;|\||\n|•|\bor\b|\s/\s)\s*", re.IGNORECASE)
+_ALTERNATIVES = re.compile(r"\s*(?:;|\||\n|•|\bor\b|\s/\s|(?<=,\s[A-Z]{2})\s(?:and|&)\s)\s*", re.IGNORECASE)
 _ALL_MODE_WORDS = sorted(REMOTE_WORDS + HYBRID_WORDS + ONSITE_WORDS, key=len, reverse=True)
 _MODE_WORDS = re.compile(r"(?i)(?<![a-z])(" + "|".join(re.escape(w) for w in _ALL_MODE_WORDS) + r")(?![a-z])")
 _FILLER = re.compile(
     r"(?i)\b(based|only|within|in the|in|from|the|position|role|job|friendly|first|ok|available)\b"
 )
+# Three states' codes are also words: "Portland, OR" was split at "or" (P-146). Where the code clearly
+# is a state, an invisible mark inside it keeps the patterns above from seeing the word.
+_MARK = "\u2060"
+_US = r"(?:USA?|U\.S\.|United States)(?!\w)"
+_END_OF_STATE = rf"(?=\s*(?:$|[,;|\n\u2022()\[\]/]|[-\u2013\u2014]\s|{_US}|(?:or|and|&)\s))"
+_STATE_WORD = re.compile(
+    rf"(?:(?:(?<=,)|^)\s*(?:OR|IN|OK)"  # "Portland, OR", "Remote, OR", "OR, US"
+    rf"|(?:[(\[]|\s[-\u2013\u2014]\s)\s*(?:OR|IN)"  # "Remote (OR)", but "Remote (OK)" says yes
+    rf"|(?<=\w,)(?<![Rr]emote,)\s*(?i:or|in|ok)(?=\s*$)){_END_OF_STATE}"  # "portland, or"
+)
+_ZIP = re.compile(r"(?<=\b[A-Z]{2})\s+\d{5}(?:-\d{4})?\b")  # "Portland, OR 97201"
+_SPACES = re.compile(r"[^\S\n]+")
+MAX_TEXT = 5_000  # characters; one posting can list many places
 _JUNK = {"multiple locations", "various", "various locations", "tbd", "flexible", "n/a", "na", "location"}
 _TRIM = " -\u2013\u2014:()[],."
 
@@ -48,52 +63,100 @@ def _scope(state: str | None, country: str | None, worldwide: bool) -> str:
     return "worldwide" if worldwide else "unknown"
 
 
-def _places(text: str) -> list[tuple[str | None, str | None, str | None]]:
-    """Split "New York, NY, San Francisco, CA" into (city, state, country) groups."""
-    tokens = [t.strip(_TRIM) for t in text.split(",")]
+@dataclass
+class _Place:
+    city: str | None = None
+    state: str | None = None
+    country: str | None = None
+    region_abroad: bool = False  # "ON" or "BE" came after the city, so "CA" or "DE" next is a country
+
+
+def _gives_country(token: str) -> str | None:
+    """The country a token names, unless it may just as well be a US state."""
+    return country_code(token) or foreign_code(token)
+
+
+def _in_metro(city: str | None, state: str) -> bool:
+    return any(
+        state in spec.get("state", []) and city in spec.get("cities", []) for spec in metros().values()
+    )
+
+
+def _places(text: str) -> list[_Place]:
+    """Split "New York, NY, San Francisco, CA" into places."""
+    tokens = [t.strip(_TRIM) for t in text.replace(_MARK, "").split(",")]
     tokens = [t for t in tokens if t and t.lower() not in _JUNK]
-    groups: list[list[str | None]] = []
-
-    def current() -> list[str | None]:
-        if not groups:
-            groups.append([None, None, None])
-        return groups[-1]
-
+    if len(tokens) == 3 and _is_region_abroad(*tokens):
+        del tokens[1]  # "Bengaluru, Karnataka, India"
+    places: list[_Place] = []
     for index, token in enumerate(tokens):
-        lowered = token.lower()
-        following = tokens[index + 1] if index + 1 < len(tokens) else ""
-        next_is_region = bool(following) and (state_code(following) or country_code(following)) is not None
-        state = state_code(token)
-        if state is None and len(token) == 2 and current()[0] is not None:
-            state = state_code(token.upper())  # "seattle, wa": lower case is fine right after a city
-        if state is not None and current()[0] is not None and current()[1] in (None, state):
-            current()[1], current()[2] = state, current()[2] or "US"  # "Washington, DC", "New York, New York"
-            continue
-        if lowered in CITY_ALIASES:
-            city, alias_state = CITY_ALIASES[lowered]
-            if current()[0] is not None:
-                groups.append([None, None, None])
-            current()[0], current()[1], current()[2] = city, alias_state, "US"
-            continue
-        code = country_code(token)
-        if code is not None:
-            if current()[2] not in (None, code):
-                groups.append([None, None, None])  # "USA, Canada": two countries, two places
-            current()[2] = code
-            continue
-        is_state_name = state is not None and len(token) > 2
-        if state is not None and not (is_state_name and next_is_region and current()[0] is None):
-            if current()[1] is not None and current()[1] != state:
-                groups.append([None, None, None])
-            current()[1] = state
-            current()[2] = current()[2] or "US"
-            continue
-        if has_any(token, REGION_WORDS) or (len(token) <= 3 and token.isupper()):
-            continue  # "EMEA", "ON" (a province): a qualifier, not a city
-        if current()[0] is not None or current()[1] is not None:
-            groups.append([None, None, None])
-        current()[0] = token.title() if token.islower() else token
-    return [(g[0], g[1], g[2]) for g in groups]
+        if not places:
+            places.append(_Place())
+        _read_token(places, token, tokens[index + 1] if index + 1 < len(tokens) else "")
+    return places
+
+
+def _is_region_abroad(city: str, region: str, country: str) -> bool:
+    """True for a middle part that is a region of a country other than the US."""
+    known = [state_code(city), country_code(city), state_code(region), country_code(region)]
+    return country_code(country) not in (None, "US") and not any(known) and region.lower() not in CITY_ALIASES
+
+
+def _read_token(places: list[_Place], token: str, following: str) -> None:
+    """Add one comma-separated part to the last place, or start another."""
+    here = places[-1]
+
+    def another() -> _Place:
+        places.append(_Place())
+        return places[-1]
+
+    if here.region_abroad and is_iso_code(token):
+        here.country, here.region_abroad = token, False  # "Toronto, ON, CA", "Berlin, BE, DE"
+        return
+    if here.state is None and here.country is None and ABROAD.get((here.city or "").lower()) == token:
+        here.country = token  # "Berlin, DE" isn't in Delaware
+        return
+    state = state_code(token)
+    if state is None and len(token) == 2 and here.city is not None:
+        state = state_code(token.upper())  # "seattle, wa": lower case is fine right after a city
+    if state is not None and len(token) == 2 and here.city is not None and here.state is None:
+        abroad = _gives_country(following) not in (None, "US")
+        if abroad and not _in_metro(here.city, state):
+            here.region_abroad = True  # "Perth, WA, Australia", "Milan, MI, IT"
+            return
+    if state is not None and here.city is not None and here.state in (None, state):
+        here.state, here.country = state, here.country or "US"  # "Washington, DC", "New York, New York"
+        return
+    if token.lower() in CITY_ALIASES:
+        here = another() if here.city is not None else here
+        here.city, here.state = CITY_ALIASES[token.lower()]
+        here.country = "US"
+        return
+    code = country_code(token)
+    us_city = here.city is None and len(following) == 2 and state_code(following) not in (None, code)
+    if code is not None and (code == "US" or not us_city):  # but "Lebanon, NH" is a city
+        if here.country not in (None, code):
+            here = another()  # "USA, Canada": two countries, two places
+        here.country = code
+        return
+    city_named_like_state = len(token) > 2 and here.city is None and state_code(following) is not None
+    if state is not None and not city_named_like_state:  # "Delaware, OH", but "California, United States"
+        if here.state is not None and here.state != state:
+            here = another()
+        here.state, here.country = state, here.country or "US"
+        return
+    if here.city is not None and here.country is None and (abroad_code := foreign_code(token)):
+        if is_iso_code(following) or _gives_country(following):
+            here.region_abroad = True  # "Berlin, BE, DE": the state of Berlin, not Belgium
+        else:
+            here.country = abroad_code  # "London, GB"
+        return
+    if has_any(token, REGION_WORDS) or (len(token) <= 3 and token.isupper()):
+        here.region_abroad = here.city is not None and here.country is None and len(token) <= 3
+        return  # "EMEA", "ON" (a province): a qualifier, not a city
+    if here.city is not None or here.state is not None:
+        here = another()
+    here.city = token.title() if token.islower() else token
 
 
 def parse_location(text: str, remote_hint: RemoteType | None = None) -> list[Location]:
@@ -109,10 +172,9 @@ def parse_location(text: str, remote_hint: RemoteType | None = None) -> list[Loc
     place_text = re.sub(r"\s+[-\u2013\u2014]\s+|^\s*[-\u2013\u2014]|[-\u2013\u2014]\s*$", ",", place_text)
     place_text = re.sub(r"(?i)^(us|usa)-|-(us|usa)$", r"\1\2,", place_text.strip())
     places = _places(place_text)
-    if not places:
-        places = [(None, None, None)]
     results: list[Location] = []
-    for city, state, country in places:
+    for place in places or [_Place()]:
+        city, state, country = place.city, place.state, place.country
         remote_type = mode or remote_hint
         if remote_type is None:
             remote_type = RemoteType.ONSITE if city else RemoteType.UNKNOWN
@@ -126,11 +188,18 @@ def parse_location(text: str, remote_hint: RemoteType | None = None) -> list[Loc
     return results
 
 
+def _readable(text: str) -> str:
+    """The text without ZIP codes, and with the mark in state codes that are also words. Runs of
+    spaces are one space: 20,000 of them took 15 seconds to split (P-152)."""
+    text = _SPACES.sub(" ", text)[:MAX_TEXT]
+    return _STATE_WORD.sub(lambda m: m.group(0)[:-1] + _MARK + m.group(0)[-1], _ZIP.sub("", text))
+
+
 def parse_locations(raw: Iterable[str], remote_hint: RemoteType | None = None) -> list[Location]:
     """Parse every location string a source gives, splitting "X or Y" / "X; Y" alternatives."""
     results: list[Location] = []
     for item in raw:
-        for alternative in _ALTERNATIVES.split(item or ""):
+        for alternative in _ALTERNATIVES.split(_readable(item or "")):
             if alternative.strip(_TRIM):
                 for location in parse_location(alternative, remote_hint):
                     if location not in results:
@@ -176,7 +245,7 @@ def metro_of(location: Location) -> str | None:
             continue
         cities = {str(c).lower() for c in spec.get("cities", [])}
         states = {str(s).upper() for s in spec.get("state", [])}
-        state_ok = not location.state or location.state in states
+        state_ok = location.state in states if location.state else location.country in (None, "US")
         if location.city and location.city.lower() in cities and state_ok:
             return name
     return None

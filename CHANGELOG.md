@@ -6,6 +6,20 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 
 v1.0.0 will be tagged once the owners sign off after a fresh install with the launchers on both their machines (ACCEPTANCE §6, ROADMAP C4). CI already passes on Linux, Windows and macOS.
 
+### Added
+- "Companies to hide" in Settings: jobs from these companies never show up, not in any search, not on Today and not in the daily email. The list is part of the setup export.
+
+### Fixed (search results, D-113)
+- Jobs in Oregon, Indiana and Oklahoma keep their state, so searching for "Portland, OR" finds them. "California, United States" is a state, not a city.
+- Jobs in Berlin or Toronto are no longer taken for jobs in Delaware or California, and "Cambridge, UK" no longer shows up in a search around Boston.
+- Pay is read more completely: both ends of "$120,000.00 - $150,000.00", "$28.50/hr - $32.00/hr" and "between $60,000 and $75,000". A signing bonus, a budget or an insurance sum is no longer taken for the salary.
+- The minimum yearly salary in a role profile now works. Jobs that don't state their pay are still shown.
+- "Clear all filters" clears the role profile too.
+- "Join our talented team" and similar ordinary sentences no longer cost a job 15 points, and a job that is on the company's own site under another place is no longer called missing from it.
+- A posting with thousands of digits in a row can't stall a refresh any more.
+- After saving in Settings, the page goes to the "Saved" message.
+- As with the last update, the first refresh takes longer than usual, because every job is read again.
+
 ### Fixed (jobs you never saw, D-112)
 - Every opening on a company's job board is now a job of its own. Before, "Security Engineer" could disappear behind "Senior Security Engineer" at the same company, and the one you did see was marked "Reposted" and scored lower. Jobs you already have are put right at the next refresh; anything you saved or applied to stays as it is.
 - Titles keep specialisms such as "Distributed Systems", "Global Payments" and "Hybrid Cloud", so you can search for them.

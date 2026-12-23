@@ -274,7 +274,7 @@ class Connector(Protocol):
 | `profile` | profile id | applies the profile's title/keyword/location/type rules |
 | `q` | query string | FR-601 |
 | `title_include`, `title_exclude` | comma lists | whole-word, case-insensitive, matched on the normalized title |
-| `company_include`, `company_exclude` | comma lists | `company_exclude` is also persisted as a global blocklist in Settings |
+| `company_include`, `company_exclude` | comma lists | for this search only; companies to hide everywhere are a separate list in Settings (D-113) |
 | `location` | multi | metro, state or city text |
 | `remote` | `any,remote,hybrid,onsite` (multi) | |
 | `remote_scope` | `any,us,worldwide` | |

@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.contacts import REFERRALS, summaries
-from employmentmaxxing.db.models import Job, Posting, SavedSearch, Setting
+from employmentmaxxing.db.models import Job, Posting, SavedSearch
 from employmentmaxxing.demo import load_demo
 from employmentmaxxing.errors import NotFound
 from employmentmaxxing.ingest.orchestrator import source_enabled
@@ -33,7 +33,7 @@ from employmentmaxxing.search.filters import (
     parse_filters,
 )
 from employmentmaxxing.search.service import matching_ids, run_search
-from employmentmaxxing.settings_store import setup_done
+from employmentmaxxing.settings_store import company_blocklist, setup_done
 from employmentmaxxing.sources_meta import source_info
 from employmentmaxxing.tracker.service import application_for_job, tracked_jobs
 from employmentmaxxing.web.cards import build_card, posted_badge, refresh_note, salary_text, source_links
@@ -44,7 +44,6 @@ router = APIRouter()
 
 ContextDep = Annotated[AppContext, Depends(get_context)]
 TemplatesDep = Annotated[Jinja2Templates, Depends(get_templates)]
-BLOCKLIST_KEY = "company_blocklist"
 LAST_PROFILE_COOKIE = "em_search_profile"  # P-019: the role profile last picked on Search
 LAST_PROFILE_DAYS = 365
 
@@ -75,8 +74,7 @@ def wants_partial(request: Request) -> bool:
 def blocklist(ctx: AppContext) -> tuple[str, ...]:
     """Companies the user never wants to see (Settings, FR-602)."""
     with ctx.session_factory() as session:
-        row = session.get(Setting, BLOCKLIST_KEY)
-    return tuple(str(v) for v in (row.value or [])) if row else ()
+        return company_blocklist(session)
 
 
 def timezone_for(ctx: AppContext) -> tzinfo:
@@ -187,8 +185,9 @@ def search_page(request: Request, ctx: ContextDep, templates: TemplatesDep) -> R
             return RedirectResponse(f"/search?{urlencode({'profile': remembered})}", status_code=303)
     filters = parse_filters({key: request.query_params.getlist(key) for key in request.query_params})
     now, tz = ctx.clock.now(), timezone_for(ctx)
+    blocked = blocklist(ctx)
     with ctx.session_factory() as session:
-        result = run_search(session, filters, now=now, tz=tz, profiles=profiles, blocklist=blocklist(ctx))
+        result = run_search(session, filters, now=now, tz=tz, profiles=profiles, blocklist=blocked)
         cards = [
             build_card(job, result.postings[job.id], result.states.get(job.id, "new"), now, tz)
             for job in result.jobs
@@ -206,7 +205,7 @@ def search_page(request: Request, ctx: ContextDep, templates: TemplatesDep) -> R
             now=now,
             tz=tz,
             profiles=profiles,
-            blocked=blocklist(ctx),
+            blocked=blocked,
         )
         total_jobs = session.scalar(select(func.count()).select_from(Job)) or 0
         sources_on = total_jobs > 0 or any(source_enabled(session, cls) for cls in REGISTRY.values())
@@ -231,6 +230,7 @@ def search_page(request: Request, ctx: ContextDep, templates: TemplatesDep) -> R
         "tracked_apps": tracked,
         "sources_on": sources_on,
         "saved_view": saved_view,
+        "hidden_companies": blocked,
     }
     template = "partials/results.html" if wants_partial(request) else "pages/search.html"
     response = templates.TemplateResponse(request, template, context)

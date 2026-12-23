@@ -48,7 +48,7 @@ def test_AT_SRC_01_parse_workable() -> None:
     assert posting.company_name == "Acme S.A"
     assert posting.url == "https://apply.workable.com/j/C5803F4090"
     assert posting.apply_url == "https://apply.workable.com/j/C5803F4090/apply"
-    assert posting.locations_raw == ("Aspropyrgos, Attica, Greece",)
+    assert posting.locations_raw == ("Aspropyrgos, Greece",)
     assert posting.employment_type_raw == "Full-time"
     assert (posting.posted_claim_at, posting.posted_confidence) == (
         datetime(2026, 12, 2, tzinfo=UTC),
@@ -60,7 +60,7 @@ def test_AT_SRC_01_parse_workable() -> None:
     )
     assert created_only.posted_confidence is PostedConfidence.APPROX
     assert created_only.remote_hint is RemoteType.REMOTE
-    assert created_only.locations_raw == ("Aspropyrgos, Attica, Greece",)  # falls back to city/state/country
+    assert created_only.locations_raw == ("Aspropyrgos, Greece",)  # falls back to city/state/country
     assert WorkableConnector().board_url("acme", {}) == "https://apply.workable.com/acme/"
 
 

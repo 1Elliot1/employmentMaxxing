@@ -47,7 +47,7 @@ REPOST_LOOKBACK = timedelta(days=120)
 READ_CHUNK = 500  # rows per IN (...) query
 # Raise this when titles, places, pay, type or years are read differently, or postings are matched
 # differently: every posting is then worked out again when its source is next read (D-112).
-RULES = "2:"
+RULES = "3:"
 _HASH_FIELDS = (
     "title",
     "company_name",

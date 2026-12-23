@@ -137,6 +137,16 @@
     </form>
   </section>
 
+  <section aria-labelledby="hidden-heading" id="hidden-companies">
+    <h2 id="hidden-heading">Companies to hide</h2>
+    <p class="help" id="hidden-help">Jobs from these companies never show up: not in any search, not on Today, not in the daily email. One company per line.</p>
+    <form method="post" action="/settings/hidden-companies" hx-post="/settings/hidden-companies" hx-target="#settings-body" hx-swap="outerHTML">
+      <label for="set-hidden">Never show jobs from</label>
+      <textarea id="set-hidden" name="companies" rows="4" aria-describedby="hidden-help">{{ hidden_companies|join("\n") }}</textarea>
+      <button type="submit">Save companies to hide</button>
+    </form>
+  </section>
+
   <section aria-labelledby="data-heading">
     <h2 id="data-heading">Your data</h2>
     <dl class="facts">

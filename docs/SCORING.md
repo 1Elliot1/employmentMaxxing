@@ -37,7 +37,7 @@ transparency:
   T1_salary_disclosed:       8    # salary_origin in {structured, parsed}; predicted does not count
   T2_fill_by_date:           5    # disclosure == fill_by and fill_by_date >= today
   T3_not_current_vacancy:  -30    # disclosure == not_current_vacancy (the cap also applies)
-  T4_evergreen_language:   -15    # any phrase in evergreen_phrases (case-insensitive) in title or description
+  T4_evergreen_language:   -15    # a phrase below in title or description, or a title below
 
 reposting:
   R1_per_repost:   -8
@@ -50,18 +50,33 @@ quality:
 staffing:
   S1_staffing_agency:    0   # flag only by default; users may set e.g. -5
 
-evergreen_phrases:
+evergreen_phrases:             # whole words, any case and spacing
   - "talent community"
   - "talent pool"
   - "talent network"
+  - "join our talent pipeline"
+  - "join our talent database"
   - "future opportunities"
   - "future openings"
-  - "evergreen"
+  - "evergreen requisition"
+  - "evergreen req"
+  - "evergreen role"
+  - "evergreen position"
+  - "evergreen posting"
+  - "evergreen job"
+  - "evergreen opening"
   - "pipeline requisition"
   - "always accepting applications"
-  - "general application"
+  - "submit a general application"
+  - "this is a general application"
   - "not currently hiring"
-  - "join our talent"
+
+evergreen_titles:              # the whole title, or its part before or after a dash
+  - "general application"
+  - "general applications"
+  - "open application"
+  - "spontaneous application"
+  - "evergreen"
 ```
 
 **Disclosure detection** (FR-506) is case-insensitive and whitespace-tolerant. It is modeled on New York's pending S8877 wording and similar proposals:
@@ -80,7 +95,7 @@ evergreen_phrases:
 ## 4. Edge rules
 1. **Age for a `lower_bound` date** ("Posted 30+ Days Ago" → 31 days): use the lower-bound age as given (31 → F5).
 2. **ATS-native jobs** are verified by definition (V1), since their own fetch proves they're live.
-3. **V2 needs freshness of evidence:** the company board must have a **successful** fetch within 48 h, and the job must have **no** tier-1 posting. A failed or stale board fetch → neither V1 nor V2.
+3. **V2 needs freshness of evidence:** the company board must have a **successful** fetch within 48 h, and the job must have **no** tier-1 posting. A failed or stale board fetch → neither V1 nor V2. Nor when the board has an open job with the same normalized title: then the two listings only weren't matched (another place, say), and the job isn't missing (D-113).
 4. **Reposts:** `points = max(R1_per_repost × repost_count, R1_max_total)`.
 5. **Q1** is skipped for sources with `provides_full_description=false` (Adzuna, and feeds that carry snippets only).
 6. Rounding happens once, at the end (all default weights are integers; overrides may be decimals).

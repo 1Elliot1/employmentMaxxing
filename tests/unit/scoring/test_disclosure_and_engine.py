@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+import yaml
 
 from employmentmaxxing.config import Paths
 from employmentmaxxing.scoring.disclosure import FILL_BY, NONE, NOT_CURRENT, detect_disclosure, parse_date
@@ -169,6 +170,48 @@ def test_evergreen_whitespace_and_case() -> None:
     assert {s.signal_id: s.evidence for s in result.signals}["T4"] == 'mentions "talent network"'
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Join our talented team.",
+        "Brings general application security knowledge.",
+        "You will plan evergreen content and publish evergreen posts.",
+        "Join our talent acquisition team as a recruiter.",
+        "You will answer evergreen requests from sales.",
+        "Application Security Engineer\nGeneral application development skills.",
+        "General Application Developer\nBuild our tools.",
+    ],
+)
+def test_ordinary_wording_is_not_talent_pool_wording(text: str) -> None:
+    """P-150: phrases matched inside words and sentences, and cost real jobs 15 points."""
+    assert "T4" not in compute_score(inputs(text=text), DEFAULT).signal_ids
+
+
+@pytest.mark.parametrize(
+    ("text", "phrase"),
+    [
+        ("Editor\nThis is an evergreen requisition.", "evergreen requisition"),
+        ("Editor\nWe keep evergreen roles open all year.", "evergreen role"),
+        ("Editor\nWe add every CV to our talent-pool.", "talent pool"),
+        ("Editor\nNot a match? Submit a general application.", "submit a general application"),
+        ("General Application\nTell us about yourself.", "general application"),
+        ("General Application - Marketing\nTell us about yourself.", "general application"),
+        ("Acme: Spontaneous application (all teams)\nHello.", "spontaneous application"),
+        ("Copywriter (Evergreen)\nHello.", "evergreen"),
+    ],
+)
+def test_talent_pool_postings_are_still_found(text: str, phrase: str) -> None:
+    result = compute_score(inputs(text=text), DEFAULT)
+    assert {s.signal_id: s.evidence for s in result.signals}["T4"] == f'mentions "{phrase}"'
+
+
+def test_scoring_doc_lists_the_same_weights() -> None:
+    """docs/SCORING.md shows the defaults; the two must not drift apart."""
+    doc = (Path(__file__).parents[3] / "docs" / "SCORING.md").read_text(encoding="utf-8")
+    listed = yaml.safe_load(doc.split("```yaml", 1)[1].split("```", 1)[0])
+    assert listed == default_weights()
+
+
 def test_buckets() -> None:
     assert [bucket(s).label for s in (100, 75, 74, 55, 54, 35, 34, 0)] == [
         "Strong",
@@ -197,6 +240,7 @@ def test_weights_overrides(tmp_path: Path) -> None:
         ("freshness:\n  F1_age_0_3: lots\n", "must be a number"),
         ("base: yes\n", "base must be a number"),
         ("evergreen_phrases: talent\n", "evergreen_phrases must be a list"),
+        ("evergreen_titles: [1]\n", "evergreen_titles must be a list"),
         ("colour: blue\n", "unknown setting"),
         ("- just a list\n", "must be a mapping"),
         ("freshness: {F1_age_0_3: [\n", "not valid YAML"),

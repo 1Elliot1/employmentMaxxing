@@ -24,6 +24,7 @@ from employmentmaxxing.connectors.base import (
     RemoteType,
 )
 from employmentmaxxing.errors import BudgetExhausted, NotFound, RateLimited, SourceError
+from employmentmaxxing.normalize.countries import is_iso_code, join_place
 from employmentmaxxing.normalize.dates import parse_workday_posted
 
 PAGE_SIZE = 20
@@ -160,6 +161,8 @@ class WorkdayConnector(BaseConnector):
 def _place(text: str) -> str:
     """Workday often writes places country-first ("US, CA, Santa Clara"); turn them around."""
     parts = [part.strip() for part in text.replace(" - ", ", ").split(",") if part.strip()]
+    if len(parts) == 3 and is_iso_code(parts[0]):
+        return join_place(parts[2], parts[1], parts[0])  # "CA, ON, Toronto" is in Canada (P-147)
     if len(parts) >= 2 and len(parts[0]) == 2 and parts[0].isupper():
         return ", ".join(reversed(parts))
     return text

@@ -35,7 +35,13 @@ from employmentmaxxing.errors import BackupError, ConfigError, InvalidInput, Mig
 from employmentmaxxing.ingest.refresh_manager import RefreshManager
 from employmentmaxxing.notify.mailer import PASSWORD_KEY
 from employmentmaxxing.runtime import AppContext
-from employmentmaxxing.settings_store import apply_to_context, save_secrets, save_settings
+from employmentmaxxing.settings_store import (
+    apply_to_context,
+    company_blocklist,
+    save_company_blocklist,
+    save_secrets,
+    save_settings,
+)
 from employmentmaxxing.web.deps import get_context, get_templates
 from employmentmaxxing.web.routes.search import wants_partial
 
@@ -124,6 +130,7 @@ def _context(ctx: AppContext, **extra: Any) -> dict[str, Any]:
         "finder_spent": dollars(month_spent_micro_usd(ctx)),
         "confirm_words": CONFIRM_WORDS,
         "sample_jobs": _sample_jobs(ctx),
+        "hidden_companies": _hidden_companies(ctx),
         "notice": None,
         "problem": None,
         **extra,
@@ -146,6 +153,11 @@ def _copied_note(info: BackupInfo) -> str:
     if info.copied:
         return " A copy is in your copy folder too."
     return " It couldn't be copied to your copy folder (is it connected?); it's in the data folder."
+
+
+def _hidden_companies(ctx: AppContext) -> tuple[str, ...]:
+    with ctx.session_factory() as session:
+        return company_blocklist(session)
 
 
 def _sample_jobs(ctx: AppContext) -> int | None:
@@ -213,6 +225,19 @@ async def save_preferences(request: Request, ctx: ContextDep, templates: Templat
         return _render(request, templates, ctx, problem=f"Nothing was saved: {exc}.")
     apply_to_context(ctx, settings, secrets)
     return _render(request, templates, ctx, notice="Saved. New settings are in effect now.")
+
+
+@router.post("/settings/hidden-companies", response_class=HTMLResponse)
+async def save_hidden_companies(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Response:
+    """Companies never shown, one per line (FR-602, P-113)."""
+    form = await request.form()
+    try:
+        with ctx.session_factory() as session, session.begin():
+            names = save_company_blocklist(session, str(form.get("companies") or "").splitlines())
+    except ConfigError as exc:
+        return _render(request, templates, ctx, problem=f"Nothing was saved: {exc}.")
+    count = f"{len(names)} compan{'y' if len(names) == 1 else 'ies'}" if names else "no companies"
+    return _render(request, templates, ctx, notice=f"Saved: {count} hidden everywhere.")
 
 
 @router.post("/settings/backup", response_class=HTMLResponse)

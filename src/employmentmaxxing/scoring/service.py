@@ -27,6 +27,7 @@ CONTRADICTION_WINDOW = timedelta(hours=48)
 STALE_AFTER = timedelta(days=10)  # the default of the `stale_after_days` setting
 SCORE_EVENT_DELTA = 10
 CHUNK = 500
+_COMPANY_SITES = tuple(source_id for source_id in REGISTRY if tier_of(source_id) == 1)
 COMPLETE_FETCH_KEY = "complete_fetch_at"
 
 
@@ -112,6 +113,17 @@ def _mass_locations(session: Session) -> dict[tuple[int | None, str], int]:
     return {(company_id, title): count for company_id, title, count in rows}
 
 
+def _titles_on_boards(session: Session) -> set[tuple[int | None, str]]:
+    """(company, normalized title) of every job open on its employer's own site (P-151)."""
+    rows = session.execute(
+        select(Job.company_id, Job.normalized_title)
+        .join(Posting, Posting.job_id == Job.id)
+        .where(Job.status == "open", Posting.closed_at.is_(None), Posting.source.in_(_COMPANY_SITES))
+        .distinct()
+    )
+    return {(company_id, title) for company_id, title in rows}
+
+
 def on_company_site(posting: Posting, seen_since: datetime) -> bool:
     """FR-503: the posting shows its job is on the employer's own site: it comes from there, it isn't
     closed, and it has been seen since `seen_since` (P-060: a board nobody reads proves nothing)."""
@@ -126,11 +138,13 @@ def job_inputs(
     mass_locations: int = 1,
     tz: tzinfo = UTC,
     stale_after: timedelta = STALE_AFTER,
+    title_on_board: bool = False,
 ) -> tuple[ScoreInputs, str]:
     """The formula's inputs for one job, plus the disclosure kind found in its text."""
     live_tier1 = [p for p in postings if on_company_site(p, now - stale_after)]
     contradicted = (
         not live_tier1
+        and not title_on_board
         and not any(tier_of(p.source) == 1 for p in postings)
         and board_check is not None
         and now - board_check[0] <= CONTRADICTION_WINDOW
@@ -193,6 +207,7 @@ def rescore_jobs(
         query = query.where(Job.id.in_(list(job_ids)))
     ids = list(session.scalars(query.order_by(Job.id)))
     mass = _mass_locations(session)
+    on_boards = _titles_on_boards(session)
     for chunk in _chunks(ids):
         jobs = list(session.scalars(select(Job).where(Job.id.in_(chunk))))
         postings: dict[int, list[Posting]] = defaultdict(list)
@@ -201,8 +216,17 @@ def rescore_jobs(
         checks = _board_checks(session, {j.company_id for j in jobs if j.company_id is not None})
         for job in jobs:
             board = checks.get(job.company_id) if job.company_id is not None else None
-            count = mass.get((job.company_id, job.normalized_title), 1)
-            inputs, kind = job_inputs(job, postings[job.id], now, board, count, tz, stale_after)
+            opening = (job.company_id, job.normalized_title)
+            inputs, kind = job_inputs(
+                job,
+                postings[job.id],
+                now,
+                board,
+                mass.get(opening, 1),
+                tz,
+                stale_after,
+                title_on_board=opening in on_boards,
+            )
             result = compute_score(inputs, weights)
             stats.events += _store(session, job, inputs, kind, result, now)
             stats.scored += 1

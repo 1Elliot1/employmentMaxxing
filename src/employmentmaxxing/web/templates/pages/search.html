@@ -106,8 +106,9 @@
         </select>
         <label for="company_include">Only these companies (comma-separated)</label>
         <input id="company_include" name="company_include" type="text" value="{{ filters.company_include|join(', ') }}">
-        <label for="company_exclude">Never these companies (comma-separated)</label>
-        <input id="company_exclude" name="company_exclude" type="text" value="{{ filters.company_exclude|join(', ') }}">
+        <label for="company_exclude">Not these companies (comma-separated)</label>
+        <input id="company_exclude" name="company_exclude" type="text" value="{{ filters.company_exclude|join(', ') }}" aria-describedby="company-exclude-help">
+        <p id="company-exclude-help" class="help">In this search only. {% if hidden_companies %}Hidden in every search: {{ hidden_companies|join(', ') }}. <a href="/settings#hidden-companies">Change the list</a>.{% else %}To hide a company in every search, <a href="/settings#hidden-companies">add it in Settings</a>.{% endif %}</p>
         <label class="check"><input type="checkbox" name="hide_staffing" value="true"{% if filters.hide_staffing %} checked{% endif %}> Hide staffing agencies</label>
       </fieldset>
 
@@ -137,7 +138,7 @@
           {% for value, label in [("dismissed", "Dismissed"), ("applied", "Applied to"), ("saved", "Saved"), ("seen", "Already seen")] %}<label><input type="checkbox" name="hide" value="{{ value }}"{% if value in filters.hide %} checked{% endif %}> {{ label }}</label>{% endfor %}
         </fieldset>
       </fieldset>
-      <p><a href="/search">Clear all filters</a></p>
+      <p><a href="/search?profile=">Clear all filters</a></p>
     </details>
   </form>
 

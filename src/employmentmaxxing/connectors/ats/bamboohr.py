@@ -27,6 +27,7 @@ from employmentmaxxing.connectors.base import (
     RemoteType,
 )
 from employmentmaxxing.errors import BudgetExhausted, NotFound, RateLimited, SourceError
+from employmentmaxxing.normalize.countries import join_place
 from employmentmaxxing.normalize.dates import parse_iso
 
 
@@ -125,8 +126,8 @@ def _text(value: Any) -> str | None:
 def _place(location: Any, country_key: str) -> str:
     if not isinstance(location, dict):
         return ""
-    parts = [_text(location.get(key)) for key in ("city", "state", "province", country_key)]
-    return ", ".join(p for p in parts if p)
+    region = _text(location.get("state")) or _text(location.get("province"))
+    return join_place(_text(location.get("city")), region, _text(location.get(country_key)))
 
 
 def _locations(detail: Mapping[str, Any], job: Mapping[str, Any]) -> tuple[str, ...]:

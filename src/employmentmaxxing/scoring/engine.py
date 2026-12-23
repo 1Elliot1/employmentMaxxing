@@ -13,6 +13,7 @@ import math
 import re
 from dataclasses import dataclass
 from datetime import date
+from functools import cache
 from typing import Any
 
 from employmentmaxxing.scoring.disclosure import FILL_BY, NOT_CURRENT
@@ -135,8 +136,20 @@ def _freshness(inputs: ScoreInputs, weights: Weights) -> Signal:
 
 
 def _evergreen_phrase(text: str, phrases: tuple[str, ...]) -> str | None:
-    cleaned = re.sub(r"\s+", " ", text).lower()
-    return next((p for p in phrases if re.sub(r"\s+", " ", p).lower() in cleaned), None)
+    """The first phrase in the text as whole words: "join our talented team" isn't one (P-150)."""
+    return next((p for p in phrases if _phrase_pattern(p).search(text)), None)
+
+
+@cache
+def _phrase_pattern(phrase: str) -> re.Pattern[str]:
+    words = r"[\s-]+".join(re.escape(word) for word in re.split(r"[\s-]+", phrase.strip()))
+    return re.compile(rf"(?<!\w){words}s?(?!\w)", re.IGNORECASE)
+
+
+def _evergreen_title(text: str, titles: tuple[str, ...]) -> str | None:
+    """A title that is one of `titles`, alone or before or after a dash: "General Application - Sales"."""
+    parts = re.split(r"\s+[-\u2013\u2014|]\s+|[:(),/]", text.partition("\n")[0].lower())
+    return next((t for t in titles if t.lower() in {part.strip() for part in parts}), None)
 
 
 def compute_score(inputs: ScoreInputs, weights: Weights) -> ScoreResult:
@@ -191,7 +204,9 @@ def compute_score(inputs: ScoreInputs, weights: Weights) -> ScoreResult:
                 inputs.disclosure_evidence,
             )
         )
-    phrase = _evergreen_phrase(inputs.text, weights.evergreen_phrases)
+    phrase = _evergreen_title(inputs.text, weights.evergreen_titles) or _evergreen_phrase(
+        inputs.text, weights.evergreen_phrases
+    )
     if phrase is not None:
         signals.append(
             Signal(

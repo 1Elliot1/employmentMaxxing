@@ -123,7 +123,7 @@ def test_bamboohr_list_only_job_and_shapes() -> None:
         FETCHED,
     )
     assert remote.remote_hint == RemoteType.REMOTE
-    assert remote.locations_raw == ("New York, New York", "Toronto, Ontario, Canada")
+    assert remote.locations_raw == ("New York, New York", "Toronto, Canada")  # a region abroad is left out
     odd = BambooHrConnector().normalize(
         RawPosting(
             {**_job("198"), **RAW, "_detail": {**_opening(), "datePosted": "soon", "compensation": ""}}

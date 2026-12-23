@@ -55,8 +55,9 @@
     <legend>Limits</legend>
     <label for="p-years">Most years of experience a job may ask for</label>
     <input id="p-years" name="max_years_required" type="text" inputmode="numeric" value="{{ data.max_years_required if data.max_years_required is not none else '' }}">
-    <label for="p-salary">Minimum yearly salary</label>
-    <input id="p-salary" name="min_salary" type="text" inputmode="numeric" value="{{ data.min_salary if data.min_salary is not none else '' }}">
+    <label for="p-salary">Minimum yearly salary (USD)</label>
+    <input id="p-salary" name="min_salary" type="text" inputmode="numeric" value="{{ data.min_salary if data.min_salary is not none else '' }}" aria-describedby="p-salary-help">
+    <p id="p-salary-help" class="help">Hides jobs that say they pay less. Jobs that don't state their pay still show.</p>
   </fieldset>
   <details class="filter-panel">
     <summary>What gets fetched from each source</summary>

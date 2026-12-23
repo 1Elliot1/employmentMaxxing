@@ -28,8 +28,8 @@ from employmentmaxxing.connectors.base import (
 )
 from employmentmaxxing.connectors.feeds.rss import fetch_feed
 from employmentmaxxing.domain import SalaryOrigin
+from employmentmaxxing.normalize.countries import country_code
 from employmentmaxxing.normalize.dates import parse_rfc2822
-from employmentmaxxing.normalize.geo import country_code
 from employmentmaxxing.normalize.salary import parse_period
 from employmentmaxxing.normalize.text import text_to_html
 

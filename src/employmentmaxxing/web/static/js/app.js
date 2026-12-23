@@ -166,7 +166,7 @@
       document.querySelector("#tracker-body [data-focus-after-swap]") ||
       document.querySelector(".notice--problem[data-focus-on-swap]") ||
       document.querySelector(
-        "#application-detail [data-focus-on-swap], #import-step [data-focus-on-swap], #triage-card [data-focus-on-swap]"
+        "#settings-body [data-focus-on-swap], #application-detail [data-focus-on-swap], #import-step [data-focus-on-swap], #triage-card [data-focus-on-swap]"
       );
     if (next) {
       next.focus();

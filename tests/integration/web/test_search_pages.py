@@ -12,6 +12,7 @@ from sqlalchemy import select
 
 from employmentmaxxing.db.models import Job, UserJobState
 from employmentmaxxing.runtime import AppContext
+from employmentmaxxing.settings_store import save_company_blocklist
 from employmentmaxxing.web.app import create_app
 from emx_testing import insert_seed
 
@@ -236,10 +237,8 @@ def test_api_state_changes(seeded_client: TestClient) -> None:
 
 
 def test_company_blocklist_setting_hides_companies(seeded_client: TestClient, ctx: AppContext) -> None:
-    from employmentmaxxing.db.models import Setting
-
     with ctx.session_factory() as session, session.begin():
-        session.add(Setting(key="company_blocklist", value=["Globex"]))
+        save_company_blocklist(session, ["Globex"])
     data = seeded_client.get("/api/jobs?posted_within=any&page_size=100").json()
     assert not [c for c in data["results"] if c["company"].startswith("Globex")]
 
