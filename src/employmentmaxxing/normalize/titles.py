@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from employmentmaxxing.normalize.geo import looks_like_location, state_code
+from employmentmaxxing.normalize.geo import is_only_location, state_code
 
 _BRACKETED = re.compile(r"\[[^\]]*\]|\{[^}]*\}")
 _PAREN = re.compile(r"\(([^()]*)\)")
@@ -31,7 +31,7 @@ _WHITESPACE = re.compile(r"\s+")
 
 
 def _is_place(fragment: str) -> bool:
-    if looks_like_location(fragment):
+    if is_only_location(fragment):
         return True
     match = _CITY_STATE.match(fragment.strip())
     return bool(match and state_code(match.group(1)))
@@ -41,22 +41,23 @@ def _drop_parenthetical(match: re.Match[str]) -> str:
     content = match.group(1)
     if any(ch.isdigit() for ch in content) or _is_place(content) or _EMPLOYMENT_WORDS.match(content):
         return " "
-    return f" {content} "
+    return f" {_strip_edge_segments(content, keep=0)} "
 
 
-def _strip_edge_segments(title: str) -> str:
-    """Remove trailing (and leading) " - Remote", ", New York, NY" style segments."""
+def _strip_edge_segments(title: str, keep: int = 1) -> str:
+    """Remove trailing (and leading) " - Remote", ", New York, NY" style segments, but not the last
+    `keep` that are left."""
     parts = [part for part in _SEPARATOR.split(title) if part.strip()]
     changed = True
-    while len(parts) > 1 and changed:
+    while len(parts) > keep and changed:
         changed = False
-        if len(parts) > 2 and _is_place(f"{parts[-2]}, {parts[-1]}"):
+        if len(parts) > keep + 1 and _is_place(f"{parts[-2]}, {parts[-1]}"):
             del parts[-2:]  # "City, ST" arrives as two segments
             changed = True
         elif _is_place(parts[-1]):
             parts.pop()
             changed = True
-    while len(parts) > 1 and _is_place(parts[0]):
+    while len(parts) > keep and _is_place(parts[0]):
         parts.pop(0)
     return " ".join(parts)
 

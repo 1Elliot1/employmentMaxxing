@@ -38,6 +38,58 @@ TITLE_CASES = [
     ("Snr Designer {JR-99}", "senior designer"),
 ]
 
+# P-143: a part is dropped only when every word in it is a place, a work style or filler.
+SPECIALISMS = [
+    ("Software Engineer, Distributed Systems", "software engineer distributed systems"),
+    ("Software Engineer, Global Payments", "software engineer global payments"),
+    ("Software Engineer, Virtual Reality", "software engineer virtual reality"),
+    ("Security Engineer, Hybrid Cloud", "security engineer hybrid cloud"),
+    ("Security Engineer (Hybrid Cloud)", "security engineer hybrid cloud"),
+    ("Hybrid Cloud - Security Engineer", "hybrid cloud security engineer"),
+    ("Analyst - Remote Sensing", "analyst remote sensing"),
+    ("Security Engineer (Remote, Cloud)", "security engineer cloud"),
+    ("Account Executive, US West", "account executive us west"),
+    ("Site Lead, On-Site Services | Chicago, IL", "site lead on site services"),
+]
+PLACES_AND_STYLES = [
+    "Editor (Hybrid - Omaha, NE)",
+    "Editor (Remote in Omaha, NE)",
+    "Editor - Hybrid in Leeds",
+    "Editor - 100% Remote",
+    "Editor - Remote within the US",
+    "Editor - Remote, US-based",
+    "Editor (Remote; EST or PST)",
+    "Editor - Hybrid 3 days a week",
+    "Editor - Remote - Eastern Time Zone",
+    "Editor (NYC or Remote)",
+    "Editor (US/Canada)",
+    "Editor (United States of America)",
+    "Editor - Remote-first",
+    "Editor - Work from home",
+    "Editor, EMEA",
+    "Editor, Global",
+    "Global - Editor",
+    "Editor (Hybrid)",
+]
+
+
+@pytest.mark.parametrize(("raw", "expected"), SPECIALISMS)
+def test_AT_NORM_01_a_specialism_is_not_a_place(raw: str, expected: str) -> None:
+    """AT-NORM-01 / P-143: "Distributed Systems" stays in the title, so a search for it finds the job."""
+    assert normalize_title(raw) == expected
+    assert normalize_title(expected) == expected
+
+
+@pytest.mark.parametrize("raw", PLACES_AND_STYLES)
+def test_AT_NORM_01_places_and_work_styles_still_go(raw: str) -> None:
+    """AT-NORM-01 / P-143: and what the rule was for keeps working."""
+    assert normalize_title(raw) == "editor"
+
+
+def test_a_title_that_is_only_a_place_word_keeps_it() -> None:
+    assert (normalize_title("Remote"), normalize_title("Global")) == ("remote", "global")
+    assert has_term(normalize_title("Security Engineer, Hybrid Cloud"), "hybrid cloud")
+
 
 @pytest.mark.parametrize(("raw", "expected"), TITLE_CASES)
 def test_AT_NORM_01_titles(raw: str, expected: str) -> None:
@@ -123,6 +175,25 @@ YEARS_CASES = [
     ("a 2-year contract", None),
     ("4 years working in SaaS marketing", 4),
     ("Requires 45+ years of experience", None),
+    # P-145: an age, or how long the company has been around, isn't experience.
+    ("You must be at least 18 years of age.", None),
+    ("Must be 18+ years of age and have 2+ years of experience.", 2),
+    ("Must be at least 21 years to apply.", None),
+    ("Must be at least 18 years with 2 years of experience.", 2),
+    ("Must be at least 18 years old.", None),
+    ("Must be 18 years or older. 3+ years writing.", 3),
+    ("With 25+ years in business, we lead the field.", None),
+    ("With 10+ years in business, we want 4 years of experience.", 4),
+    ("10+ years ago we began.", None),
+    ("Over 12+ years of combined experience on the team.", None),
+    ("Join a company with 10+ years of success.", None),
+    ("5+ years of service desk experience", 5),
+    ("20+ years serving customers.", None),
+    ("20+ years of experience required.", 20),
+    ("At least 15 years.", 15),
+    ("Experience must be 5+ years.", 5),
+    ("3+ years building web apps", 3),
+    ("5+ years of experience, including 2+ years of leadership", 5),
 ]
 
 

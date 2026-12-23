@@ -229,7 +229,8 @@ class Connector(Protocol):
 - **FR-407 (MUST) Dedupe / matching**, in this order:
   1. **ATS URL match.** A posting's apply/direct URL resolves to an ATS job that is already ingested (same ATS + slug + job ID) → same job.
   2. **Exact key.** `(company_key, normalized_title, primary_location_key)`, where `company_key` is the normalized company name with suffixes removed (inc, llc, ltd, corp, co, the) and `primary_location_key` is `remote:<scope>` or `city|state`.
-  3. **Fuzzy.** Same `company_key`, `rapidfuzz.token_set_ratio(normalized_title) ≥ 92`, overlapping location (or both remote), and `best_posted_at` within 45 days of each other.
+  3. **Fuzzy.** Same `company_key`, `rapidfuzz.token_sort_ratio(normalized_title) ≥ 92` and the same seniority (D-112; `token_set_ratio` before), overlapping location (or both remote), and `best_posted_at` within 45 days of each other.
+  - Never merge two ids that an employer's own board lists at the same time, unless title, places and description are the same (D-112).
   - Never merge across different companies. Never merge when the titles differ in **role noun** (e.g. *copywriter* vs *copy editor*, *engineer* vs *analyst*); use a small role-noun lexicon.
   - **Canonical field priority:** tier 1 (ATS/USAJOBS) > tier 2 (API) > tier 3 (feed) > tier 4 (scraper). Within a tier, the most recent fetch wins.
 - **FR-408 (MUST) best_posted_at**, in priority order:

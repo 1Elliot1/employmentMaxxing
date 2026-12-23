@@ -210,6 +210,8 @@ def test_hackernews_header_parts(line: str, parts: list[str]) -> None:
         (["Acme is hiring: engineers", "Remote"], "Acme"),
         (["Backed by top investors, we are building the future of logistics", "Remote"], UNKNOWN_COMPANY),
         (["Remote (US)", "Engineer"], UNKNOWN_COMPANY),
+        (["Global Payments", "Engineer"], "Global Payments"),  # P-143: not a place
+        (["Virtual Health", "Remote"], "Virtual Health"),
         (["Acme"], UNKNOWN_COMPANY),
         ([], UNKNOWN_COMPANY),
     ],

@@ -13,8 +13,10 @@ from employmentmaxxing.match.dedup import (
     choose_match,
     is_fuzzy_match,
     locations_overlap,
+    matches,
     role_nouns,
     roles_compatible,
+    same_role,
     title_similarity,
 )
 from employmentmaxxing.normalize.locations import parse_locations, primary_location_key
@@ -40,6 +42,59 @@ def test_AT_DEDUP_02_fuzzy_title_variants_merge() -> None:
     assert choose_match(new, [_candidate(7, "Senior Copywriter", "Remote")]) == 7
     near = _candidate(0, "Senior Copywriter, Brand", "Remote - US")
     assert choose_match(near, [_candidate(8, "Senior Brand Copywriter", "Remote (US)")]) == 8
+
+
+SAME_ROLE = [
+    ("Sr. Copywriter", "Senior Copywriter"),
+    ("Senior Copywriter, Brand", "Senior Brand Copywriter"),
+    ("Communications Manager", "Communication Manager"),
+    ("Sr Content Writer II", "Senior Content Writer"),
+    ("Security Engineer (Remote)", "Security Engineer - NYC"),
+]
+OTHER_ROLE = [
+    ("Security Engineer", "Senior Security Engineer"),
+    ("Marketing Manager", "Product Marketing Manager"),
+    ("Copywriter", "Brand Copywriter"),
+    ("Junior Content Marketing Specialist", "Content Marketing Specialist"),
+    ("Senior Application Security Engineer", "Staff Application Security Engineer"),
+    ("Security Engineer II", "Security Engineer III"),
+    ("Content Writer I", "Content Writer"),
+    ("Technical Support Engineer Tier 1", "Technical Support Engineer Tier 2"),
+    ("Software Engineer, Distributed Systems", "Software Engineer, Global Payments"),
+    ("Security Engineer", "Security Engineer, Hybrid Cloud"),
+    ("Account Executive, Enterprise East", "Account Executive, Enterprise West"),
+    ("Writer", "Copywriter"),
+]
+
+
+@pytest.mark.parametrize(("a", "b"), SAME_ROLE)
+def test_AT_DEDUP_02_titles_of_one_role(a: str, b: str) -> None:
+    """AT-DEDUP-02: the same words in another order, or a letter's difference, are one role."""
+    assert same_role(normalize_title(a), normalize_title(b))
+    assert choose_match(_candidate(0, a, "Remote"), [_candidate(7, b, "Remote")]) == 7
+
+
+@pytest.mark.parametrize(("a", "b"), OTHER_ROLE)
+def test_AT_DEDUP_02_a_word_more_or_another_level_is_another_role(a: str, b: str) -> None:
+    """AT-DEDUP-02 / P-142: token_set_ratio gave most of these 100, so one of the two was never seen."""
+    for one, other in ((a, b), (b, a)):
+        assert choose_match(_candidate(0, one, "Remote"), [_candidate(7, other, "Remote")]) is None
+
+
+def test_matches_come_best_first() -> None:
+    """FR-407: exact ones by date, then fuzzy ones by similarity; the caller may pass some over."""
+    new = _candidate(0, "Senior Brand Copywriter", "Remote")
+    found = matches(
+        new,
+        [
+            _candidate(1, "Senior Brands Copywriter", "Remote"),
+            _candidate(2, "Senior Brand Copywriter", "Remote", days_ago=9),
+            _candidate(3, "Senior Copywriter, Brand", "Remote", days_ago=3),
+            _candidate(4, "Senior Brand Copywriter", "Remote", days_ago=1),
+            _candidate(5, "Copywriter", "Remote"),
+        ],
+    )
+    assert list(found) == [4, 2, 3, 1]
 
 
 def test_AT_DEDUP_02_different_role_nouns_never_merge() -> None:
