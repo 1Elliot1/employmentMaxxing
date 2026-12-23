@@ -1,3 +1,3 @@
 {# A status shown as color plus text (never color alone). Needs `status` and `status_labels`. #}
-{%- set tone = {"ok": "ok", "partial": "warn", "rate_limited": "warn", "needs_setup": "warn", "failed": "fail", "running": "run"}.get(status, "skip") -%}
+{%- set tone = {"ok": "ok", "partial": "warn", "rate_limited": "warn", "refused": "warn", "needs_setup": "warn", "failed": "fail", "running": "run"}.get(status, "skip") -%}
 <span class="badge badge--{{ tone }} status-badge"><span class="dot dot--{{ tone }}" aria-hidden="true"></span>{{ status_labels.get(status, status|replace('_', ' ')|capitalize) }}</span>

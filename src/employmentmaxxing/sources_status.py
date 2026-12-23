@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, or_, select, true
 from sqlalchemy.orm import Session
 
 from employmentmaxxing.config import Settings
@@ -14,7 +14,8 @@ from employmentmaxxing.connectors.plugins import scraper_policy
 from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.db.models import Company, SourceRun
 from employmentmaxxing.ingest.budget import load_budget
-from employmentmaxxing.ingest.orchestrator import cooldown_until, source_enabled
+from employmentmaxxing.ingest.cooldown import Rest, resting
+from employmentmaxxing.ingest.orchestrator import source_enabled
 from employmentmaxxing.ingest.policy import (
     describe_interval,
     effective_budget,
@@ -45,7 +46,7 @@ class RunProblem:
 class LastRun:
     """A source's most recent refresh, summed over its targets."""
 
-    status: str  # ok | partial | failed | rate_limited | skipped
+    status: str  # ok | partial | failed | rate_limited | refused | skipped
     started_at: datetime
     finished_at: datetime | None
     targets: int
@@ -85,7 +86,8 @@ class SourceCard:
     budget_day_left: int | None
     budget_month: int | None
     budget_month_left: int | None
-    cooldown_until: datetime | None
+    rest: Rest | None
+    """The rest it's having now, if it asked for one or turned the app away (D-121)."""
     hosts: tuple[str, ...] = field(default_factory=tuple)
     watched: int | None = None
     """Watched companies on this job-board system (None for sources that aren't one)."""
@@ -103,6 +105,8 @@ class SourceCard:
             return "needs_setup"
         if self.watched == 0:
             return "no_companies"
+        if self.rest is not None and self.rest.refused:
+            return "refused"  # also when it was adding a company that met the check, not a refresh
         return self.last_run.status if self.last_run else "never"
 
 
@@ -111,8 +115,9 @@ def aggregate_status(statuses: list[str]) -> str:
     real = [s for s in statuses if s != "skipped"]
     if not real:
         return "skipped"
-    if "rate_limited" in real:
-        return "rate_limited"
+    for stopped in ("refused", "rate_limited"):
+        if stopped in real:
+            return stopped
     worked = [s for s in real if s in ("ok", "partial")]
     if len(worked) == len(real):
         return "partial" if "partial" in worked else "ok"
@@ -120,14 +125,19 @@ def aggregate_status(statuses: list[str]) -> str:
 
 
 def last_run(session: Session, source: str) -> LastRun | None:
-    """The latest batch of runs for a source: each target's most recent run (a retry replaces a failure)."""
-    latest = session.scalar(select(func.max(SourceRun.started_at)).where(SourceRun.source == source))
+    """The latest batch of runs for a source: each target's most recent run (a retry replaces a failure).
+    A refresh that left the whole source out, because it was resting, only counts if there's no other."""
+    asked: ColumnElement[bool] = or_(SourceRun.target.is_not(None), SourceRun.status != "skipped")
+    latest = session.scalar(select(func.max(SourceRun.started_at)).where(SourceRun.source == source, asked))
+    if latest is None:
+        asked = true()
+        latest = session.scalar(select(func.max(SourceRun.started_at)).where(SourceRun.source == source))
     if latest is None:
         return None
     by_target: dict[str | None, SourceRun] = {}
     for row in session.scalars(
         select(SourceRun)
-        .where(SourceRun.source == source, SourceRun.started_at >= latest - BATCH_WINDOW)
+        .where(SourceRun.source == source, SourceRun.started_at >= latest - BATCH_WINDOW, asked)
         .order_by(SourceRun.started_at, SourceRun.id)
     ):
         by_target[row.target] = row
@@ -166,7 +176,6 @@ def source_card(
     """The card for one connector."""
     per_day, per_month = effective_budget(connector, settings)
     budget = load_budget(session, connector.id, per_day=per_day, per_month=per_month, now=now)
-    until = cooldown_until(session, connector.id)
     policy = connector.policy
     return SourceCard(
         id=connector.id,
@@ -184,7 +193,7 @@ def source_card(
         budget_day_left=budget.remaining_day,
         budget_month=per_month,
         budget_month_left=budget.remaining_month,
-        cooldown_until=until if until is not None and until > now else None,
+        rest=resting(session, connector.id, now),
         hosts=policy.hosts,
         watched=watched_on(session, connector.id) if connector.kind == "ats" else None,
         ready_at=next_allowed_run(session, connector, now),
@@ -220,14 +229,15 @@ def source_cards(
 
 
 def overall_status(session: Session) -> tuple[str, datetime | None]:
-    """The header dot: the status of the most recent refresh across all sources."""
+    """The header dot: the status of the most recent refresh across all sources. One that turned the
+    app away counts as a source that failed; the Sources page says which, and why."""
     latest = session.scalar(select(func.max(SourceRun.started_at)))
     if latest is None:
         return "never", None
     statuses = list(
         session.scalars(select(SourceRun.status).where(SourceRun.started_at >= latest - BATCH_WINDOW))
     )
-    return aggregate_status(statuses), latest
+    return aggregate_status(["failed" if s == "refused" else s for s in statuses]), latest
 
 
 @dataclass(frozen=True)

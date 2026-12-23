@@ -1,8 +1,8 @@
 """Refresh: run every enabled connector against its targets (FR-201, FR-202, FR-204).
 
 Failure isolation: each target runs on its own, and its outcome becomes one `source_run` row
-(`ok`, `partial`, `failed`, `rate_limited` or `skipped`). One source failing never stops the rest,
-whatever it answered: an error nobody planned for is logged and recorded as that target's failed run
+(`ok`, `partial`, `failed`, `rate_limited`, `refused` or `skipped`). One source failing never stops the
+rest, whatever it answered: an error nobody planned for is logged and recorded as that target's failed run
 (P-057). Each target's postings are written in a single transaction (NFR-REL-1, `ingest/runs.py`).
 """
 
@@ -23,8 +23,16 @@ from employmentmaxxing.connectors.plugins.scraper_policy import block_reason as 
 from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.db.models import Company, Setting, SourceRun
 from employmentmaxxing.domain import NormalizedPosting
-from employmentmaxxing.errors import BlockedURL, BudgetExhausted, NotFound, RateLimited, SourceError
+from employmentmaxxing.errors import (
+    BlockedURL,
+    BotCheck,
+    BudgetExhausted,
+    NotFound,
+    RateLimited,
+    SourceError,
+)
 from employmentmaxxing.ingest.budget import Budget, load_budget, save_budget
+from employmentmaxxing.ingest.cooldown import cooldown_for, resting
 from employmentmaxxing.ingest.http import HttpClient
 from employmentmaxxing.ingest.policy import (
     effective_budget,
@@ -36,14 +44,7 @@ from employmentmaxxing.ingest.policy import (
     source_secrets,
     too_soon,
 )
-from employmentmaxxing.ingest.runs import (
-    COOLDOWN_KEY,
-    RefreshReport,
-    RunResult,
-    cooldown_for,
-    store_run,
-    unexpected,
-)
+from employmentmaxxing.ingest.runs import RefreshReport, RunResult, store_run, unexpected
 from employmentmaxxing.ingest.ssrf import Resolver, default_resolver
 from employmentmaxxing.logging import get_logger
 from employmentmaxxing.maintenance import after_refresh, nightly_due, run_nightly
@@ -87,14 +88,6 @@ def set_source_enabled(session: Session, source: str, enabled: bool) -> None:
         row.value = enabled
 
 
-def cooldown_until(session: Session, source: str) -> datetime | None:
-    """When a rate-limited source may be called again, if it is cooling down."""
-    row = session.get(Setting, COOLDOWN_KEY.format(source=source))
-    if row is None or not row.value:
-        return None
-    return datetime.fromisoformat(str(row.value))
-
-
 class Orchestrator:
     """Runs refreshes for one AppContext. Pass `http` (with a mock transport) in tests."""
 
@@ -115,13 +108,14 @@ class Orchestrator:
         self.connectors = dict(connectors or REGISTRY)
         self._targets = asyncio.Semaphore(max_concurrent_targets)
         self._db_lock = asyncio.Lock()
-        self._stopped: set[str] = set()
+        self._stopped: dict[str, str] = {}  # sources that stopped us, and what their other runs say
         self.resolver = resolver
         self.profiles: tuple[RoleProfile, ...] = ()
         self._detail_terms: tuple[str, ...] = ()
         self._search_terms: tuple[str, ...] = ()
         self._rotation: dict[str, tuple[int, int]] = {}
-        # Scraper sites run one query at a time, so a block stops the queries still waiting (SPEC 11).
+        # Scraper sites run one query at a time, so a block stops the queries still waiting (SPEC 11);
+        # so do boards of a source that often turns programs away (D-121).
         self._serial: dict[str, asyncio.Lock] = {}
 
     async def aclose(self) -> None:
@@ -165,9 +159,11 @@ class Orchestrator:
                     if sources is not None:  # asked for by name: say why nothing happened
                         self._skip(report, source_id, "*", f"needs {' and '.join(missing)} (see Setup)")
                     continue
-                until = cooldown_until(session, source_id)
-                if until is not None and until > now:
-                    self._skip(report, source_id, "*", f"rate limited until {until.isoformat()}")
+                rest = resting(session, source_id, now)
+                if rest is not None:
+                    if company_ids is None:  # newly watched companies: the Companies page says why
+                        why = "turned the app away; not asked again" if rest.refused else "rate limited"
+                        self._skip(report, source_id, "*", f"{why} until {rest.until.isoformat()}")
                     continue
                 if issubclass(cls, JobSpySiteConnector):  # the opt-in plugin's own rules (SPEC section 11)
                     blocked = scraper_block_reason(session, source_id, self.ctx.settings, now)
@@ -227,6 +223,8 @@ class Orchestrator:
         if company_ids is not None:
             query = query.where(Company.id.in_(list(company_ids)))
         targets: list[tuple[FetchTarget, str | None]] = []
+        if cls.policy.one_board_at_a_time:  # a refusal may stop the later ones: longest unread first
+            query = query.order_by(Company.last_checked_at.asc().nulls_first())
         for row in session.scalars(query.order_by(Company.id)):
             if not row.ats_slug:
                 continue
@@ -246,7 +244,7 @@ class Orchestrator:
         return targets
 
     async def _run_target(self, connector: BaseConnector, target: FetchTarget, budget: Budget) -> RunResult:
-        if connector.kind != "scraper":
+        if connector.kind != "scraper" and not connector.policy.one_board_at_a_time:
             return await self._run_target_now(connector, target, budget)
         lock = self._serial.setdefault(connector.id, asyncio.Lock())
         async with lock:
@@ -258,9 +256,10 @@ class Orchestrator:
         async with self._targets:
             started = self.ctx.clock.now()
             if connector.id in self._stopped:
-                return RunResult(
-                    connector.id, target.key, "skipped", error="source rate limited earlier in this refresh"
-                )
+                run = RunResult(connector.id, target.key, "skipped", error=self._stopped[connector.id])
+                if self.listener is not None:
+                    self.listener.finished(run)
+                return run
             http = self.http.for_source(connector.id, connector.policy, budget)
             fetch_ctx = FetchContext(
                 http=http,
@@ -291,9 +290,14 @@ class Orchestrator:
             except NotFound as exc:
                 result.status, result.error, result.not_found = "failed", str(exc), True
             except RateLimited as exc:
-                result.status, result.error = "rate_limited", str(exc)
+                refused = isinstance(exc, BotCheck)
+                result.status, result.error = "refused" if refused else "rate_limited", str(exc)
                 result.cooldown = cooldown_for(exc.retry_after_seconds)
-                self._stopped.add(connector.id)
+                self._stopped[connector.id] = (
+                    f"not read: {connector.policy.display_name} turned the app away earlier in this refresh"
+                    if refused
+                    else "source rate limited earlier in this refresh"
+                )
             except BudgetExhausted as exc:
                 result.status, result.error = "skipped", f"budget: {exc}"
             except (SourceError, BlockedURL) as exc:
@@ -411,8 +415,7 @@ class Orchestrator:
     def _asleep(self, session: Session, source: str, now: datetime) -> bool:
         """Whether a source is turned off, or asked us to wait: its boards then stay unread (P-062)."""
         cls = self.connectors.get(source)
-        until = cooldown_until(session, source)
-        return cls is None or not source_enabled(session, cls) or (until is not None and until > now)
+        return cls is None or not source_enabled(session, cls) or resting(session, source, now) is not None
 
     async def _maintain(self, report: RefreshReport, *, nightly: bool) -> None:
         """Sweep and rescore what this refresh touched; run the nightly pass when it's due."""

@@ -119,6 +119,7 @@ To install it: close EmploymentMaxxing, run `uv sync --extra scrapers` in this f
 ## Known limitations
 
 - **LinkedIn, Indeed and the other scraper sites** are opt-in, slow on purpose (at most 200 results per site per day), can be blocked by those sites for a while, and give only approximate posting dates.
+- **Workday turns programs away much of the time.** It checks that a visitor is a web browser, and EmploymentMaxxing doesn't try to get round that. It keeps the jobs it was given, stops at the first refusal and tries again a day later, so expect only some of a Workday company's jobs, and on some days none. **Companies** says when that happened, and "open board" there shows them all.
 - **Workday**, **Oracle Recruiting Cloud**, **BambooHR**, **Teamtailor** and **Jobvite** boards use undocumented endpoints that the vendors may change at any time; when they do, those boards fail with a clear error on the Sources page until the connector is updated.
 - **Posting dates from job boards and feeds** are approximate; only employer systems (and USAJOBS) give exact dates. EmploymentMaxxing shows which is which.
 - **The Claude board finder** can suggest a board that belongs to a different company with a similar name, especially one it guessed from the name (it says so). Check the board's name before you click Watch.

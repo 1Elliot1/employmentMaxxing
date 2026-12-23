@@ -35,6 +35,16 @@ class RateLimited(SourceError):
         self.retry_after_seconds = retry_after_seconds
 
 
+class BotCheck(RateLimited):
+    """A job source only lets web browsers in. We stop at its first refusal and never try to get
+    round the check; the source is asked again a day later (D-121)."""
+
+    REST_SECONDS = 24 * 60 * 60.0
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message, self.REST_SECONDS)
+
+
 class BudgetExhausted(SourceError):
     """The configured call budget for a source is spent for the current period."""
 

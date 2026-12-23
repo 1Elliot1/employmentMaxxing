@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Request
@@ -17,6 +18,7 @@ from employmentmaxxing.bulk_add import BulkAddManager, BulkState, parse_links
 from employmentmaxxing.companies import (
     TABS,
     add_company,
+    board_url_for,
     check_company,
     list_companies,
     remove_company,
@@ -29,6 +31,7 @@ from employmentmaxxing.contacts import summaries
 from employmentmaxxing.db.models import Company
 from employmentmaxxing.errors import InvalidInput, NotFound
 from employmentmaxxing.hiring_patterns import company_patterns
+from employmentmaxxing.ingest.cooldown import resting
 from employmentmaxxing.ingest.http import HttpClient
 from employmentmaxxing.ingest.orchestrator import source_enabled
 from employmentmaxxing.ingest.refresh_manager import RefreshManager
@@ -90,7 +93,7 @@ def companies_page(
     tab = tab if tab in TABS else "watched"
     with ctx.session_factory() as session:
         renamed = _renamed_notice(session, request)
-        added = _added_notice(session, request)
+        added = _added_notice(session, request, ctx.clock.now())
     return templates.TemplateResponse(
         request,
         "pages/companies.html",
@@ -118,7 +121,7 @@ def _count(value: str | None) -> int | None:
     return int(value) if value is not None and value.isdigit() else None
 
 
-def _added_notice(session: Session, request: Request) -> dict[str, object] | None:
+def _added_notice(session: Session, request: Request, now: datetime) -> dict[str, object] | None:
     """The "Watching …" line after adding one company, saying when its jobs come in (P-046)."""
     company_id = _count(request.query_params.get("added"))
     company = session.get(Company, company_id) if company_id is not None else None
@@ -132,6 +135,9 @@ def _added_notice(session: Session, request: Request) -> dict[str, object] | Non
         "own_page": own_page,
         "queued": request.query_params.get("queued") == "1",
         "source_off": next(iter(sources_off(session, [company])), None),
+        "system": REGISTRY[company.ats_type].policy.display_name if company.ats_type in REGISTRY else None,
+        "rest": resting(session, company.ats_type or "", now),
+        "board_url": board_url_for(company),
     }
 
 
@@ -230,7 +236,8 @@ async def company_add(
     async with http_client(request) as http:
         result = await add_company(ctx, url, http, resolver=request.app.state.resolver)
     if result.ok and result.company_id is not None:
-        started = refresh_manager(request).fetch_companies([result.company_id])  # P-046
+        # P-046: its jobs come in now, unless its site turned us away a moment ago (D-121).
+        started = result.refused or refresh_manager(request).fetch_companies([result.company_id])
         target = f"/companies?tab=watched&added={result.company_id}" + ("" if started else "&queued=1")
         return go_to(request, target)
     return templates.TemplateResponse(

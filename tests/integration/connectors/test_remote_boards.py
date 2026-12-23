@@ -20,7 +20,7 @@ from employmentmaxxing.connectors.api.remotive import RemotiveConnector
 from employmentmaxxing.connectors.base import RawPosting
 from employmentmaxxing.db.models import Job, Posting
 from employmentmaxxing.domain import PostedConfidence, RemoteType, SalaryOrigin
-from employmentmaxxing.ingest.orchestrator import cooldown_until
+from employmentmaxxing.ingest.cooldown import cooldown_until
 from employmentmaxxing.runtime import AppContext
 from emx_testing import FakeTime, Router, fixture_body, fixture_response, run_refresh, status_response
 

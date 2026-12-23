@@ -42,7 +42,7 @@ from employmentmaxxing.connectors.base import FetchContext, FetchTarget, Normali
 from employmentmaxxing.db.models import Company, Job, Posting
 from employmentmaxxing.domain import PostedConfidence, RemoteType, SalaryOrigin
 from employmentmaxxing.ingest.budget import Budget
-from employmentmaxxing.ingest.orchestrator import cooldown_until
+from employmentmaxxing.ingest.cooldown import cooldown_until
 from employmentmaxxing.jobs import JobDetail
 from employmentmaxxing.normalize.titles import normalize_title
 from employmentmaxxing.profiles import load_profiles, parse_profile

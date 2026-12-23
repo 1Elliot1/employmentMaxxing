@@ -35,7 +35,8 @@ from employmentmaxxing.connectors.plugins.jobspy_adapter import (
 from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.db.models import Company, Job, Posting, Setting, SourceRun
 from employmentmaxxing.errors import SourceError
-from employmentmaxxing.ingest.orchestrator import cooldown_until, set_source_enabled
+from employmentmaxxing.ingest.cooldown import cooldown_until
+from employmentmaxxing.ingest.orchestrator import set_source_enabled
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.web.app import create_app
 from emx_testing import Router, fixture_response, run_refresh, watch

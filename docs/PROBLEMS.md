@@ -16,16 +16,6 @@ Tracker; Insights; Sources; People. P-046 and P-049, from the same run, are fixe
 
 ### Bugs
 
-- **P-177 · Bug · M · A company on Workday comes in only partly.** Found 2026-12-23 in the live source
-  check: 97 and later 58 of 497 jobs, 0 of 219, 44 of 279 on three employers' boards. It looked like a
-  speed limit, but the 429 carries `cf-mitigated: challenge`: a bot check that asks for a browser with
-  JavaScript and cookies. It isn't about pace: after 38 minutes without a request the first one was
-  refused, and three of five sent 12 seconds apart. `robots.txt` allows the public job pages and names a
-  list of all jobs (`siteMap.xml`), but the one request for that list met the same check.
-  The app must not try to get round it (SPEC section 13 rules out CAPTCHA solving). Today it doesn't
-  recognize the check, tries again up to three times and reports "rate limited". **Idea:** treat it like a
-  block page (SPEC section 11: stop, rest 24 hours), without retries, say so on Sources and Companies, and
-  link to the employer's own page. Whether to keep Workday at all is the owner's call.
 - **P-176 · Bug · S · A hidden employer's description becomes a real company's name.** Found 2026-12-23
   in the live source check. Superpath lists some jobs under a description instead of a name, such as
   "<City>-based Marketing Company (R-20325)". When such a job links to the employer's own board, the
@@ -288,6 +278,19 @@ salary scored as structured, the approximate date). 89 of Superpath's 161 jobs m
 employer's posting, and where the board's date is newer the job says "Date refreshed".
 
 ## Fixed
+
+Fixed in PR #50 (D-121, 2026-12-23), the owner's choice after the live source check:
+
+- **P-177 · Bug · M · A company on Workday comes in only partly.** 97 and later 58 of 497 jobs, 0 of 219,
+  44 of 279 on three employers' boards. It looked like a speed limit, but the 429 carries
+  `cf-mitigated: challenge`: a bot check that asks for a browser with JavaScript and cookies. It isn't
+  about pace: after 38 minutes without a request the first one was refused, and three of five sent 12
+  seconds apart. The one request for the `siteMap.xml` that `robots.txt` names met the same check. The app
+  didn't recognize it, tried again up to three times, said "rate limited", and couldn't add a Workday
+  company while it was refused.
+  **Fixed** as far as it can be without getting round the check: the app stops at the first refusal, keeps
+  what it was given, asks again a day later, says so and links to the employer's own page. Workday's jobs
+  still come in only partly (README, "Known limitations").
 
 Fixed in PR #49 (D-120, 2026-12-23), found by the live source check and by rehearsing a fresh install
 with the Windows launcher for C4:

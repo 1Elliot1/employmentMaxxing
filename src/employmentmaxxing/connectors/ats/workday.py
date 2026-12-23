@@ -4,7 +4,9 @@ POST `/wday/cxs/{tenant}/{site}/jobs` pages with offset/limit (total on the firs
 tenants are searched with the profiles' terms (one series per term, merged by `externalPath`),
 pages are capped, and details are fetched only for profile-matching titles. Dates are relative
 text ("Posted 5 Days Ago"), so they're approx or a lower bound, never exact. Politeness: one
-request per second and one at a time per tenant.
+request per second, one company at a time. Workday often answers with a check that only lets web
+browsers in. The app doesn't try to get round it: it stops there, keeps what it was given, and asks
+again a day later (D-121).
 """
 
 from __future__ import annotations
@@ -62,8 +64,10 @@ class WorkdayConnector(BaseConnector):
         attribution_url="https://www.workday.com",
         per_host_concurrency=1,
         min_spacing_s=1.0,
-        good_for="Large employers on Workday. Dates are approximate (Workday shows 'Posted 5 Days Ago').",
+        good_for="Large employers on Workday. Workday often turns programs away, so expect some of their "
+        "jobs, not all. Dates are approximate (Workday shows 'Posted 5 Days Ago').",
         hosts=("*.myworkdayjobs.com",),
+        one_board_at_a_time=True,
     )
 
     def board_url(self, slug: str, meta: Mapping[str, Any]) -> str | None:

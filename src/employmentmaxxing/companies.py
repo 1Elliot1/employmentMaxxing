@@ -14,7 +14,15 @@ from employmentmaxxing.config import Settings
 from employmentmaxxing.connectors.ats.jsonld import MAX_JOB_PAGES
 from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.db.models import Application, Company, Job
-from employmentmaxxing.errors import BlockedURL, InvalidInput, NotFound, RateLimited, SourceError
+from employmentmaxxing.errors import (
+    BlockedURL,
+    BotCheck,
+    InvalidInput,
+    NotFound,
+    RateLimited,
+    SourceError,
+)
+from employmentmaxxing.ingest.cooldown import cooldown_for, resting, start_rest
 from employmentmaxxing.ingest.detect import (
     NO_BOARD,
     PAGE_ERROR,
@@ -55,6 +63,7 @@ class AddResult:
     company_name: str | None = None
     finder_reason: str | None = None  # one of FINDER_REASONS when the board finder could still help
     name_warning: str | None = None  # P-038: the board's name doesn't look like the careers page's
+    refused: bool = False  # D-121: the job board turns programs away right now, so nobody counted its jobs
 
 
 def _display_name(slug: str) -> str:
@@ -68,12 +77,15 @@ def _display_name(slug: str) -> str:
 async def check_company(
     ctx: AppContext, url: str, http: HttpClient, *, resolver: Resolver = default_resolver
 ) -> AddResult:
-    """Detect the board and confirm it with one API call, without saving anything."""
+    """Detect the board and confirm it with one API call, without saving the company. A board whose
+    site turns programs away can be watched unconfirmed: it's read when the site lets us (D-121)."""
     detection = await detect(url, http, resolver=resolver)
     if not detection.supported:
         reason = detection.reason if detection.reason in FINDER_REASONS else None
         message = detection.message or "No supported job board was found there."
         return AddResult(False, detection, message, finder_reason=reason)
+    if _turned_away(ctx, detection.ats_type):
+        return _unconfirmed(detection, url)
     try:
         count, name = await confirm(detection, http, ctx.clock, resolver=resolver)
     except NotFound:
@@ -85,6 +97,11 @@ async def check_company(
             # A dead board linked from the company's page (Grammarly): another may be one step away.
             finder_reason=DEAD_BOARD if detection.confidence == "page" else None,
         )
+    except BotCheck as exc:
+        with ctx.session_factory() as session, session.begin():
+            until = ctx.clock.now() + cooldown_for(exc.retry_after_seconds)
+            start_rest(session, detection.ats_type, until, refused=True)
+        return _unconfirmed(detection, url)
     except (RateLimited, SourceError, BlockedURL) as exc:
         return AddResult(False, detection, f"Couldn't reach the job board right now: {exc}")
     company_name = name or detection.company or _display_name(str(detection.slug))
@@ -100,6 +117,28 @@ async def check_company(
         job_count=count,
         company_name=company_name,
         name_warning=_name_warning(detection, url, name),
+    )
+
+
+def _turned_away(ctx: AppContext, ats_type: str) -> bool:
+    """Whether this system turned the app away within the last day: then it isn't asked again."""
+    with ctx.session_factory() as session:
+        rest = resting(session, ats_type, ctx.clock.now())
+    return rest is not None and rest.refused
+
+
+def _unconfirmed(detection: Detection, url: str) -> AddResult:
+    """A board that can be watched although its site turned the app away before it was confirmed."""
+    name = detection.company or _display_name(str(detection.slug))
+    system = REGISTRY[detection.ats_type].policy.display_name
+    return AddResult(
+        True,
+        detection,
+        f"Found {name} on {system}, but {system} is turning the app away right now, so its jobs couldn't "
+        "be counted. A watched company is tried again about once a day.",
+        company_name=name,
+        name_warning=_name_warning(detection, url, None),
+        refused=True,
     )
 
 
@@ -123,7 +162,8 @@ def _name_warning(detection: Detection, url: str, name: str | None) -> str | Non
 def save_company(
     session: Session, detection: Detection, name: str, job_count: int | None, now: datetime
 ) -> Company:
-    """Insert or update the company for a confirmed board, and watch it (caller commits)."""
+    """Insert or update the company for a board, and watch it (caller commits). `job_count` is None
+    when the board's site turned us away, so it isn't confirmed."""
     key = company_key(name)
     company = session.scalar(
         select(Company).where(Company.ats_type == detection.ats_type, Company.ats_slug == detection.slug)
@@ -137,12 +177,14 @@ def save_company(
         session.add(company)
     company.ats_type = detection.ats_type
     company.ats_slug = detection.slug
-    company.ats_meta = {**(company.ats_meta or {}), **detection.meta, "confirmed_job_count": job_count}
+    company.ats_meta = {**(company.ats_meta or {}), **detection.meta}
+    if job_count is not None:
+        company.ats_meta["confirmed_job_count"] = job_count
     company.board_url = detection.board_url
     company.watched = True
     company.ignored = False
     company.last_checked_at = now
-    company.last_check_status = "ok"
+    company.last_check_status = "ok" if job_count is not None else "refused"
     session.flush()
     return company
 

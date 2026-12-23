@@ -203,7 +203,7 @@ class Connector(Protocol):
 
 ### 6.2 Ingestion and refresh (FR-200s)
 - **FR-201 (MUST)** A refresh runs every enabled connector against its targets: watched companies for ATS connectors, profile-derived queries for API, feed and scraper connectors.
-- **FR-202 (MUST)** **Failure isolation.** One connector or target failing never stops the others. Each run writes a `source_run` row (status `ok` | `partial` | `failed` | `rate_limited` | `skipped`, counts, duration, error summary).
+- **FR-202 (MUST)** **Failure isolation.** One connector or target failing never stops the others. Each run writes a `source_run` row (status `ok` | `partial` | `failed` | `rate_limited` | `refused` | `skipped`, counts, duration, error summary).
 - **FR-203 (MUST)** **Idempotent ingest.** Re-ingesting identical data creates no duplicates and doesn't update `updated_at` or `content_hash`.
 - **FR-204 (MUST)** **Budgets.** Each API connector has a configurable call budget (per day and per month where relevant, e.g. Adzuna). The orchestrator stops issuing calls once the budget is spent, marks the run `skipped: budget`, and the Sources page shows the remaining budget.
 - **FR-205 (MUST)** Query generation for keyword APIs: for each enabled role profile, take `sources.api_queries` (or else the first 5 of `title_any`) × the profile's locations (or a single nationwide/remote query), then dedupe queries. Request **newest first** and **posted within N days** (default 14) when the API supports it.
@@ -391,7 +391,7 @@ Navigation: **Search · Triage · Saved searches · Tracker · Companies · Insi
 
 ### Politeness and compliance
 - **NFR-POL-1 (MUST)** Per-host concurrency ≤ 2. Minimum spacing per host: 250 ms for documented public APIs, 1 s for undocumented endpoints (Workday CXS) and feeds/pages. Scraper plugin limits are in §11.
-- **NFR-POL-2 (MUST)** Retries: up to 3 attempts with exponential backoff and jitter (1 s, 2 s, 4 s) on 429/5xx/timeouts. Honor `Retry-After` up to 10 min. Beyond that, set a cooldown (`rate_limited`) and move on.
+- **NFR-POL-2 (MUST)** Retries: up to 3 attempts with exponential backoff and jitter (1 s, 2 s, 4 s) on 429/5xx/timeouts. Honor `Retry-After` up to 10 min. Beyond that, set a cooldown (`rate_limited`) and move on. An answer that only lets web browsers in (a bot check) is never retried or got round: `refused`, 24 h of rest (D-121).
 - **NFR-POL-3 (MUST)** User-Agent: `EmploymentMaxxing/<version> (personal job search; +contact:<email if set>)`. USAJOBS requires its own `User-Agent` email header (see SOURCES).
 - **NFR-POL-4 (MUST)** Attribution: every posting shows its source name and links back to the original listing. This is required by Remotive, Himalayas, RemoteOK and WWR.
 - **NFR-POL-5 (MUST)** Use is personal and local. EmploymentMaxxing never republishes or redistributes job data. There's no public endpoint and no export of other sites' listings to third-party services.

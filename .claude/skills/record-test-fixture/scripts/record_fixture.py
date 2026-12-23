@@ -31,7 +31,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from scrub_check import scan_text
 
-KEEP_HEADERS = {"content-type", "etag", "last-modified", "retry-after"}
+KEEP_HEADERS = {"content-type", "etag", "last-modified", "retry-after", "cf-mitigated"}
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 PHONE = re.compile(r"(?<![\d-])(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}(?![\d-])")
 SECRET_PARAM = re.compile(r"(?i)(key|token|secret|auth|password|app_id)")

@@ -11,20 +11,15 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy.orm import Session
-
 from employmentmaxxing.connectors.base import FetchTarget
-from employmentmaxxing.db.models import Company, Setting, SourceRun
+from employmentmaxxing.db.models import Company, SourceRun
 from employmentmaxxing.domain import NormalizedPosting
+from employmentmaxxing.ingest.cooldown import start_rest
 from employmentmaxxing.ingest.liveness import record_board_fetch
 from employmentmaxxing.ingest.store import ATS_SOURCES, Ingestor
 from employmentmaxxing.maintenance import MaintenanceReport
 from employmentmaxxing.match.ats_urls import AtsBoard
 from employmentmaxxing.runtime import AppContext
-
-COOLDOWN_KEY = "cooldown:{source}"
-DEFAULT_COOLDOWN = timedelta(hours=1)
-MAX_COOLDOWN = timedelta(days=31)  # no source means longer than its monthly limit
 
 
 @dataclass
@@ -66,25 +61,9 @@ class RefreshReport:
         return counts
 
 
-def cooldown_for(retry_after_seconds: float | None) -> timedelta:
-    """How long to leave a source that asked for a rest alone: what it said, within reason."""
-    if not retry_after_seconds or retry_after_seconds <= 0:
-        return DEFAULT_COOLDOWN
-    return timedelta(seconds=min(retry_after_seconds, MAX_COOLDOWN.total_seconds()))
-
-
 def unexpected(exc: Exception) -> str:
     """What a run's row says about an error nobody planned for (P-057)."""
     return f"unexpected problem ({type(exc).__name__}); the details are in the log"
-
-
-def _set_cooldown(session: Session, source: str, until: datetime) -> None:
-    key = COOLDOWN_KEY.format(source=source)
-    row = session.get(Setting, key)
-    if row is None:
-        session.add(Setting(key=key, value=until.isoformat()))
-    else:
-        row.value = until.isoformat()
 
 
 def store_run(
@@ -128,7 +107,8 @@ def store_run(
             if meta_updates:
                 company.ats_meta = {**company.ats_meta, **meta_updates}
         if result.cooldown is not None:
-            _set_cooldown(session, result.source, now + result.cooldown)
+            refused = result.status == "refused"
+            start_rest(session, result.source, now + result.cooldown, refused=refused)
         session.add(
             SourceRun(
                 source=result.source,

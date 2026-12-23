@@ -33,7 +33,7 @@ Run manually with real network: `uv run pytest -m live -v`, then the usefulness 
 | 2026-12-23 | Workable | ok | 7 on 1 board | none |
 | 2026-12-23 | BambooHR | ok | 20 on 1 board | none |
 | 2026-12-23 | Careers page (JSON-LD) | ok | 50 of 74 on 1 site (the cap per run) | none |
-| 2026-12-23 | Workday | partly: rate limited on all 3 boards tried | 97 and, an hour later, 58 of 497; 0 of 219; 44 of 279 | the first 97 were lost, since then what arrives is kept (P-174); Workday refuses many requests with a bot check (P-177, open) |
+| 2026-12-23 | Workday | partly: rate limited on all 3 boards tried | 97 and, an hour later, 58 of 497; 0 of 219; 44 of 279 | the first 97 were lost, since then what arrives is kept (P-174); Workday refuses many requests with a bot check (P-177; since PR #50 the app stops at the first refusal) |
 | 2026-12-23 | Adzuna | not checked: no key | | |
 | 2026-12-23 | USAJOBS | not checked: no key | | |
 | 2026-12-23 | LinkedIn, Indeed and other scraper sites | not checked: plugin off | | |
@@ -52,7 +52,7 @@ Run manually with real network: `uv run pytest -m live -v`, then the usefulness 
 - **The 40% exact-date threshold was not met (6% and 7%).** Of all 6,107 jobs 77% have an exact date, since employer boards give one. But most remote US jobs that match these two profiles are on Himalayas and Jobicy, whose dates count as approximate. Companies the user adds would raise the share; which ones is the owners' choice.
 - Finding a board from a careers page (`docs/eval/careers-pages.txt`, 71 real companies): 31 found, the same as on 2026-12-22.
 - A fresh install was rehearsed twice from the repository's files with `start.ps1`. The first time Setup couldn't be saved (P-171 to P-173). With the fixes it saved at once, and 60 matching jobs appeared by themselves within a minute of the refresh starting. On another new copy, nothing was searched during four and a half minutes with Setup open.
-- **Workday gives only part of a board.** It refused requests with 429 on three employers' boards in a row, sometimes the first one. A closer look the same day showed a bot check, not a speed limit: requests 12 seconds apart were refused too. Nothing was done to get round it. See P-177.
+- **Workday gives only part of a board.** It refused requests with 429 on three employers' boards in a row, sometimes the first one. A closer look the same day showed a bot check, not a speed limit: requests 12 seconds apart were refused too. Nothing was done to get round it. See P-177 and D-121; what the app does about it since PR #50 was tested with recorded answers only, not against Workday.
 
 ### 2026-12-10 run notes
 - Setup: a fresh data folder, the two starter profiles above, every source that needs no key turned on (the defaults), scraper plugin off, no contact email, no watched companies. One `employmentmaxxing refresh`: 15 searches, all `ok`, 1,461 jobs from 1,713 postings. Nothing used an account or key.

@@ -5,8 +5,8 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 ## Where to pick up (read this first)
 *Updated 2026-12-23. The next steps come first; the history of what merged follows.*
 
-- **State on 2026-12-23:** `main` has everything through PR #49 (what the live source check and a
-  rehearsed install found, D-120).
+- **State on 2026-12-23:** `main` has everything through PR #50 (the app stops when Workday
+  turns it away, D-121).
   Every PR since #31 passed CI on Linux, Windows and macOS, except that GitHub had no Mac free for
   PR #39 in three tries (the same code passed on macOS from `main` right after the merge, run 86), for
   PR #44 in two (PR #45, which contains that code, passed on macOS), and for PR #47 and PR #49 in two
@@ -25,9 +25,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   run into and by what a hostile page or file could do: P-062, P-073, P-078, P-079, P-089, P-090, P-102 to
   P-110, P-115, P-118, P-127, P-131 to P-133, P-140 and P-168 to P-170 (D-119).
 - **The live source check of C4 is done** (PR #49, 2026-12-23): every source that needs no key works
-  against the real sites, except that Workday gives only part of a board (P-177, open); the numbers are in
+  against the real sites, except that Workday gives only part of a board (P-177); the numbers are in
   `docs/LIVE_CHECK.md`. It and a rehearsal of the Windows install also found P-171 to P-175 (fixed, D-120)
   and P-176 (open).
+- **The owner's call on Workday** (2026-12-23): "stop when refused". Workday often lets only web browsers in,
+  so the app stops at the first refusal, keeps what it has, asks again a day later and says so (D-121).
 - **The owner wants a fresh install for v1.0.0** (2026-12-23): what's in the current data folder is only
   testing, so it goes before the C4 install.
 - **The owner's calls on 2026-12-21:** D-108 confirmed (Hacker News keeps only posts naming a
@@ -38,7 +40,7 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
      Next is the owner's fresh install on Windows.
   2. **The rest of the ROADMAP** is on hold: item 2's enterprise systems (iCIMS, Taleo, SuccessFactors)
      until the owners' own bulk adds show a "Not supported yet" row for one (D-106). Item 3's Superpath
-     feed is built (PR #27, D-099). 40 known problems wait in `docs/PROBLEMS.md`; none loses data or blocks v1.0.0.
+     feed is built (PR #27, D-099). 39 known problems wait in `docs/PROBLEMS.md`; none loses data or blocks v1.0.0.
   - **Checks before each merge (D-104):** the full gate on Windows (`run_gate.py --milestone 8`,
     about 10 minutes, Q11 best on mains power) and CI green on Linux, Windows and macOS. The
     repository is public, so GitHub's runners are free. `linux_gate.sh` in WSL Ubuntu
