@@ -254,8 +254,12 @@ def test_AT_SRC_02_03_04_workday(ctx: AppContext, frozen_clock: FrozenClock) -> 
     blocked = Router().add(f"{WD_ROOT}/jobs", fixture_response("workday", "rate_limited_429"), method="POST")
     fake = FakeTime()
     run = run_refresh(ctx, blocked, fake).runs[0]
-    assert run.status == "rate_limited"
-    assert blocked.count(f"{WD_ROOT}/jobs", method="POST") == 4
+    assert (run.status, run.http_calls) == ("refused", 1)  # P-177: a bot check isn't tried again
+    assert blocked.count(f"{WD_ROOT}/jobs", method="POST") == 1 and fake.sleeps == []
+    frozen_clock.advance(timedelta(hours=25))
+    busy, fake = Router().add(f"{WD_ROOT}/jobs", status_response(429), method="POST"), FakeTime()
+    assert run_refresh(ctx, busy, fake).runs[0].status == "rate_limited"
+    assert busy.count(f"{WD_ROOT}/jobs", method="POST") == 4
     assert [s for s in fake.sleeps if s >= 2] == [2.0, 4.0]
     frozen_clock.advance(timedelta(hours=2))
     long_wait = Router().add(f"{WD_ROOT}/jobs", status_response(429, {"Retry-After": "7200"}), method="POST")

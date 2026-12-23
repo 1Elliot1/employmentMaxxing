@@ -10,6 +10,11 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-121: A site that turns programs away is left alone for a day (2026-12-23, before the C4 install)
+Context: Workday's boards answer many requests with Cloudflare's bot check, whatever the pace (P-177). The app took it for a speed limit: it tried again up to three times, paused for an hour and said "rate limited". SPEC section 13 rules out getting round such a check. The owner chose "stop when refused" over dropping Workday.
+Decision: An answer marked `cf-mitigated: challenge` ends that source's work at once: no retry, status `refused`, no request for 24 hours (the pause SPEC section 11 sets for a blocked scraper). That holds for every job board system, API and feed; a company's own careers page that refuses still concerns only that company. What was read before is kept and closes nothing. Workday's companies are read one after another, the one read longest ago first, so one refusal stops the rest and each gets its turn. A Workday company can be watched without being confirmed while Workday refuses. Sources, Companies and the terminal say so and point to the employer's own page.
+Consequence: Workday's jobs stay incomplete, and on some days none come in. Someone who watches many Workday companies waits days for a turn. A wrong Workday link added while it refuses shows as "not found" only when its turn comes. The nightly look at saved jobs' own links (one visit a day each) is unchanged.
+
 ## D-120: The first refresh waits for Setup, and long writes make room for the user's (2026-12-23, before the C4 install)
 Context: rehearsing a fresh install, "Save and start searching" failed. The scheduler had started a refresh of all starter profiles a minute after launch, before Setup was finished. Scoring its 6,107 jobs held the database for 54 seconds, while a save gave up after NFR-REL-2's 5.
 Decision: While nothing was ever refreshed and Setup isn't done (`settings_store.setup_pending`), the scheduler doesn't refresh. A save waits up to 30 seconds, not 5. Scoring after a refresh, at night and with `rescore` commits every 100 jobs; storing one source batch stays a single transaction (NFR-REL-1). When a source cuts a run short, the jobs it had already sent are kept, and since the read wasn't complete no job is closed because of it.

@@ -20,7 +20,7 @@
       <tr class="bulk-row bulk-row--{{ item.status }}">
         <th scope="row"><code>{{ item.url }}</code></th>
         <td><span class="badge badge--{{ {'added': 'ok', 'already': 'info', 'unsupported': 'warn', 'failed': 'fail'}.get(item.status, 'skip') }}">{{ item.label }}</span></td>
-        <td>{% if item.status == 'added' %}{{ item.company }} on {{ item.source }}{% if item.jobs is not none %}, {{ item.jobs }} open job{{ '' if item.jobs == 1 else 's' }}{% endif %}{% if item.warning %}<p class="notice bulk-row__warning">{{ item.warning }}</p>{% endif %}{% else %}{{ item.message }}{% endif %}</td>
+        <td>{% if item.status == 'added' %}{% if item.jobs is none %}{{ item.message }}{% else %}{{ item.company }} on {{ item.source }}, {{ item.jobs }} open job{{ '' if item.jobs == 1 else 's' }}{% endif %}{% if item.warning %}<p class="notice bulk-row__warning">{{ item.warning }}</p>{% endif %}{% else %}{{ item.message }}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

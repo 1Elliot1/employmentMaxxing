@@ -17,8 +17,8 @@ from employmentmaxxing.connectors.ats.greenhouse import GreenhouseConnector
 from employmentmaxxing.db.models import Company, Job, Posting, SourceBudget, SourceRun
 from employmentmaxxing.domain import NormalizedPosting
 from employmentmaxxing.ingest import runs, store
+from employmentmaxxing.ingest.cooldown import MAX_COOLDOWN, cooldown_until
 from employmentmaxxing.ingest.http import HttpClient
-from employmentmaxxing.ingest.orchestrator import cooldown_until
 from employmentmaxxing.ingest.refresh_manager import RefreshManager
 from employmentmaxxing.ingest.store import Ingestor
 from employmentmaxxing.maintenance import run_nightly
@@ -108,7 +108,7 @@ def test_AT_SRC_03_a_huge_retry_after_is_a_rate_limit(ctx: AppContext) -> None:
     router = Router().add(GH, fixture_response("greenhouse", "board_basic")).add(LEVER, huge)
     _finished_with(ctx, run_refresh(ctx, router), "lever", "rate_limited")
     with ctx.session_factory() as session:
-        assert cooldown_until(session, "lever") == ctx.clock.now() + runs.MAX_COOLDOWN
+        assert cooldown_until(session, "lever") == ctx.clock.now() + MAX_COOLDOWN
 
 
 def test_half_an_emoji_in_a_title_is_repaired(ctx: AppContext) -> None:

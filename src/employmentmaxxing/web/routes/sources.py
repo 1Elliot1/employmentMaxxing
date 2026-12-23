@@ -46,6 +46,7 @@ STATUS_LABELS = {
     "partial": "Partly working",
     "failed": "Failed",
     "rate_limited": "Rate limited",
+    "refused": "Turned the app away",
     "skipped": "Skipped",
     "never": "Not run yet",
     "off": "Off",

@@ -19,6 +19,9 @@
   {% if card.enabled and card.watched == 0 and not nobody_watched|default(false) %}
   <p class="muted">None of your watched companies use {{ card.name }} yet, so there's nothing to check.</p>
   {% endif %}
+  {% if card.status == "refused" %}{# D-121 #}
+  <p class="notice">{{ card.name }} stopped the app before it had read everything: it checks that a visitor is a web browser, and the app doesn't try to get round that. The jobs it did send are kept, and the app tries again about once a day. For every job, open the companies' own pages, linked under <a href="/companies">Companies</a>.</p>
+  {% endif %}
   {% if card.last_run and card.last_run.limited %}
   <p class="notice">The last run skipped {{ card.last_run.limited }} of its {{ card.last_run.targets }} {{ "check" if card.last_run.targets == 1 else "checks" }}: {{ card.name }}'s {{ "monthly" if card.last_run.limit_period == "month" else "daily" }} call limit was used up. Nothing is wrong; they run again {{ "next month" if card.last_run.limit_period == "month" else "tomorrow" }} (limits reset at midnight UTC).</p>
   {% endif %}
@@ -35,7 +38,7 @@
       {% else %}Never{% endif %}
     </dd>
     <dt>Next run</dt>
-    <dd>{% if not card.enabled %}Off{% elif card.missing %}After setup{% elif card.watched == 0 %}Once you watch a company that uses it{% elif card.cooldown_until %}Paused until {{ time_tag(card.cooldown_until) }} (the site asked us to slow down){% elif next_refresh and card.ready_at and card.ready_at > next_refresh %}{# P-055: the next refresh skips it #}With the first refresh {{ time_tag(card.ready_at) }} or later ({{ card.name }} asks for {{ card.min_interval_text }} between runs){% elif next_refresh %}{# P-053 #}With the next refresh, {{ 'within a minute' if next_refresh_due else time_tag(next_refresh) }}{% else %}When you refresh{% endif %}</dd>
+    <dd>{% if not card.enabled %}Off{% elif card.missing %}After setup{% elif card.watched == 0 %}Once you watch a company that uses it{% elif card.rest %}Paused; it can run again {{ time_tag(card.rest.until) }} ({{ "it turned the app away" if card.rest.refused else "the site asked us to slow down" }}){% elif next_refresh and card.ready_at and card.ready_at > next_refresh %}{# P-055: the next refresh skips it #}With the first refresh {{ time_tag(card.ready_at) }} or later ({{ card.name }} asks for {{ card.min_interval_text }} between runs){% elif next_refresh %}{# P-053 #}With the next refresh, {{ 'within a minute' if next_refresh_due else time_tag(next_refresh) }}{% else %}When you refresh{% endif %}</dd>
     {% if card.budget_day is not none or card.budget_month is not none %}
     <dt>{{ "Results left" if card.kind == "scraper" else "Calls left" }}</dt>
     <dd>
@@ -56,7 +59,7 @@
   {% endif %}
 
   <div class="row-actions">
-    {% if card.enabled and card.watched != 0 and not card.missing %}{# P-029: not until it's set up #}
+    {% if card.enabled and card.watched != 0 and not card.missing and not card.rest %}{# P-029: not until it's set up, nor while it rests: it wouldn't run #}
     <form method="post" action="/sources/{{ card.id }}/run" hx-post="/sources/{{ card.id }}/run" hx-target="#sources-list" hx-swap="outerHTML">
       <button type="submit"{% if state.running %} disabled{% endif %}>Run now<span class="visually-hidden"> {{ card.name }}</span></button>
     </form>

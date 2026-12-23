@@ -244,9 +244,11 @@ class BulkAddManager:
             self._state.error = error
 
     def _fetch_added(self) -> str | None:
-        """Ask for the new companies' jobs now, so they don't wait for the next refresh (P-046)."""
+        """Ask for the new companies' jobs now, so they don't wait for the next refresh (P-046). Not
+        for those whose site is turning the app away: nobody could count their jobs (D-121)."""
         with self._lock:
-            ids = [item.company_id for item in self._state.items if item.company_id is not None]
+            added = [item for item in self._state.items if item.jobs is not None]
+            ids = [item.company_id for item in added if item.company_id is not None]
         if not ids or self.on_added is None:
             return None
         try:

@@ -4,6 +4,7 @@
 - Retries: 3 retries after the first try, backing off 1 s, 2 s, 4 s (plus jitter) on 429, 5xx,
   timeouts and connection errors. `Retry-After` up to 10 minutes is honored; longer means
   `RateLimited`, so the orchestrator can set a cooldown and move on.
+- A bot check ends it at once (`BotCheck`): no retry, and this client asks that source nothing more.
 - Conditional GETs: ETag / Last-Modified are remembered per URL, and a 304 replays the last body.
 - Every real request spends one call from the source's budget, retries included.
 - Logs carry the URL with secret-looking query parameters redacted. httpx's own logger is muted.
@@ -28,7 +29,7 @@ from urllib.request import getproxies
 import httpx
 
 from employmentmaxxing.clock import Clock, SystemClock
-from employmentmaxxing.errors import BlockedURL, RateLimited, SourceError
+from employmentmaxxing.errors import BlockedURL, BotCheck, RateLimited, SourceError
 from employmentmaxxing.ingest.addresses import PublicOnlyBackend
 from employmentmaxxing.ingest.budget import Budget
 from employmentmaxxing.logging import get_logger
@@ -47,6 +48,12 @@ CACHE_MAX_BYTES = 8 * 1024 * 1024
 _SECRET_PARAM = re.compile(r"(?i)key|token|secret|auth|app_id|password|signature")
 
 Sleep = Callable[[float], Awaitable[None]]
+
+
+def is_bot_check(response: httpx.Response) -> bool:
+    """Whether the answer is a page that only a web browser gets past. Cloudflare, which guards
+    Workday's boards, marks such an answer with this header, whatever its status."""
+    return str(response.headers.get("cf-mitigated", "")).strip().lower() == "challenge"
 
 
 def redact_url(url: str) -> str:
@@ -160,6 +167,7 @@ class HttpClient:
         self.clock: Clock = clock or SystemClock()
         self.jitter = jitter
         self.limiters: dict[str, HostLimiter] = {}
+        self.refused: set[str] = set()  # sources whose bot check stopped us: not asked again (D-121)
         self._cache: OrderedDict[str, _Cached] = OrderedDict()
 
     async def aclose(self) -> None:
@@ -244,8 +252,8 @@ class SourceHttp:
     ) -> httpx.Response:
         """Send with retries. Returns any non-retryable response (the caller checks 404 etc.).
 
-        Raises RateLimited (429 beyond limits), SourceError (5xx/network after retries) and
-        BudgetExhausted (no calls left; nothing is sent).
+        Raises BotCheck (it only lets browsers in), RateLimited (429 beyond limits), SourceError
+        (5xx/network after retries) and BudgetExhausted (no calls left; nothing is sent).
         """
         request = self.client.build_request(method, url, params=params, json=json, headers=headers)
         full_url = str(request.url)
@@ -253,6 +261,8 @@ class SourceHttp:
         if self.policy.hosts and not is_own_address(request.url, self.policy.hosts):
             # A company's address can come from a setup file somebody else made (P-090).
             raise SourceError(f"{self.source}: {host} isn't an address of {self.policy.display_name}")
+        if self.source in self.client.refused:
+            raise self._refused()
         cacheable = conditional and method.upper() == "GET"
         attempt = 0
         while True:
@@ -285,6 +295,10 @@ class SourceHttp:
                     "status": status,
                 },
             )
+            if response is not None and is_bot_check(response):
+                log.warning("source refused programs", extra={"source": self.source, "status": status})
+                self.client.refused.add(self.source)
+                raise self._refused()
             if response is not None and status == 304 and full_url in self.client._cache:
                 return self.client._replay(full_url, request)
             if response is not None and status not in RETRY_STATUSES:
@@ -303,6 +317,9 @@ class SourceHttp:
             )
             await self.client.sleep(delay)
             attempt += 1
+
+    def _refused(self) -> BotCheck:
+        return BotCheck(f"{self.policy.display_name} turned the app away: it only lets web browsers in")
 
     def _retry_delay(self, response: httpx.Response | None, attempt: int, failure: str) -> float:
         """How long to wait before the next try, or raise when we should stop."""

@@ -62,6 +62,9 @@ class ConnectorPolicy:
     signup_url: str | None = None
     # False when the cap comes from the source's terms (Remotive): settings may lower it, not raise it.
     budget_adjustable: bool = True
+    # True when the source often turns programs away: its boards are read one after another, so the
+    # first refusal also stops those still waiting (D-121).
+    one_board_at_a_time: bool = False
 
 
 @dataclass(frozen=True)

@@ -221,6 +221,8 @@ def add_company_command(
         async with HttpClient(user_agent=ctx.user_agent, clock=ctx.clock) as http:
             result = await add_company(ctx, parsed.urls[0], http)
         typer.echo(result.message)
+        if result.refused:
+            typer.echo(f"Its jobs are on {result.detection.board_url}")
         if result.name_warning:
             typer.echo(f"Check this: {result.name_warning}")
         return result.ok

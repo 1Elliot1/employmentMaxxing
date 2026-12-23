@@ -13,7 +13,8 @@ from employmentmaxxing.clock import FrozenClock
 from employmentmaxxing.connectors.registry import ats_connector_ids, connector_ids, get_connector, tier_of
 from employmentmaxxing.db.models import SourceBudget, SourceRun
 from employmentmaxxing.errors import NotFound
-from employmentmaxxing.ingest.orchestrator import RefreshReport, RunResult, cooldown_until, set_source_enabled
+from employmentmaxxing.ingest.cooldown import cooldown_until
+from employmentmaxxing.ingest.orchestrator import RefreshReport, RunResult, set_source_enabled
 from employmentmaxxing.runtime import AppContext
 from emx_testing import FakeTime, Router, fixture_response, run_refresh, status_response, watch
 

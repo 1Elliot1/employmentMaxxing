@@ -26,6 +26,11 @@ v1.0.0 will be tagged once the owners sign off after a fresh install with the la
 - When a site stops answering halfway, the jobs it had already sent are kept.
 - Jobvite companies whose jobs page is only a welcome page no longer look as if they had no jobs.
 
+### Fixed (Workday, D-121)
+- When Workday turns the app away, the app stops at once, keeps the jobs it was given and tries again a day later. Sources and Companies say so and lead to the company's own jobs page. Before, it tried three more times and called it "rate limited".
+- You can watch a Workday company even while Workday refuses. Before, adding it failed.
+- A source that's pausing keeps showing its last real run and no longer offers a "Run now" that did nothing.
+
 ### Fixed (everyday use, D-119)
 - A saved search whose role profile was deleted finds nothing and says why. Before, it matched every job, in Triage and emails too. Deleting a profile first names the searches that use it.
 - Holding down a Triage key acts on one job, not the whole queue.

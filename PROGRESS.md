@@ -5,12 +5,12 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 ## Where to pick up (read this first)
 *Updated 2026-12-23. The next steps come first; the history of what merged follows.*
 
-- **State on 2026-12-23:** `main` has everything through PR #49 (what the live source check and a
-  rehearsed install found, D-120).
+- **State on 2026-12-23:** `main` has everything through PR #50 (the app stops when Workday
+  turns it away, D-121).
   Every PR since #31 passed CI on Linux, Windows and macOS, except that GitHub had no Mac free for
   PR #39 in three tries (the same code passed on macOS from `main` right after the merge, run 86), for
-  PR #44 in two (PR #45, which contains that code, passed on macOS), and for PR #47 in two and PR #48
-  (docs only) in its first. A green macOS run is therefore a step of ROADMAP C4.
+  PR #44 in two (PR #45, which contains that code, passed on macOS), and for PR #47 and PR #49 in two
+  each and PR #48 (docs only) in its first. A green macOS run is therefore a step of ROADMAP C4.
 - **The independent code review is done** (2026-12-22, PR #37): P-057 to P-160 in `docs/PROBLEMS.md`,
   22 of them marked "Blocks v1.0.0". The seven that could lose what the user entered (P-080, P-081,
   P-097 to P-101) are fixed in PR #38 (D-110), the eight in refreshes and matching (P-057 to
@@ -25,9 +25,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   run into and by what a hostile page or file could do: P-062, P-073, P-078, P-079, P-089, P-090, P-102 to
   P-110, P-115, P-118, P-127, P-131 to P-133, P-140 and P-168 to P-170 (D-119).
 - **The live source check of C4 is done** (PR #49, 2026-12-23): every source that needs no key works
-  against the real sites, except that Workday gives only part of a board (P-177, open); the numbers are in
+  against the real sites, except that Workday gives only part of a board (P-177); the numbers are in
   `docs/LIVE_CHECK.md`. It and a rehearsal of the Windows install also found P-171 to P-175 (fixed, D-120)
   and P-176 (open).
+- **The owner's call on Workday** (2026-12-23): "stop when refused". Workday often lets only web browsers in,
+  so the app stops at the first refusal, keeps what it has, asks again a day later and says so (D-121).
 - **The owner wants a fresh install for v1.0.0** (2026-12-23): what's in the current data folder is only
   testing, so it goes before the C4 install.
 - **The owner's calls on 2026-12-21:** D-108 confirmed (Hacker News keeps only posts naming a
@@ -38,7 +40,7 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
      Next is the owner's fresh install on Windows.
   2. **The rest of the ROADMAP** is on hold: item 2's enterprise systems (iCIMS, Taleo, SuccessFactors)
      until the owners' own bulk adds show a "Not supported yet" row for one (D-106). Item 3's Superpath
-     feed is built (PR #27, D-099). 40 known problems wait in `docs/PROBLEMS.md`; none loses data or blocks v1.0.0.
+     feed is built (PR #27, D-099). 39 known problems wait in `docs/PROBLEMS.md`; none loses data or blocks v1.0.0.
   - **Checks before each merge (D-104):** the full gate on Windows (`run_gate.py --milestone 8`,
     about 10 minutes, Q11 best on mains power) and CI green on Linux, Windows and macOS. The
     repository is public, so GitHub's runners are free. `linux_gate.sh` in WSL Ubuntu
@@ -293,6 +295,14 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+
+### Stop when Workday refuses: D-121, P-177 (2026-12-23)
+- Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 2,221 tests (0 skipped), coverage 96.6% (lines and branches), E2E and axe pass, perf within budget, 107 AT IDs.
+- Changes (D-121): new `ingest/cooldown.py` (how long a source rests, and whether a bot check was the reason); `BotCheck` in `errors.py`, raised by `ingest/http.py` at the first answer marked `cf-mitigated: challenge`; `one_board_at_a_time` in the connector policy; status `refused`; a Workday company can be watched unconfirmed while Workday refuses. No migration.
+- Also changed on Sources, for any source that rests: the card keeps its last real run, and "Run now" is hidden because it wouldn't run. The recorded Workday 429 was this same check all along: the recorder had dropped the header that says so, and now keeps it.
+- New tests: `test_refused_sources.py` and five cases in `test_http_and_budget.py`. 31 wrong versions were tried one at a time in throwaway copies. Two weren't caught at first; with the tests added for them, each fails at least one.
+- Looked at in the browser with made-up companies and recorded answers: Sources and Companies at desktop and phone width, and adding a company at desktop width.
+- Not done: not tried against Workday itself, on purpose, since every request there meets the same check.
 
 ### The live source check and a rehearsed install: D-120, P-171 to P-175 (2026-12-23)
 - Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 2,195 tests (0 skipped), coverage 96.5% (lines and branches), E2E and axe pass, perf within budget, 107 AT IDs. The run before it failed Q11 by a hair (search p95 302 ms, limit 300). On the same database `main` and this branch were equally fast in three alternating runs (106 to 119 ms and 108 to 126 ms), so the computer was slower at that moment.

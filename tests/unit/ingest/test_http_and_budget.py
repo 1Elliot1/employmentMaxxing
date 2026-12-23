@@ -11,7 +11,7 @@ import pytest
 
 from employmentmaxxing.clock import FrozenClock
 from employmentmaxxing.connectors.base import ConnectorPolicy
-from employmentmaxxing.errors import BudgetExhausted, RateLimited, SourceError
+from employmentmaxxing.errors import BotCheck, BudgetExhausted, RateLimited, SourceError
 from employmentmaxxing.ingest.budget import Budget, load_budget, period_start, save_budget
 from employmentmaxxing.ingest.http import HostLimiter, HttpClient, parse_retry_after, redact_url
 from employmentmaxxing.runtime import AppContext
@@ -137,6 +137,44 @@ def test_429_without_retry_after_backs_off_then_rate_limits() -> None:
 
     asyncio.run(go())
     assert [s for s in fake.sleeps if s >= 1] == [1.0, 2.0, 4.0]
+
+
+@pytest.mark.parametrize("status", [200, 403, 429, 503])
+def test_P177_a_bot_check_ends_it_at_the_first_answer(status: int) -> None:
+    """Cloudflare's "only browsers get in" page: no retry, no wait, and nothing more is asked."""
+    router = Router().add(URL, status_response(status, {"CF-Mitigated": "Challenge", "Retry-After": "5"}))
+    fake, budget = FakeTime(), Budget("test", per_day=10)
+
+    async def go() -> None:
+        client, source = _source(router, budget, fake)
+        async with client:
+            for _ in range(3):
+                with pytest.raises(BotCheck, match="Test turned the app away") as refusal:
+                    await source.request("GET", URL)  # type: ignore[attr-defined]
+                assert refusal.value.retry_after_seconds == 24 * 3600
+            other = client.for_source("other", POLICY, Budget("other"))
+            with pytest.raises(BotCheck):  # another source is asked for itself
+                await other.request("GET", URL)
+        again, source = _source(router, budget, fake)  # and so is this one, by a later refresh
+        async with again:
+            with pytest.raises(BotCheck):
+                await source.request("GET", URL)  # type: ignore[attr-defined]
+
+    asyncio.run(go())
+    assert router.count(URL) == 3 and set(fake.sleeps) <= {POLICY.min_spacing_s}  # no back-off
+    assert budget.remaining_day == 8
+
+
+def test_P177_an_ordinary_answer_is_no_bot_check() -> None:
+    """Cloudflare passes most answers on, and marks other things it did with the same header."""
+    router = Router().add(URL, status_response(200, {"cf-mitigated": "none", "cf-ray": "abc"}, {"jobs": []}))
+
+    async def go() -> int:
+        client, source = _source(router)
+        async with client:
+            return (await source.request("GET", URL)).status_code  # type: ignore[attr-defined,no-any-return]
+
+    assert asyncio.run(go()) == 200
 
 
 def test_host_limiter_caps_concurrency_at_two_and_spaces_requests() -> None:
