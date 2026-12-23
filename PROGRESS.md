@@ -15,13 +15,15 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   P-061, P-070 to P-072) in PR #39 (D-111), and the four in scoring and job details (P-142 to P-145)
   in PR #40 (D-112). Twelve that didn't block, about search results (P-111 to P-113, P-146 to P-154),
   are fixed in PR #41 (D-113), and eight about updates, damaged databases and backups (P-082 to P-085,
-  P-087, P-088, P-093, P-094) in PR #42 (D-114). **3 blockers are left before C4:** the board finder's spending limits (P-121 to
-  P-123). Don't run a board search before they're fixed.
+  P-087, P-088, P-093, P-094) in PR #42 (D-114). **No blockers are left before C4:** the last three, the board finder's
+  spending limits (P-121 to P-123), stopped being blockers on 2026-12-23 (next item).
+- **The owner's call on 2026-12-23:** the board finder's spending limits aren't a priority, since a
+  spending limit in the Anthropic Console is the hard stop. P-121 to P-123 stay open as ordinary problems.
 - **The owner's calls on 2026-12-21:** D-108 confirmed (Hacker News keeps only posts naming a
   profile's terms, on for every profile). The app stays local: one copy per person, refreshes only
   while it's open, no hosting (D-109).
 - **Next, in order** (the owner's picks, D-106):
-  1. **C4, the v1.0.0 release**, led by the owner, once the 3 blockers above are fixed.
+  1. **C4, the v1.0.0 release**, led by the owner. No blockers are left.
   2. **The rest of the ROADMAP** is on hold: item 2's enterprise systems (iCIMS, Taleo, SuccessFactors)
      until the owners' own bulk adds show a "Not supported yet" row for one (D-106), and item 3's
      Superpath feed until the owner picks it. 60 known problems wait in `docs/PROBLEMS.md`.

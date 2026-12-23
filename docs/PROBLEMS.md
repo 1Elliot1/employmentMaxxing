@@ -109,7 +109,8 @@ round.
 - **P-103 · Bug · S · Saved searches match every job once their profile is gone.** `matching_ids` treats
   a profile it can't find as no profile (`search/service.py:373`). After the profile was deleted, or
   the profiles file broken, a saved search went from 30 jobs to 98 and Triage queued 86, with no
-  warning. The daily email uses the same lookup. Fix: match nothing and say the profile is missing, and
+  warning. The daily email uses the same lookup, and so do alerts (D-118): with the profile gone, an alert
+  sent three jobs that had nothing to do with the search (tried 2026-12-23). Fix: match nothing and say the profile is missing, and
   name the affected searches before a profile is deleted.
 - **P-104 · Bug · S · Cards and Triage open the closed listing after a repost.** `source_links` keeps
   the oldest posting per source and ignores `closed_at` (`web/cards.py:131`), so a job closed and posted
@@ -171,12 +172,13 @@ round.
 
 Found 2026-12-22 in area 4 of the same review: `agent/`, the Claude board finder, its limits and caps,
 with its web page and the `find-board` command. Reproduced on Windows with a scripted stand-in for Claude
-and mocked pages: no real search was run and nothing was spent. The three marked "Blocks v1.0.0" (P-121
-to P-123) break the promise that a search never costs more than the limits; the rest can wait for a patch
+and mocked pages: no real search was run and nothing was spent. P-121 to P-123 break the promise that a
+search never costs more than the limits. They no longer block v1.0.0 (owner, 2026-12-23: the spending
+limit in the Anthropic Console is the hard stop). They and the rest can wait for a patch
 round.
 
-- **P-121 · Bug · M · The size estimate is too low for non-Latin pages, so a search can pass its limit.
-  Blocks v1.0.0.** The company check says a search costs "never more than" the limit per company. Before
+- **P-121 · Bug · M · The size estimate is too low for non-Latin pages, so a search can pass its limit.**
+  The company check says a search costs "never more than" the limit per company. Before
   each call the app counts one token per three characters (`agent/board_finder.py:167`), meant to err
   high, but Japanese or Chinese text and percent-encoded links are much denser. Four Japanese pages with
   80 such links each: the last call was estimated at 41,652 tokens. At one token per character (assumed,
@@ -184,13 +186,13 @@ round.
   per token it stays within. The monthly limit uses the same estimate. Fix: ask the API's free token
   counting endpoint before each call, or count from UTF-8 bytes and scale by the usage the last call
   reported.
-- **P-122 · Bug · S · `find-board` goes on after calls that time out, and never counts them. Blocks
-  v1.0.0.** A call that times out may still be billed, but is recorded as $0.00, and only the monthly
+- **P-122 · Bug · S · `find-board` goes on after calls that time out, and never counts them.**
+  A call that times out may still be billed, but is recorded as $0.00, and only the monthly
   limit stops the list (`cli_agent.py:135`), so that limit never moves. Five pages with every call timing
   out made five calls and ended with "Claude cost $0.00 in all". `docs/BOARD_FINDER.md` accepts one such
   call, not one per page; in the web app it is one per click. Fix: record a timed-out call at its worst
   case, and stop the list after an API error.
-- **P-123 · Bug · S · A busy database loses the cost of a paid call. Blocks v1.0.0.** `record_usage`
+- **P-123 · Bug · S · A busy database loses the cost of a paid call.** `record_usage`
   (`agent/spend.py:52`) tries once for 5 seconds, and a big refresh can hold the lock that long (P-070).
   With the database locked for 11.5 seconds, a call worth about $0.28 ended the search with "database is
   locked", and the month's spend still read 0. `finish_run` doesn't save the cost either. Fix: retry the
@@ -215,7 +217,9 @@ round.
   (`agent/tools.py:183`) parses up to 5 MB with no time limit. With Python 3.12.5, 25 kB of repeated
   unfinished `<a` tags took 16.5 seconds, and 80 kB of repeated `<!--` took 5.1 seconds, four times as
   long for each doubling. Until it ends, every new search is told that Claude is already looking.
-  `scan_page` in the ordinary check uses the same parser (read, not timed). Fix: limit how much HTML is
+  `scan_page`, which reads every careers page without Claude, has it too (timed 2026-12-23): 10 kB took 2
+  seconds, 20 kB 11, and 40 kB hadn't finished after 40. "Add a company" runs it inside the web server, so
+  the whole app stands still meanwhile, and a watched company's own page is read again at each refresh. Fix: limit how much HTML is
   parsed, run the parse with a deadline, and check whether a newer 3.12 release cures it.
 - **P-128 · Bug · S · Leaving or reloading Companies loses a paid search's result.** The page always
   starts with an empty result area (`web/templates/pages/companies.html:19`) and never asks whether a
