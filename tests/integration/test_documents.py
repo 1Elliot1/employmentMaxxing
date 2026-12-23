@@ -181,7 +181,8 @@ def test_naming_a_cover_letter_means_one_was_sent(session: Session) -> None:
     assert app.cover_letter is True
     plain = _app(session, cover_letter=True)
     assert (plain.cover_letter, plain.cover_letter_version) == (True, None)
-    form = input_from_form({"status": "applied", "cover_letter_version": "", "cover_letter": ""})
+    sent = {"status": "applied", "applied_on": "2026-12-09"}
+    form = input_from_form({**sent, "cover_letter_version": "", "cover_letter": ""})
     update_application(session, app, form, NOW, TrackerConfig())
     assert (app.cover_letter, app.cover_letter_version) == (False, None)
     with pytest.raises(InvalidInput, match="Cover letter version is too long"):

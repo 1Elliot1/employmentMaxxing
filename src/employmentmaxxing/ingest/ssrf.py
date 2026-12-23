@@ -2,23 +2,24 @@
 
 Rules: http/https only, ports 80/443, no credentials in URLs, every resolved address must be
 public (IPv4-mapped IPv6 unwrapped), re-checked on every redirect hop (max 5), 10 s timeout for each
-wait and 20 s in all, 5 MB response cap. Residual risk (documented in DECISIONS D-025): DNS can
-change between the check and the connection; acceptable for a single-user local app.
+wait and 20 s in all, 5 MB response cap. The connection itself checks once more and goes to the address
+it checked (`ingest/addresses.py`, D-119), so a name can't change its answer in between.
 """
 
 from __future__ import annotations
 
 import asyncio
 import ipaddress
-import socket
-from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlsplit
 
 import httpx
 
 from employmentmaxxing.errors import BlockedURL, LookupFailed, SourceError
+from employmentmaxxing.ingest.addresses import Resolver, default_resolver, is_public, require_public
 from employmentmaxxing.ingest.http import HttpClient, SourceHttp
+
+__all__ = ["FetchedPage", "Resolver", "check_url", "default_resolver", "polite_safe_fetch", "safe_fetch"]
 
 ALLOWED_SCHEMES = frozenset({"http", "https"})
 DEFAULT_ALLOWED_PORTS = frozenset({80, 443})
@@ -26,20 +27,6 @@ MAX_REDIRECTS = 5
 MAX_BYTES = 5 * 1024 * 1024
 TIMEOUT_S = 10.0  # for each wait: the connection, then each piece of the answer
 TOTAL_S = 20.0  # for one page in all, redirects included (P-076)
-
-Resolver = Callable[[str, int], Iterable[str]]
-
-
-def default_resolver(host: str, port: int) -> list[str]:
-    """Every address `host` resolves to."""
-    infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-    return sorted({str(info[4][0]) for info in infos})
-
-
-def _is_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
-        ip = ip.ipv4_mapped
-    return ip.is_global and not ip.is_multicast
 
 
 def check_url(
@@ -69,7 +56,7 @@ def check_url(
     except ValueError:
         literal = None
     if literal is not None:
-        if not _is_public(literal):
+        if not is_public(literal):
             raise BlockedURL(f"{literal} is a private or local address")
         return url
     lowered = host.lower().rstrip(".")
@@ -83,10 +70,7 @@ def check_url(
         raise LookupFailed(f"couldn't look up {host}") from exc
     if not addresses:
         raise LookupFailed(f"{host} has no addresses")
-    for address in addresses:
-        ip = ipaddress.ip_address(address.split("%", 1)[0])
-        if not _is_public(ip):
-            raise BlockedURL(f"{host} points at a private or local address")
+    require_public(host, addresses)
     return url
 
 

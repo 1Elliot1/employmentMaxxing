@@ -9,7 +9,7 @@ from typing import Annotated, Any
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from starlette.datastructures import UploadFile
@@ -28,7 +28,7 @@ from employmentmaxxing.tracker.documents import (
     rename_document,
 )
 from employmentmaxxing.web.deps import get_context, get_templates
-from employmentmaxxing.web.routes.search import wants_partial
+from employmentmaxxing.web.routes.search import go_to, wants_partial
 
 router = APIRouter()
 ContextDep = Annotated[AppContext, Depends(get_context)]
@@ -39,10 +39,7 @@ GONE = "That file is no longer here."
 
 
 def _done(request: Request, notice: str) -> Response:
-    target = f"{PAGE}?{notice}#files-notice"
-    if wants_partial(request):
-        return Response(status_code=204, headers={"HX-Redirect": target})
-    return RedirectResponse(target, status_code=303)
+    return go_to(request, f"{PAGE}?{notice}#files-notice")
 
 
 def _add_form(kind: str = RESUME, name: str = "", error: str | None = None) -> dict[str, Any]:

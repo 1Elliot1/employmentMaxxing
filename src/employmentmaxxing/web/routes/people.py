@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -30,7 +30,7 @@ from employmentmaxxing.errors import InvalidInput, NotFound
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.tracker.notes import render_notes
 from employmentmaxxing.web.deps import get_context, get_templates
-from employmentmaxxing.web.routes.search import wants_partial
+from employmentmaxxing.web.routes.search import go_to, wants_partial
 
 router = APIRouter()
 ContextDep = Annotated[AppContext, Depends(get_context)]
@@ -38,9 +38,7 @@ TemplatesDep = Annotated[Jinja2Templates, Depends(get_templates)]
 
 
 def _done(target: str, request: Request) -> Response:
-    if wants_partial(request):
-        return Response(status_code=204, headers={"HX-Redirect": target})
-    return RedirectResponse(target, status_code=303)
+    return go_to(request, target)
 
 
 def _back(company_id: int | None, notice: str, contact_id: int | None = None) -> str:

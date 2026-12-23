@@ -93,7 +93,7 @@ def test_AT_AGENT_01_the_button_appears_only_when_turned_on_with_a_key(
 
 def test_AT_AGENT_01_start_and_status_refuse_while_off(web: TestClient, script: Script) -> None:
     refused = web.post("/companies/find-board", data={"url": START}, headers=HTMX)
-    assert refused.status_code == 400 and "Turn on the Claude board finder" in refused.text
+    assert refused.status_code == 200 and "Turn on the Claude board finder" in refused.text  # P-106
     status = web.get("/companies/find-board/status", headers={"HX-Request": "true"})
     assert status.status_code == STOP_POLLING
     assert script.built == [] and not finder(web).is_running()

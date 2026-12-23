@@ -242,6 +242,9 @@
       return;
     }
     var key = event.key === "?" ? "?" : String(event.key || "").toLowerCase();
+    if (event.repeat && key !== "j" && key !== "k") { // held down, it would act on job after job (P-105)
+      return;
+    }
     var card = document.getElementById("triage-card");
     var controls = document.querySelectorAll("#triage-card [data-triage-key]");
     for (var i = 0; i < controls.length; i += 1) {

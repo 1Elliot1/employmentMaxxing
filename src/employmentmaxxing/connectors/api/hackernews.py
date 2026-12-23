@@ -65,7 +65,10 @@ MAX_PLACE_CHARS = 80
 MAX_EMPLOYMENT_WORDS = 4
 MIN_LINK_HOST = 4
 
-_TAG = re.compile(r"<[^>]+>")
+_TAG = re.compile(r"<[^<>]+>")
+_SPACES = re.compile(r"[ \t]{2,}")
+MAX_POST = 20_000  # characters read of one post; real ones stay under 5,000
+MAX_HEADER = 500
 _PARAGRAPH = re.compile(r"(?i)<p>")
 _HREF = re.compile(r'(?i)href="([^"]+)"')
 _URL = re.compile(r"https?://\S+")
@@ -131,7 +134,8 @@ def latest_thread(body: Any) -> str | None:
 
 def paragraphs(text: str) -> list[str]:
     """A post's paragraphs as plain text (HN separates them with `<p>`; entities are escaped)."""
-    return [html.unescape(_TAG.sub("", part)).strip() for part in _PARAGRAPH.split(text)]
+    parts = _PARAGRAPH.split(text[:MAX_POST])
+    return [_SPACES.sub(" ", html.unescape(_TAG.sub("", part))).strip() for part in parts]
 
 
 def links(text: str) -> list[str]:
@@ -148,7 +152,7 @@ def links(text: str) -> list[str]:
 def header_line(text: str) -> str:
     """The first line of the post: the "Company | Role | Location | ..." line HN asks for."""
     first = paragraphs(text)[0] if text else ""
-    return first.split("\n", 1)[0].strip()
+    return first.split("\n", 1)[0].strip()[:MAX_HEADER]
 
 
 def header_parts(line: str) -> list[str]:

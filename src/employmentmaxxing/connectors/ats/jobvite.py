@@ -14,7 +14,6 @@ from __future__ import annotations
 import re
 from collections.abc import AsyncIterator, Mapping
 from datetime import datetime
-from html.parser import HTMLParser
 from typing import Any
 
 from employmentmaxxing.connectors.ats.jsonld import locations_of, salary_of
@@ -30,6 +29,7 @@ from employmentmaxxing.connectors.base import (
     SalaryOrigin,
 )
 from employmentmaxxing.errors import BudgetExhausted, NotFound, RateLimited, SourceError
+from employmentmaxxing.ingest.html_parser import Attributes, HtmlReader
 from employmentmaxxing.ingest.html_scan import job_postings, scan_page
 from employmentmaxxing.normalize.dates import parse_iso
 
@@ -146,11 +146,10 @@ class Listing:
         self.company, self.jobs, self.paged = company, jobs, paged
 
 
-class _ListParser(HTMLParser):
+class _ListParser(HtmlReader):
     """Reads `.jv-job-list-name` links and `.jv-job-list-location` cells, under their `<h3>` heading."""
 
     def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
         self.jobs: list[dict[str, str]] = []
         self.logo: list[str] = []
         self.heading: list[str] = []
@@ -162,7 +161,7 @@ class _ListParser(HTMLParser):
         self._href = ""
         self._text: list[str] = []
 
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+    def handle_starttag(self, tag: str, attrs: Attributes) -> None:
         classes = set(str(dict(attrs).get("class") or "").split())
         if "jv-pagination" in classes:
             self.paged = True
@@ -213,8 +212,7 @@ class _ListParser(HTMLParser):
 def parse_list(html: str, slug: str) -> Listing:
     """The careers page -> its listing. Raises SourceError when the page isn't a Jobvite job list."""
     parser = _ListParser()
-    parser.feed(html)
-    parser.close()
+    parser.read(html)
     if not parser.saw_list and not parser.jobs and "jv-page" not in html:
         raise SourceError(f"jobvite: {slug!r} didn't answer with a job list")
     jobs = list({job["id"]: job for job in parser.jobs}.values())

@@ -82,14 +82,20 @@ def save_settings(paths: Paths, updates: Mapping[str, Any]) -> Settings:
     return settings
 
 
-def save_secrets(paths: Paths, updates: Mapping[str, str | None]) -> dict[str, str]:
-    """Set (or, with None/""), remove secrets in `.env`. Returns the secrets now stored."""
+def check_secrets(updates: Mapping[str, str | None]) -> None:
+    """Raise ConfigError if these can't be saved. A form that also saves settings checks this first,
+    so a refused key leaves everything as it was (P-110)."""
     unknown = sorted(set(updates) - set(SECRET_KEYS))
     if unknown:
         raise ConfigError(f"unknown secret name(s): {', '.join(unknown)}")
     for name, value in updates.items():
         if value and not _SAFE_SECRET.match(value):
             raise ConfigError(f"{name} contains spaces or characters a key never has; paste it again")
+
+
+def save_secrets(paths: Paths, updates: Mapping[str, str | None]) -> dict[str, str]:
+    """Set (or, with None/""), remove secrets in `.env`. Returns the secrets now stored."""
+    check_secrets(updates)
     existing = (
         paths.secrets_path.read_text(encoding="utf-8").splitlines() if paths.secrets_path.exists() else []
     )

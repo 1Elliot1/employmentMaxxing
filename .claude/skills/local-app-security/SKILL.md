@@ -28,7 +28,8 @@ Reference implementation: `references/ssrf_guard.py` (stdlib checks + an httpx m
 - `follow_redirects=False`. Re-validate each `Location` yourself, max 5 hops.
 - Stream the body with a 5 MB cap and a 10 s total timeout.
 - The guard applies to **user-influenced** URLs: add-company/detect, saved-job liveness checks (FR-504), Adzuna redirect resolution, JSON-LD job pages. Fixed, documented API hosts (boards-api.greenhouse.io and the like) go through the normal client, but they still use the guard's scheme/port checks.
-- Residual risk: DNS can change between the check and the connect (TOCTOU). The reference pins nothing. If you add IP pinning via a custom transport, keep TLS SNI and Host correct. Otherwise record the residual risk in DECISIONS (acceptable for a single-user local app).
+- DNS can change between the check and the connect (TOCTOU). The app closes this in `ingest/addresses.py` (D-119): every `HttpClient` connects only to an address it checked, with TLS SNI and Host unchanged. The reference pins nothing. Behind a proxy, the proxy looks names up.
+- A source's requests go only to the hosts in its `ConnectorPolicy.hosts`, over https (P-090). Read pages with `ingest/html_parser.py`, never `html.parser`, which takes quadratic time on broken tags (P-127).
 
 ## 2. HTML sanitization
 ```python
@@ -96,4 +97,4 @@ In `tests/unit/test_code_policies.py`:
    - `curl -i http://127.0.0.1:8765/ -H 'Host: evil.example'` → 400
    - add-company with `http://169.254.169.254/latest/meta-data/` → rejected, nothing fetched
    - view a job whose fixture description contains the XSS corpus. In devtools, no script runs and no CSP errors appear except the expected blocks.
-4. Note residual risks (e.g. DNS TOCTOU, the undocumented Workday endpoint) in README "Known limitations".
+4. Note residual risks (e.g. the undocumented Workday endpoint) in README "Known limitations".

@@ -32,6 +32,7 @@ from employmentmaxxing.profiles import (
     save_profiles_text,
 )
 from employmentmaxxing.runtime import AppContext
+from employmentmaxxing.saved_searches import searches_by_profile
 from employmentmaxxing.web.deps import get_context, get_templates
 from employmentmaxxing.web.routes.search import wants_partial
 
@@ -74,12 +75,15 @@ def _editable(ctx: AppContext) -> tuple[ProfilesResult, list[RoleProfile]]:
 def profiles_page(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Response:
     """Every profile with a short summary."""
     loaded = load_profiles(ctx.paths)
+    with ctx.session_factory() as session:
+        used_by = searches_by_profile(session)
     return templates.TemplateResponse(
         request,
         "pages/profiles.html",
         {
             "active": "profiles",
             "loaded": loaded,
+            "used_by": used_by,
             "seniority_labels": SENIORITY_LABELS,
             "remote_labels": REMOTE_LABELS,
         },
@@ -109,7 +113,7 @@ async def profiles_yaml_save(request: Request, ctx: ContextDep, templates: Templ
             request,
             "pages/profiles_yaml.html",
             {"active": "profiles", "text": text, "error": f"Not saved: {exc}"},
-            status_code=400,
+            status_code=200 if wants_partial(request) else 400,  # HTMX shows only a 200 (P-106)
         )
     return _done(request)
 

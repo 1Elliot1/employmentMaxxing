@@ -189,7 +189,7 @@ async def detect(url: str, http: HttpClient, *, resolver: Resolver = default_res
         return Detection(
             "unknown", message=f"That page answered with an error (HTTP {page.status}).", reason=PAGE_ERROR
         )
-    first = _look(page, target)
+    first = await asyncio.to_thread(_look, page, target)  # a huge page mustn't freeze the app (P-127)
     if first.found is not None and first.sure:
         return first.found
     return await _follow(first, target, http, resolver)
@@ -213,7 +213,7 @@ async def _follow(first: _Look, start: str, http: HttpClient, resolver: Resolver
             log.info("couldn't open a careers link (%s)", type(exc).__name__)
             return None
         seen.add(link_key(page.url))
-        return _look(page, start) if page.status < 400 else None
+        return await asyncio.to_thread(_look, page, start) if page.status < 400 else None
 
     try:
         async with asyncio.timeout(FOLLOW_SECONDS):

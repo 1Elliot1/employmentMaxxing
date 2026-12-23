@@ -29,7 +29,7 @@
     <label for="setup-remote">Remote preference</label>
     <select id="setup-remote" name="remote">
       <option value="keep">Keep each profile's setting</option>
-      {% for value, label in remote_labels.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      {% for value, label in remote_labels.items() %}<option value="{{ value }}"{% if value == remote %} selected{% endif %}>{{ label }}</option>{% endfor %}
     </select>
   </fieldset>
 
@@ -57,7 +57,7 @@
         </div>
         <p id="key-{{ name }}-help" class="help">
           {% if saved %}A key is saved. Leave this empty to keep it.
-            <label class="inline"><input type="checkbox" name="remove_{{ name }}" value="1"> Remove the saved {{ label }}</label>
+            <label class="inline"><input type="checkbox" name="remove_{{ name }}" value="1"{% if name in removing %} checked{% endif %}> Remove the saved {{ label }}</label>
           {% else %}Not set.{% endif %}
           {% if signup.get(source) and (loop.first or loop.previtem[0] != source) %}<a href="{{ signup[source] }}" target="_blank" rel="noopener noreferrer">Get a free key<span class="visually-hidden"> for {{ label }} (new tab)</span></a>{% endif %}
           {% if source == "usajobs" %}<br>USAJOBS also needs your email: <a href="#setup-email">add it in step 6</a>.{% endif %}
@@ -88,7 +88,7 @@
     <legend>5. How often should it look for new jobs?</legend>
     <label for="setup-cadence">Refresh every</label>
     <select id="setup-cadence" name="refresh_interval_hours">
-      {% for hours in cadences %}<option value="{{ hours }}"{% if hours == refresh_interval_hours %} selected{% endif %}>{{ hours }} hours</option>{% endfor %}
+      {% for hours in cadences %}<option value="{{ hours }}"{% if hours == refresh_interval_hours %} selected{% endif %}>{{ hours }} hour{{ "" if hours == 1 else "s" }}</option>{% endfor %}
     </select>
   </fieldset>
 

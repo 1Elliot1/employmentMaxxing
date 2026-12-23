@@ -88,7 +88,7 @@ def import_setup_command(
     except OSError as exc:
         typer.echo(f"Could not read {path}: {exc.strerror or exc}", err=True)
         raise typer.Exit(code=1) from exc
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, RecursionError) as exc:
         typer.echo(f"{path} isn't a setup export (not JSON).", err=True)
         raise typer.Exit(code=1) from exc
     ctx = _open(data_dir)

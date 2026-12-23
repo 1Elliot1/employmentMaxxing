@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import time
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -27,7 +28,7 @@ from employmentmaxxing.normalize.dates import (
     parse_rfc2822,
     parse_workday_posted,
 )
-from employmentmaxxing.normalize.posting import derive_fields
+from employmentmaxxing.normalize.posting import MAX_LINE, MAX_LINK, MAX_PLACES, derive_fields, storable
 from employmentmaxxing.normalize.text import (
     SanitizedHtml,
     html_to_text,
@@ -366,3 +367,46 @@ def test_derive_fields_structured_salary_plain_text_and_hints() -> None:
     predicted = derive_fields(_posting(salary_min=50000, salary_origin=SalaryOrigin.PREDICTED))
     assert predicted.salary is not None
     assert predicted.salary.origin is SalaryOrigin.PREDICTED
+
+
+@pytest.mark.parametrize(
+    ("link", "kept"),
+    [
+        ("https://acme.example/jobs/7", True),
+        ("HTTP://acme.example/jobs/7", True),
+        ("javascript:alert(1)", False),
+        (" javascript:alert(1)", False),
+        ("data:text/html,<script>alert(1)</script>", False),
+        ("file:///etc/passwd", False),
+        ("//acme.example/jobs/7", False),
+        ("https://acme.example/" + "x" * MAX_LINK, False),
+    ],
+)
+def test_P170_only_web_links_are_kept(link: str, kept: bool) -> None:
+    stored = storable(_posting(url=link, apply_url=link, direct_url=link))
+    assert (stored.url, stored.apply_url, stored.direct_url) == ((link,) * 3 if kept else ("", None, None))
+
+
+def test_P169_an_ordinary_posting_is_left_alone() -> None:
+    posting = _posting(source_job_id="x" * 400, title="Writer  and  Editor", locations_raw=("Remote  (US)",))
+    assert storable(posting) is posting
+
+
+def test_P169_absurdly_long_text_is_cut_and_quick_to_read() -> None:
+    """20,000 spaces in one title kept the app busy for seconds, in every pattern that reads titles."""
+    gap = " " * 20_000
+    posting = _posting(
+        title=f"Senior{gap}Writer",
+        company_name="Acme " * 5000,
+        locations_raw=tuple(f"Springfield{gap}{n}" for n in range(MAX_PLACES + 5)),
+        employment_type_raw="(" * 50_000,
+        description_html="<p>Write.</p>" * 20_000,
+    )
+    started = time.perf_counter()
+    stored = storable(posting)
+    fields = derive_fields(stored)
+    assert time.perf_counter() - started < 20  # under 1 in practice
+    assert stored.title == "Senior" and len(stored.locations_raw) == MAX_PLACES
+    assert len(stored.company_name) <= MAX_LINE and stored.company_name.endswith("\u2026")
+    assert len(stored.employment_type_raw or "") == MAX_LINE
+    assert fields.description_text.startswith("Write.")

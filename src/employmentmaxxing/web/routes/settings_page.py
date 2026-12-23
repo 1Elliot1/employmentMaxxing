@@ -46,6 +46,7 @@ from employmentmaxxing.notify.mailer import PASSWORD_KEY
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.settings_store import (
     apply_to_context,
+    check_secrets,
     company_blocklist,
     save_company_blocklist,
     save_secrets,
@@ -224,7 +225,6 @@ async def save_preferences(request: Request, ctx: ContextDep, templates: Templat
         finder_key = str(form.get("anthropic_api_key") or "").strip()
         if finder_key and not _ANTHROPIC_KEY.match(finder_key):
             raise ConfigError("that doesn't look like an Anthropic API key (they start with sk-ant-)")
-        settings = save_settings(ctx.paths, updates)
         password = str(form.get("smtp_password") or "").replace(" ", "")
         secret_updates: dict[str, str | None] = {}
         if password:
@@ -235,6 +235,8 @@ async def save_preferences(request: Request, ctx: ContextDep, templates: Templat
             secret_updates[FINDER_KEY] = finder_key
         elif form.get("remove_anthropic_api_key"):
             secret_updates[FINDER_KEY] = None
+        check_secrets(secret_updates)
+        settings = save_settings(ctx.paths, updates)
         secrets = save_secrets(ctx.paths, secret_updates) if secret_updates else None
     except ConfigError as exc:
         return _render(request, templates, ctx, problem=f"Nothing was saved: {exc}.")
@@ -350,7 +352,7 @@ async def upload_setup(request: Request, ctx: ContextDep, templates: TemplatesDe
             raise InvalidInput("that file is too big for a setup export", "file")
         try:
             data = json.loads(raw.decode("utf-8-sig"))
-        except (UnicodeDecodeError, json.JSONDecodeError):
+        except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
             raise InvalidInput("that file isn't an EmploymentMaxxing setup export", "file") from None
         with ctx.session_factory() as session, session.begin():
             result = import_setup(session, ctx, data, replace_profiles=form.get("replace_profiles") == "on")
@@ -386,10 +388,17 @@ async def delete_everything(request: Request, ctx: ContextDep, templates: Templa
     if _manager(request).is_running():
         return _render(request, templates, ctx, problem="A refresh is running. Try again when it finishes.")
     try:
-        delete_all_data(ctx, str(form.get("confirm") or ""))
+        left = delete_all_data(ctx, str(form.get("confirm") or ""))
     except InvalidInput as exc:
         return _render(request, templates, ctx, problem=f"Nothing was deleted. {exc}")
     apply_to_context(ctx, save_settings(ctx.paths, {}), {})
+    if left:
+        names = ", ".join(str(path) for path in left)
+        problem = (
+            f"Your data was deleted, except for this, which another program is using: {names}. "
+            "Close that program, then delete it yourself."
+        )
+        return _render(request, templates, ctx, problem=problem)
     if wants_partial(request):
         return Response(status_code=204, headers={"HX-Redirect": "/setup"})
     return RedirectResponse("/setup", status_code=303)

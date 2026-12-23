@@ -191,6 +191,8 @@ class SavedSearchRow:
     summary: str
     query: str
     new_count: int
+    profile_missing: bool = False
+    """Its role profile was deleted (or can't be read), so it matches nothing (P-103)."""
 
 
 def list_saved(
@@ -206,8 +208,19 @@ def list_saved(
     for saved in session.scalars(select(SavedSearch).order_by(SavedSearch.name, SavedSearch.id)):
         filters = filters_of(saved)
         count = len(new_job_ids(session, saved, now=now, tz=tz, profiles=profiles, blocklist=blocklist))
-        rows.append(SavedSearchRow(saved, summary(filters, profiles), filters.query_string(), count))
+        wanted = filters.profile
+        missing = wanted is not None and (profiles is None or profiles.get(wanted) is None)
+        rows.append(SavedSearchRow(saved, summary(filters, profiles), filters.query_string(), count, missing))
     return rows
+
+
+def searches_by_profile(session: Session) -> dict[str, list[str]]:
+    """The names of the saved searches that use each role profile."""
+    found: dict[str, list[str]] = {}
+    for saved in session.scalars(select(SavedSearch).order_by(SavedSearch.name, SavedSearch.id)):
+        if profile_id := filters_of(saved).profile:
+            found.setdefault(profile_id, []).append(saved.name)
+    return found
 
 
 def search_url(saved: SavedSearch, *, new_since: datetime | None = None) -> str:

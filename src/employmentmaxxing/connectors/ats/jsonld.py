@@ -29,10 +29,17 @@ from employmentmaxxing.connectors.base import (
 )
 from employmentmaxxing.errors import BlockedURL, NotFound, SourceError
 from employmentmaxxing.ingest.careers_links import job_pages
-from employmentmaxxing.ingest.html_scan import hiring_company, job_links, job_postings, scan_page
+from employmentmaxxing.ingest.html_scan import (
+    hiring_company,
+    job_links,
+    job_postings,
+    join_link,
+    scan_page,
+)
 from employmentmaxxing.ingest.ssrf import polite_safe_fetch
 from employmentmaxxing.normalize.countries import join_place
 from employmentmaxxing.normalize.dates import parse_closing, parse_iso
+from employmentmaxxing.normalize.posting import is_web_link
 
 MAX_JOB_PAGES = 50
 
@@ -95,7 +102,8 @@ class JsonLdConnector(BaseConnector):
         """Map one JobPosting object."""
         item = raw.data
         page_url = str(item.get("_page_url") or "")
-        url = str(item.get("url") or page_url)
+        own = join_link(page_url, str(item.get("url") or "").strip()) or ""  # "/jobs/7" is enough
+        url = own if is_web_link(own) else page_url
         posted = parse_iso(_text(item.get("datePosted")))
         salary = salary_of(item.get("baseSalary"))
         remote = "TELECOMMUTE" in str(item.get("jobLocationType") or "").upper()

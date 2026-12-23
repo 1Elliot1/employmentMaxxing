@@ -21,6 +21,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from starlette.datastructures import FormData
 
 from employmentmaxxing.connectors.base import BaseConnector
 from employmentmaxxing.connectors.plugins import scraper_policy
@@ -40,6 +41,7 @@ from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.saved_searches import NAME_LIMIT, create_saved, starter_query
 from employmentmaxxing.settings_store import (
     apply_to_context,
+    check_secrets,
     mark_setup_done,
     save_secrets,
     save_settings,
@@ -86,7 +88,7 @@ def lacks_keys(cls: type[BaseConnector], secrets: dict[str, str]) -> bool:
     return any(not secrets.get(name) for name in cls.policy.needs_secrets)
 
 
-def _form_context(ctx: AppContext, errors: list[str] | None = None, **values: Any) -> dict[str, Any]:
+def _form_context(ctx: AppContext, errors: list[str] | None = None) -> dict[str, Any]:
     with ctx.session_factory() as session:
         first_run = not setup_done(session)
         # P-025: on the first run, a source still waiting for its key starts unticked.
@@ -109,16 +111,37 @@ def _form_context(ctx: AppContext, errors: list[str] | None = None, **values: An
         "job_sites": [item for item in sources if item["cls"].kind != "ats"],
         "key_fields": [(source, name, label, name in ctx.secrets) for source, name, label in KEY_FIELDS],
         "signup": {cls.id: cls.policy.signup_url for cls in REGISTRY.values() if cls.policy.signup_url},
-        "cadences": CADENCES,
+        # P-115: an interval of the user's own, set in Settings, is one of the choices.
+        "cadences": sorted({*CADENCES, ctx.settings.refresh_interval_hours}),
         "refresh_interval_hours": ctx.settings.refresh_interval_hours,
-        "contact_email": values.get("contact_email", ctx.settings.contact_email or ""),
-        "locations": values.get("locations", ""),
+        "contact_email": ctx.settings.contact_email or "",
+        "locations": "",
+        "remote": "keep",
+        "removing": (),
         "scraper_notice": scraper_policy.NOTICE,
         "scraper_installed": scraper_policy.installed(),
         "scraper_on": plugin_on,
         "first_run": first_run,
         "errors": errors or [],
     }
+
+
+def _keep_choices(context: dict[str, Any], form: FormData) -> None:
+    """P-109: after a mistake the form shows everything as it was sent, not as it was saved."""
+    chosen, sources = form.getlist("profiles"), form.getlist("sources")
+    for row in context["choices"]:
+        row["checked"] = row["profile"].id in chosen
+    for item in (*context["boards"], *context["job_sites"]):
+        item["enabled"] = item["cls"].id in sources
+    for name in ("contact_email", "locations", "remote"):
+        context[name] = str(form.get(name) or "")
+    context["scraper_on"] = form.get("scraper") == "on"
+    context["removing"] = [name for _, name, _ in KEY_FIELDS if form.get(f"remove_{name}")]
+    hours = str(form.get("refresh_interval_hours") or "")
+    if hours in {str(choice) for choice in context["cadences"]}:
+        context["refresh_interval_hours"] = int(hours)
+    if any(str(form.get(name) or "").strip() for _, name, _ in KEY_FIELDS):
+        context["errors"].append("Paste your keys again too: for safety, the page doesn't show them back.")
 
 
 @router.get("/setup", response_class=HTMLResponse)
@@ -149,6 +172,7 @@ async def setup_save(request: Request, ctx: ContextDep, templates: TemplatesDep)
             keys[name] = None
     if not errors:
         try:
+            check_secrets(keys)  # P-110: checked before anything is saved
             settings = save_settings(ctx.paths, {"contact_email": email, "refresh_interval_hours": cadence})
             secrets = save_secrets(ctx.paths, keys) if keys else None
             save_profiles(ctx.paths, profiles)
@@ -168,9 +192,8 @@ async def setup_save(request: Request, ctx: ContextDep, templates: TemplatesDep)
             if wants_partial(request):
                 return Response(status_code=204, headers={"HX-Redirect": target})
             return RedirectResponse(target, status_code=303)
-    context = _form_context(ctx, errors, contact_email=email, locations=locations_text)
-    for row in context["choices"]:
-        row["checked"] = row["profile"].id in chosen
+    context = _form_context(ctx, errors)
+    _keep_choices(context, form)
     template = "partials/setup_form.html" if wants_partial(request) else "pages/setup.html"
     return templates.TemplateResponse(
         request, template, context, status_code=200 if wants_partial(request) else 400

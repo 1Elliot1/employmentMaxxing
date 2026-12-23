@@ -8,6 +8,7 @@ refuse to start unless the finder is turned on and an API key is saved (AT-AGENT
 from __future__ import annotations
 
 import asyncio
+import os
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -34,6 +35,7 @@ from employmentmaxxing.runtime import AppContext
 log = get_logger(__name__)
 
 API_KEY = "ANTHROPIC_API_KEY"
+CUSTOM_HEADERS = "ANTHROPIC_CUSTOM_HEADERS"
 REQUEST_TIMEOUT_S = 120.0
 MAX_URL_CHARS = 500
 
@@ -61,15 +63,22 @@ def make_client(api_key: str, http_client: Any = None) -> SdkMessages:
     pays. No automatic retries: a call that times out may still be billed, so the run stops there."""
     from anthropic import AsyncAnthropic  # loaded only when a run starts; most users never need it
 
-    return SdkMessages(
-        AsyncAnthropic(
-            api_key=api_key,
-            base_url=API_BASE_URL,
-            max_retries=0,
-            timeout=REQUEST_TIMEOUT_S,
-            http_client=http_client,
+    # P-140: headers named here would be sent in place of ours, the key included. The SDK reads them
+    # only while it's being built.
+    extra = os.environ.pop(CUSTOM_HEADERS, None)
+    try:
+        return SdkMessages(
+            AsyncAnthropic(
+                api_key=api_key,
+                base_url=API_BASE_URL,
+                max_retries=0,
+                timeout=REQUEST_TIMEOUT_S,
+                http_client=http_client,
+            )
         )
-    )
+    finally:
+        if extra is not None:
+            os.environ[CUSTOM_HEADERS] = extra
 
 
 def finder_ready(ctx: AppContext) -> bool:

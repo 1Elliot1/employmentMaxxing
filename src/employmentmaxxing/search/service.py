@@ -331,8 +331,13 @@ def run_search(
     if filters.profile:
         profile = profiles.get(filters.profile) if profiles else None
         if profile is None:
-            notices.append(f"Profile {filters.profile!r} wasn't found, so it was ignored.")
+            notices.append(
+                f"The role profile {filters.profile!r} can't be found, so nothing matches. "
+                "Pick another profile, or Any."
+            )
     where, _, keywords = _build_where(filters, now, tz, profile, blocklist)
+    if filters.profile and profile is None:  # without its profile, every job would match (P-103)
+        where.add("0")
     total = session.execute(text(f"SELECT count(*) FROM job WHERE {where.sql()}"), where.params).scalar_one()
     ids_sql = f"SELECT job.id {_ordered(filters, where, keywords)} LIMIT :limit OFFSET :offset"
     params = {**where.params, "limit": filters.page_size, "offset": filters.offset}
@@ -389,8 +394,11 @@ def matching_ids(
     """Job ids a search matches, in its sort order (saved-search counts, triage queues, digests).
 
     `first_seen_after` keeps jobs found after a moment (FR-606 "new since last viewed");
-    `unseen_only` keeps jobs never opened, saved or dismissed (the triage queue, FR-605)."""
+    `unseen_only` keeps jobs never opened, saved or dismissed (the triage queue, FR-605).
+    A search whose profile is gone matches nothing (P-103)."""
     profile = profiles.get(filters.profile) if filters.profile and profiles else None
+    if filters.profile and profile is None:
+        return []
     where, _, keywords = _build_where(filters, now, tz, profile, blocklist)
     if first_seen_after is not None:
         where.add(f"job.first_seen_at > {where.param(db_time(first_seen_after))}")

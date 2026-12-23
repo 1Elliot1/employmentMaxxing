@@ -44,7 +44,7 @@ tool runs on this computer.
 | The reason for a run becomes a way into the prompt | The form sends only a key; the app keeps it only if it is one of its own and sends its own sentence for it, never the form's text | `test_board_finder_fixes.py` |
 | Runaway spending | Per run: at most 8 model calls, 4 pages, 6 board checks, 4,096 output tokens and an estimated 60,000 input tokens per call, and a dollar cap (default $0.50). Per month: a dollar cap (default $2.00). Before each call the app reserves that call's worst case (its estimated input at the cache-write rate plus the full output allowance) and stops if the reservation would cross either cap. After each call it prices the reported usage (cache reads and writes, and any fallback attempt at that model's rate; an unknown model at the most expensive rate) and records it at once, so a crash still counts | AT-AGENT-07 |
 | Spending you didn't ask for | Off by default; only a click on one company starts a run, never the scheduler or bulk add; one run at a time; the form posts need the CSRF and Origin checks like every other form, so another site can't start one | AT-AGENT-01, 10 |
-| Key leakage or misdirection | `ANTHROPIC_API_KEY` lives in `.env` with the other keys, shown masked and never echoed; the log redactor learns it and also masks `sk-ant-…` patterns; the SDK's own loggers are kept at WARNING; the client is built with an explicit key and base URL, so `ANTHROPIC_BASE_URL` or another credential in the environment can't redirect it; the key travels only in the `Authorization` header to `https://api.anthropic.com` | AT-AGENT-08 |
+| Key leakage or misdirection | `ANTHROPIC_API_KEY` lives in `.env` with the other keys, shown masked and never echoed; the log redactor learns it and also masks `sk-ant-…` patterns; the SDK's own loggers are kept at WARNING; the client is built with an explicit key and base URL, so `ANTHROPIC_BASE_URL`, `ANTHROPIC_CUSTOM_HEADERS` or another credential in the environment can't redirect or replace it; the key travels only in the `Authorization` header to `https://api.anthropic.com` | AT-AGENT-08 |
 | Model output used as HTML or trusted data | The evidence sentence is cut to 300 characters and shown escaped; addresses shown are ones the app fetched or parsed; refusals, cut-off answers, malformed JSON and API errors end the run with a plain message | AT-AGENT-09 |
 
 Residual risks, accepted for a single-user local app:
@@ -54,7 +54,8 @@ Residual risks, accepted for a single-user local app:
 - The token estimate before a call is a character count, not the API's tokenizer. It errs high.
 - A call that times out on the app's side (after 2 minutes) may still be billed. The client makes no
   automatic retries, so the run stops there and at most that one call goes unrecorded.
-- DNS can change between the SSRF check and the connection (D-025, unchanged).
+- Behind a proxy, the proxy looks names up, so an address could change between the SSRF check and the
+  connection. Without one, the app connects only to the address it checked (D-119).
 
 ## Settings
 

@@ -109,9 +109,10 @@ def restore_backup(ctx: AppContext, name: str) -> Kept | None:
     return kept
 
 
-def delete_all_data(ctx: AppContext, typed: str) -> None:
+def delete_all_data(ctx: AppContext, typed: str) -> list[Path]:
     """AT-PRIV-02: remove the database, logs, backups, imports, settings and `.env`, after the
-    user typed the confirmation words. An empty database is created so the app keeps working."""
+    user typed the confirmation words. An empty database is created so the app keeps working.
+    Returns the files that are still there because another program has them open (P-089)."""
     if typed.strip() != CONFIRM_WORDS:
         raise InvalidInput(f"Type {CONFIRM_WORDS} (in capitals) to confirm.", "confirm")
     data = ctx.paths.data_dir
@@ -121,15 +122,21 @@ def delete_all_data(ctx: AppContext, typed: str) -> None:
     if db_file is not None:
         remove_database(db_file)
         remove_database(staged_file(db_file))  # left behind if a restore or an update was cut off
+    left: list[Path] = []
     for folder in (ctx.paths.logs_dir, ctx.paths.backups_dir, data / "imports", *damaged_folders(data)):
         shutil.rmtree(folder, ignore_errors=True)
+        left += [path for path in sorted(folder.rglob("*")) if path.is_file()]
     for path in (ctx.paths.secrets_path, *(data / name for name in SETTINGS_FILES)):
-        path.unlink(missing_ok=True)
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            left.append(path)
     ctx.secrets.clear()
     ctx.paths.ensure()
     upgrade_to_head(ctx.db_url)
     configure_logging(ctx.paths.logs_dir)
-    log.info("all data deleted")
+    log.info("all data deleted", extra={"still_there": len(left)})
+    return left
 
 
 # ---------------------------------------------------------------- setup export / import (FR-105)

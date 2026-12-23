@@ -358,10 +358,14 @@ def _apply_fields(app: Application, data: ApplicationInput, config: TrackerConfi
     app.next_action_due = data.next_action_due
     app.notes = (data.notes or "").strip()
     app.tags = clean_tags(data.tags)
-    if data.applied_on is not None:
-        current = app.applied_at.astimezone(config.tz).date() if app.applied_at else None
-        if current != data.applied_on:
-            app.applied_at = config.local_noon(data.applied_on)
+    current = app.applied_at.astimezone(config.tz).date() if app.applied_at else None
+    if data.applied_on is None and current and {app.status, data.status} <= set(SENT_STATUSES):
+        raise InvalidInput(
+            "An application you sent needs its date. If you haven't applied, set the status back to Saved.",
+            "applied_on",
+        )
+    if current != data.applied_on:  # an emptied date is removed too (P-107)
+        app.applied_at = config.local_noon(data.applied_on) if data.applied_on is not None else None
 
 
 def create_application(
@@ -389,12 +393,21 @@ def create_application(
     return app
 
 
+def _edited(name: str, value: str | None, old: str | None) -> str | None:
+    """A field of the job's copy after an edit. What the user left alone stays as it is, even when it's
+    longer than they could type: a job in many cities has a long list of places (P-108)."""
+    if old is not None and " ".join((value or "").split()) == " ".join(old.split()):
+        return old
+    return check_text(name, value)
+
+
 def update_application(
     session: Session, app: Application, data: ApplicationInput, now: datetime, config: TrackerConfig
 ) -> None:
     """Save edits from the application drawer. A status change writes its event."""
-    typed = {key: check_text(key, getattr(data, key)) for key in EDITABLE_SNAPSHOT}
-    snapshot = with_typed(app.snapshot or empty_snapshot(), typed)
+    old = app.snapshot or empty_snapshot()
+    typed = {key: _edited(key, getattr(data, key), old.get(key)) for key in EDITABLE_SNAPSHOT}
+    snapshot = with_typed(old, typed)
     _apply_fields(app, data, config)
     app.snapshot = snapshot
     app.updated_at = now

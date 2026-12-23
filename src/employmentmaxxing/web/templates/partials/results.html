@@ -11,9 +11,9 @@
 </ol>
 {% if result.pages > 1 %}
 <nav class="pagination" aria-label="Result pages">
-  {% if filters.page > 1 %}{% set prev_url = "/search?" ~ filters.query_string(page=filters.page - 1) %}<a href="{{ prev_url }}" hx-get="{{ prev_url }}" hx-target="#results" hx-push-url="true">Previous page</a>{% endif %}
+  {% if filters.page > 1 %}{% set prev_url = "/search?" ~ filters.query_string(page=filters.page - 1) ~ from_saved|default('') %}<a href="{{ prev_url }}" hx-get="{{ prev_url }}" hx-target="#results" hx-push-url="true">Previous page</a>{% endif %}
   <span>Page {{ filters.page }} of {{ result.pages }}</span>
-  {% if filters.page < result.pages %}{% set next_url = "/search?" ~ filters.query_string(page=filters.page + 1) %}<a href="{{ next_url }}" hx-get="{{ next_url }}" hx-target="#results" hx-push-url="true">Next page</a>{% endif %}
+  {% if filters.page < result.pages %}{% set next_url = "/search?" ~ filters.query_string(page=filters.page + 1) ~ from_saved|default('') %}<a href="{{ next_url }}" hx-get="{{ next_url }}" hx-target="#results" hx-push-url="true">Next page</a>{% endif %}
 </nav>
 {% endif %}
 {% elif total_jobs == 0 %}

@@ -148,7 +148,7 @@ Use a **deterministic seed dataset** (`tests/fixtures/seed/search_seed.json`, �
 - **AT-SEC-01** CSP header present on all HTML responses, exactly as in NFR-SEC-2. **No inline `<script>` and no `on*=` handler attributes** in any rendered template (template lint test + E2E console has no CSP violations).
 - **AT-SEC-02** A POST without `HX-Request`/CSRF token, or with a foreign `Origin`, → 403. A same-origin HTMX POST → 2xx.
 - **AT-SEC-03** A request with `Host: evil.example` → 400/421 (DNS-rebinding guard).
-- **AT-SEC-04** SSRF guard blocks: `http://127.0.0.1`, `http://localhost`, `http://[::1]`, `http://10.0.0.5`, `http://172.16.0.1`, `http://192.168.1.1`, `http://169.254.169.254`, `http://0.0.0.0`, `file:///etc/passwd`, `gopher://`, a DNS name resolving to a private IP (mocked resolver), and a public URL that **redirects** to a private IP. It allows a public IP.
+- **AT-SEC-04** SSRF guard blocks: `http://127.0.0.1`, `http://localhost`, `http://[::1]`, `http://10.0.0.5`, `http://172.16.0.1`, `http://192.168.1.1`, `http://169.254.169.254`, `http://0.0.0.0`, `file:///etc/passwd`, `gopher://`, a DNS name resolving to a private IP (mocked resolver), and a public URL that **redirects** to a private IP. It allows a public IP. The address is checked again when the connection is made, so a name that answers differently the second time gets nowhere, and a source only ever contacts its own hosts (D-119).
 - **AT-SEC-05** Secrets (API keys, SMTP password) never appear in logs, the DB, exports, error pages or fixtures (seeded canary secret + scan).
 - **AT-SEC-06** Notes and descriptions render sanitized (XSS corpus from AT-NORM-06 via the UI).
 - **AT-SEC-07** YAML is loaded only via `safe_load` (grep test). No `pickle`/`eval`/`exec` in `src/` (grep test).

@@ -5,7 +5,7 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 ## Where to pick up (read this first)
 *Updated 2026-12-23. The next steps come first; the history of what merged follows.*
 
-- **State on 2026-12-23:** `main` has everything through PR #46 (alerts for Strong matches, D-118).
+- **State on 2026-12-23:** `main` has everything through PR #47 (patch round 8, D-119).
   Every PR since #31 passed CI on Linux, Windows and macOS, except that GitHub had no Mac free for
   PR #39 in three tries (the same code passed on macOS from `main` right after the merge, run 86) and
   for PR #44 in two (PR #45, which contains that code, passed on macOS).
@@ -19,6 +19,11 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   spending limits (P-121 to P-123), stopped being blockers on 2026-12-23 (next item).
 - **The owner's call on 2026-12-23:** the board finder's spending limits aren't a priority, since a
   spending limit in the Anthropic Console is the hard stop. P-121 to P-123 stay open as ordinary problems.
+- **Patch round 8** (PR #47, 2026-12-23) fixed 25 before the release, picked by what the two users would
+  run into and by what a hostile page or file could do: P-062, P-073, P-078, P-079, P-089, P-090, P-102 to
+  P-110, P-115, P-118, P-127, P-131 to P-133, P-140 and P-168 to P-170 (D-119).
+- **The owner wants a fresh install for v1.0.0** (2026-12-23): what's in the current data folder is only
+  testing, so it goes before the C4 install.
 - **The owner's calls on 2026-12-21:** D-108 confirmed (Hacker News keeps only posts naming a
   profile's terms, on for every profile). The app stays local: one copy per person, refreshes only
   while it's open, no hosting (D-109).
@@ -26,7 +31,7 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   1. **C4, the v1.0.0 release**, led by the owner. No blockers are left.
   2. **The rest of the ROADMAP** is on hold: item 2's enterprise systems (iCIMS, Taleo, SuccessFactors)
      until the owners' own bulk adds show a "Not supported yet" row for one (D-106), and item 3's
-     Superpath feed until the owner picks it. 60 known problems wait in `docs/PROBLEMS.md`.
+     Superpath feed until the owner picks it. 38 known problems wait in `docs/PROBLEMS.md`; none loses data or blocks v1.0.0.
   - **Checks before each merge (D-104):** the full gate on Windows (`run_gate.py --milestone 8`,
     about 10 minutes, Q11 best on mains power) and CI green on Linux, Windows and macOS. The
     repository is public, so GitHub's runners are free. `linux_gate.sh` in WSL Ubuntu
@@ -281,6 +286,14 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+
+### Patch round 8: D-119, 25 known problems before the release (2026-12-23)
+- Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 2,186 tests (0 skipped), coverage 96.5% (lines and branches), E2E and axe pass, perf within budget, 107 AT IDs.
+- Pages and files from outside (D-119): new `ingest/addresses.py` (connect only to a checked address) and `ingest/html_parser.py` (our own linear-time reader); sources only contact their own hosts; limits on what a listing may hold. P-090, P-127, P-131 to P-133, P-140, P-168 to P-170.
+- Everyday use: P-062, P-073, P-078, P-079, P-089, P-102 to P-110, P-115, P-118.
+- New tests: `test_addresses.py`, `test_html_parser.py`, `test_patch_round_8.py` (integration, pages) and `test_patch_round_8_ui.py` (browser). 62 wrong versions were tried one at a time in throwaway copies; each failed at least one test.
+- The new page reader gave the same result as the old one on 196 careers pages saved earlier, and read 5 MB of the worst input in about 3 seconds. One real download through the connection guard worked.
+- Looked at in the browser with sample data: Setup after a mistake, a deleted profile, Saved searches, Search, the YAML editor.
 
 ### Alerts for Strong matches: ROADMAP item 4, D-118, with P-167 (2026-12-23)
 - Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 2,082 tests (0 skipped), coverage 96.4% (lines and branches), E2E and axe pass, perf within budget, 107 AT IDs.

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from employmentmaxxing.agent.manager import finder_ready, limits_for
@@ -22,18 +24,20 @@ from employmentmaxxing.companies import (
     update_company,
 )
 from employmentmaxxing.connectors.ats.jsonld import MAX_JOB_PAGES
+from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.contacts import summaries
 from employmentmaxxing.db.models import Company
 from employmentmaxxing.errors import InvalidInput, NotFound
 from employmentmaxxing.hiring_patterns import company_patterns
 from employmentmaxxing.ingest.http import HttpClient
+from employmentmaxxing.ingest.orchestrator import source_enabled
 from employmentmaxxing.ingest.refresh_manager import RefreshManager
 from employmentmaxxing.profiles import load_profiles
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.search.service import matching_jobs_by_company
 from employmentmaxxing.sources_meta import source_info
 from employmentmaxxing.web.deps import get_context, get_templates, refresh_state
-from employmentmaxxing.web.routes.search import timezone_for, wants_partial
+from employmentmaxxing.web.routes.search import go_to, timezone_for, wants_partial
 
 router = APIRouter()
 
@@ -95,7 +99,7 @@ def companies_page(
             "renamed": renamed,
             "added": added,
             **_list_context(request, ctx, tab),
-            **_bulk_context(_bulk(request).snapshot()),
+            **_bulk_context(_bulk(request).snapshot(), ctx),
         },
     )
 
@@ -127,7 +131,15 @@ def _added_notice(session: Session, request: Request) -> dict[str, object] | Non
         "jobs": min(jobs, MAX_JOB_PAGES) if own_page and jobs else jobs,
         "own_page": own_page,
         "queued": request.query_params.get("queued") == "1",
+        "source_off": next(iter(sources_off(session, [company])), None),
     }
+
+
+def sources_off(session: Session, companies: Iterable[Company]) -> list[str]:
+    """The job board systems of these companies that are turned off: nothing is read there (P-078)."""
+    systems = {company.ats_type for company in companies if company.ats_type in REGISTRY}
+    off = (REGISTRY[ats] for ats in sorted(systems) if ats and not source_enabled(session, REGISTRY[ats]))
+    return [cls.policy.display_name for cls in off]
 
 
 def _renamed_notice(session: Session, request: Request) -> dict[str, object] | None:
@@ -148,13 +160,16 @@ def _bulk(request: Request) -> BulkAddManager:
     return manager
 
 
-def _bulk_context(state: BulkState, notice: str | None = None) -> dict[str, object]:
-    return {"bulk": state, "bulk_notice": notice}
+def _bulk_context(state: BulkState, ctx: AppContext, notice: str | None = None) -> dict[str, object]:
+    ids = [item.company_id for item in state.items if item.status == "added" and item.company_id]
+    with ctx.session_factory() as session:
+        off = sources_off(session, session.scalars(select(Company).where(Company.id.in_(ids))))
+    return {"bulk": state, "bulk_notice": notice, "sources_off": off}
 
 
 @router.post("/companies/bulk", response_class=HTMLResponse)
 def company_bulk_start(
-    request: Request, templates: TemplatesDep, links: Annotated[str, Form()] = ""
+    request: Request, ctx: ContextDep, templates: TemplatesDep, links: Annotated[str, Form()] = ""
 ) -> Response:
     """Add several companies at once: start checking the pasted links in the background."""
     manager = _bulk(request)
@@ -169,15 +184,15 @@ def company_bulk_start(
     if not wants_partial(request):
         return RedirectResponse("/companies#bulk-add", status_code=303)
     return templates.TemplateResponse(
-        request, "partials/bulk_status.html", _bulk_context(manager.snapshot(), notice)
+        request, "partials/bulk_status.html", _bulk_context(manager.snapshot(), ctx, notice)
     )
 
 
 @router.get("/companies/bulk/status", response_class=HTMLResponse)
-def company_bulk_status(request: Request, templates: TemplatesDep) -> Response:
+def company_bulk_status(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Response:
     """Progress of the current list (the page polls this every second while it runs)."""
     state = _bulk(request).snapshot()
-    response = templates.TemplateResponse(request, "partials/bulk_status.html", _bulk_context(state))
+    response = templates.TemplateResponse(request, "partials/bulk_status.html", _bulk_context(state, ctx))
     if not state.running:
         response.status_code = STOP_POLLING
         if state.count("added"):  # P-049: show the new companies below; wake the header for their jobs
@@ -217,9 +232,7 @@ async def company_add(
     if result.ok and result.company_id is not None:
         started = refresh_manager(request).fetch_companies([result.company_id])  # P-046
         target = f"/companies?tab=watched&added={result.company_id}" + ("" if started else "&queued=1")
-        if wants_partial(request):
-            return Response(status_code=204, headers={"HX-Redirect": target})
-        return RedirectResponse(target, status_code=303)
+        return go_to(request, target)
     return templates.TemplateResponse(
         request, "partials/company_check.html", {"result": result, "url": url, "source_info": source_info}
     )
@@ -249,10 +262,7 @@ def company_rename(
                 return templates.TemplateResponse(request, "partials/company_rename.html", context, 400)
             return templates.TemplateResponse(request, "partials/company_rename.html", context)
         counts = f"&jobs={result.jobs_updated}&apps={result.applications_updated}" if update_jobs else ""
-    target = f"/companies?tab={tab}&renamed={company_id}{counts}#rename-notice"
-    if wants_partial(request):
-        return Response(status_code=204, headers={"HX-Redirect": target})
-    return RedirectResponse(target, status_code=303)
+    return go_to(request, f"/companies?tab={tab}&renamed={company_id}{counts}#rename-notice")
 
 
 @router.post("/companies/{company_id}/{action}")

@@ -9,6 +9,7 @@ import asyncio
 import html
 import json
 import logging
+import time
 from collections.abc import Iterator
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -26,6 +27,7 @@ from employmentmaxxing.connectors.api.hackernews import (
     clean_role,
     company_of,
     find_role,
+    header_line,
     header_parts,
     header_places,
     latest_thread,
@@ -489,3 +491,12 @@ def test_P056_apply_button_names_any_job_board_it_opens() -> None:
 
 def _via(*postings: Posting) -> str | None:
     return JobDetail(Job(), None, list(postings), [], "new", None, 0).apply_via
+
+
+@pytest.mark.parametrize("filler", [" " * 100_000, "<" * 100_000, "Acme | " * 20_000, "(" * 100_000])
+def test_P169_a_huge_post_is_quick_to_read(filler: str) -> None:
+    started = time.perf_counter()
+    line = header_line(f"Acme {filler} | Writer | Remote")
+    parts = header_parts(line)
+    header_places(parts, parts[0] if parts else "")
+    assert len(line) <= 500 and time.perf_counter() - started < 5

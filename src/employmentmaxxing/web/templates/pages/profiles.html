@@ -25,7 +25,7 @@
     <div class="row-actions">
       <a class="button-link" href="/profiles/{{ p.id }}">Edit<span class="visually-hidden"> {{ p.name }}</span></a>
       <form method="post" action="/profiles/{{ p.id }}/toggle" hx-post="/profiles/{{ p.id }}/toggle"><button type="submit" class="secondary">{{ "Turn off" if p.enabled else "Turn on" }}<span class="visually-hidden"> {{ p.name }}</span></button></form>
-      <form method="post" action="/profiles/{{ p.id }}/delete" hx-post="/profiles/{{ p.id }}/delete" hx-confirm="Delete the profile &quot;{{ p.name }}&quot;?"><button type="submit" class="secondary">Delete<span class="visually-hidden"> {{ p.name }}</span></button></form>
+      <form method="post" action="/profiles/{{ p.id }}/delete" hx-post="/profiles/{{ p.id }}/delete" hx-confirm="Delete the profile &quot;{{ p.name }}&quot;?{% if used_by.get(p.id) %} These saved searches use it and will find nothing without it: {{ used_by[p.id]|join(', ') }}.{% endif %}"><button type="submit" class="secondary">Delete<span class="visually-hidden"> {{ p.name }}</span></button></form>
       <a href="/search?profile={{ p.id }}">See matching jobs<span class="visually-hidden"> for {{ p.name }}</span></a>
     </div>
   </section>

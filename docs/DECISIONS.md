@@ -10,6 +10,11 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-119: Connections go only to the address that was checked, and sources only to their own hosts (2026-12-23, patch round 8)
+Context: The owner asked whether pages the app opens could be used against it. D-027 accepted one gap: a name could answer with a public address for the check and a private one for the connection (DNS rebinding). Connectors build some addresses from stored data, which an imported setup file can bring along (P-090), and small hostile pages could keep the app busy for minutes (P-127, P-168, P-169).
+Decision: Every client the app makes connects through `ingest/addresses.py`: it looks the name up once, refuses it unless every address is public, and connects to one of the addresses it checked; TLS still verifies the name. It sets httpcore's network backend, which httpx offers no public way to do, so a test fails if an update moves it. Behind a proxy the proxy looks names up, so there only the checks before each request apply. A source's requests must go to a host it declares, over https. Pages are read by our own linear-time reader, and what a listing may hold has generous limits.
+Consequence: D-027's residual risk is closed, except behind a proxy. The Claude client isn't covered; its address is fixed.
+
 ## D-118: An alert goes out after a refresh, only for Strong matches of searches that email (2026-12-23, phase 2 item 4)
 Context: ROADMAP item 4 asks for an email within a couple of hours of a refresh finding a Strong match, with its own on/off and a cap per day.
 Decision: `notify/alerts.py`, off by default, uses the daily email's mail settings and its "Email me" switch per search, so there's nothing else to set up. After each full refresh has finished, the scheduler's next tick emails the jobs that were first seen in the last day, score 75 or more and haven't been opened, saved, dismissed or sent before. At most `alerts_per_day` (3) emails a local day; what misses out goes with the next one while it's still new. Each refresh gets one attempt, also when the mail server refuses: asking every minute with a wrong password could lock the user's email account. `refresh --alert` does the same from a scheduled task.
@@ -452,7 +457,7 @@ Consequence: The content hash uses the source's own date text, so Workday's "Pos
 
 ## D-027: SSRF guard scope and residual risk (2026-12-09, milestone M3)
 Context: NFR-SEC-5 and the `local-app-security` skill.
-Decision: Every user-influenced URL (detect, careers pages, job pages they link to) goes through `ingest/ssrf.py`: http/https, ports 80/443, no credentials, every resolved address public (IPv4-mapped IPv6 unwrapped), `.local`/`.internal`/`localhost` refused, checked again on every redirect (max 5), 10 s, 5 MB. JSON-LD job pages must share the careers page's registrable domain (a simple eTLD+1). Residual risk accepted for a single-user local app: DNS can change between the check and the connection (no IP pinning).
+Decision: Every user-influenced URL (detect, careers pages, job pages they link to) goes through `ingest/ssrf.py`: http/https, ports 80/443, no credentials, every resolved address public (IPv4-mapped IPv6 unwrapped), `.local`/`.internal`/`localhost` refused, checked again on every redirect (max 5), 10 s, 5 MB. JSON-LD job pages must share the careers page's registrable domain (a simple eTLD+1). Residual risk accepted for a single-user local app: DNS can change between the check and the connection (no IP pinning). (Closed by D-119.)
 Consequence: README "Known limitations" will mention it (M8).
 
 ## D-026: Fixtures for the M3 sources (2026-12-09, milestone M3)
