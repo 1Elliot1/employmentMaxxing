@@ -16,6 +16,7 @@
         <th scope="row">
           <a href="/saved/{{ s.id }}/open">{{ s.name }}</a>
           <br><span class="muted">{{ row.summary }}</span>
+          {% if row.profile_missing %}<p class="notice notice--problem">Its role profile can't be found, so this search finds nothing. Open it, pick another profile and save it again, or delete it.</p>{% endif %}
         </th>
         <td>{% if row.new_count %}<span class="badge badge--new">{{ row.new_count }} new</span>{% else %}None{% endif %}<br><span class="muted">Last opened {{ time_tag(s.last_viewed_at) }}</span></td>
         <td class="saved-table__notify" data-label="Email me">

@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import threading
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -497,6 +498,8 @@ def test_AT_AGENT_08_key_goes_only_to_api_anthropic_com(
     """The real SDK, on a mocked transport: an environment can't redirect the key or swap it."""
     monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://evil.example")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test0-fromtheenvironment000")
+    named = "Authorization: Bearer theirs\nauthorization: Bearer theirs\nX-Api-Key: theirs\nX-Extra: 1"
+    monkeypatch.setenv("ANTHROPIC_CUSTOM_HEADERS", named)  # P-140
     sent: list[httpx2.Request] = []
     replies = iter([tool_calls((OPEN, START)), answer(False, "", "No board here.")])
 
@@ -527,6 +530,8 @@ def test_AT_AGENT_08_key_goes_only_to_api_anthropic_com(
         assert str(request.url) == "https://api.anthropic.com/v1/messages"
         assert request.headers["authorization"] == f"Bearer {CANARY_KEY}"
         assert "x-api-key" not in request.headers and CANARY_KEY not in request.content.decode()
+        assert "x-extra" not in request.headers and "theirs" not in str(request.headers)
+    assert os.environ["ANTHROPIC_CUSTOM_HEADERS"] == named  # left as it was for other programs
     assert all(CANARY_KEY not in str(r.headers) and CANARY_KEY not in str(r.url) for r in router.requests)
     assert CANARY_KEY not in caplog.text
     ready.engine.dispose()

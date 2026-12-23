@@ -72,6 +72,17 @@ def wants_partial(request: Request) -> bool:
     )
 
 
+def go_to(request: Request, target: str) -> Response:
+    """Send the browser to `target` after a change. When that's the page it's already on, it is loaded
+    again: going to the same address with a "#part" only scrolls, and would show the old page (P-102)."""
+    if not wants_partial(request):
+        return RedirectResponse(target, status_code=303)
+    here, there = urlsplit(request.headers.get("hx-current-url", "")), urlsplit(target)
+    if (here.path, here.query) == (there.path, there.query):
+        return Response(status_code=204, headers={"HX-Refresh": "true"})
+    return Response(status_code=204, headers={"HX-Redirect": target})
+
+
 def blocklist(ctx: AppContext) -> tuple[str, ...]:
     """Companies the user never wants to see (Settings, FR-602)."""
     with ctx.session_factory() as session:
@@ -96,6 +107,12 @@ def _new_since(raw: str | None) -> datetime | None:
         return datetime.fromisoformat(raw) if raw else None
     except ValueError:
         return None
+
+
+def _from_saved(request: Request) -> str:
+    """What the links to other pages of a saved search carry along, so "New" stays right (P-118)."""
+    kept = {name: request.query_params.get(name) for name in ("saved", "new_since")}
+    return "".join(f"&{urlencode({name: value})}" for name, value in kept.items() if value)
 
 
 def _saved_view(
@@ -231,6 +248,7 @@ def search_page(request: Request, ctx: ContextDep, templates: TemplatesDep) -> R
         "tracked_apps": tracked,
         "sources_on": sources_on,
         "saved_view": saved_view,
+        "from_saved": _from_saved(request),
         "hidden_companies": blocked,
     }
     template = "partials/results.html" if wants_partial(request) else "pages/search.html"

@@ -16,18 +16,20 @@ import random
 import re
 import time
 from collections import OrderedDict
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.request import getproxies
 
 import httpx
 
 from employmentmaxxing.clock import Clock, SystemClock
-from employmentmaxxing.errors import RateLimited, SourceError
+from employmentmaxxing.errors import BlockedURL, RateLimited, SourceError
+from employmentmaxxing.ingest.addresses import PublicOnlyBackend
 from employmentmaxxing.ingest.budget import Budget
 from employmentmaxxing.logging import get_logger
 
@@ -70,6 +72,21 @@ def parse_retry_after(value: str | None, now: datetime) -> float | None:
     if when.tzinfo is None:
         when = when.replace(tzinfo=UTC)
     return max((when - now).total_seconds(), 0.0)
+
+
+def public_only_transport() -> httpx.AsyncHTTPTransport:
+    """The usual connections, but only ever to addresses on the public internet (NFR-SEC-5, D-119)."""
+    transport = httpx.AsyncHTTPTransport()
+    pool = transport._pool
+    pool._network_backend = PublicOnlyBackend(pool._network_backend)
+    return transport
+
+
+def is_own_address(url: httpx.URL, hosts: Iterable[str]) -> bool:
+    """Whether a request goes to one of a source's declared hosts ("*.x.com": any host under x.com)."""
+    host = url.host.lower()
+    known = any(host.endswith(own[1:]) if own.startswith("*.") else host == own for own in hosts)
+    return known and url.scheme == "https" and url.port is None
 
 
 @dataclass
@@ -127,6 +144,8 @@ class HttpClient:
         clock: Clock | None = None,
         jitter: Callable[[], float] = random.random,
     ) -> None:
+        if transport is None and not getproxies():  # behind a proxy, the proxy looks names up
+            transport = public_only_transport()
         self._client = httpx.AsyncClient(
             transport=transport,
             timeout=timeout,
@@ -231,6 +250,9 @@ class SourceHttp:
         request = self.client.build_request(method, url, params=params, json=json, headers=headers)
         full_url = str(request.url)
         host = request.url.host
+        if self.policy.hosts and not is_own_address(request.url, self.policy.hosts):
+            # A company's address can come from a setup file somebody else made (P-090).
+            raise SourceError(f"{self.source}: {host} isn't an address of {self.policy.display_name}")
         cacheable = conditional and method.upper() == "GET"
         attempt = 0
         while True:
@@ -248,6 +270,8 @@ class SourceHttp:
                 failure = "timeout"
             except httpx.TransportError as exc:
                 failure = f"connection error ({type(exc).__name__})"
+            except BlockedURL as exc:
+                raise SourceError(f"{self.source}: {exc}") from exc
             finally:
                 limiter.release()
             self.calls += 1
@@ -302,5 +326,5 @@ class SourceHttp:
             )
         try:
             return response.json()
-        except ValueError as exc:
+        except (ValueError, RecursionError) as exc:
             raise SourceError(f"{self.source}: response was not valid JSON") from exc

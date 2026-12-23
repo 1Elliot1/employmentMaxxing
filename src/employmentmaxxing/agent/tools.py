@@ -16,15 +16,15 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from html.parser import HTMLParser
 from typing import Any
-from urllib.parse import urljoin, urlsplit, urlunsplit
+from urllib.parse import urlsplit, urlunsplit
 
 from employmentmaxxing.clock import Clock
 from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.errors import BlockedURL, NotFound, RateLimited, SourceError
 from employmentmaxxing.ingest.detect import Detection, confirm
-from employmentmaxxing.ingest.html_scan import scan_page
+from employmentmaxxing.ingest.html_parser import Attributes, HtmlReader
+from employmentmaxxing.ingest.html_scan import join_link, scan_page
 from employmentmaxxing.ingest.http import HttpClient
 from employmentmaxxing.ingest.ssrf import Resolver, default_resolver, safe_fetch
 from employmentmaxxing.match.ats_urls import parse_ats_board_url
@@ -97,14 +97,14 @@ def short_url(url: str, limit: int = 80) -> str:
     return clean_text(text, limit)
 
 
-class _Digest(HTMLParser):
+class _Digest(HtmlReader):
     """Title, visible text and `<a href>` links with their text. Nothing is run or rendered."""
 
-    _SKIP = frozenset({"script", "style", "noscript", "template", "svg", "head"})
+    _SKIP = frozenset({"script", "style", "noscript", "template", "svg"})
 
     def __init__(self, base_url: str) -> None:
-        super().__init__(convert_charrefs=True)
         self.base_url = base_url
+        self._based = False
         self.title: list[str] = []
         self.text: list[str] = []
         self.links: list[tuple[str, list[str]]] = []
@@ -112,16 +112,21 @@ class _Digest(HTMLParser):
         self._in_title = False
         self._open_link: list[str] | None = None
 
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+    def handle_starttag(self, tag: str, attrs: Attributes) -> None:
         if tag == "title":
             self._in_title = True
+        elif tag == "base" and not self._based and (dict(attrs).get("href") or "").strip():
+            self._based = True  # every link on the page starts from here (P-133)
+            self.base_url = join_link(self.base_url, str(dict(attrs)["href"]).strip()) or self.base_url
         elif tag in self._SKIP:
             self._skip_depth += 1
         elif tag == "a":
             href = (dict(attrs).get("href") or "").strip()
             if href and not href.startswith(("#", "mailto:", "tel:", "javascript:", "data:")):
-                self._open_link = []
-                self.links.append((urljoin(self.base_url, href), self._open_link))
+                address = join_link(self.base_url, href)
+                if address is not None:  # skip a malformed one, not the rest of the page (P-131)
+                    self._open_link = []
+                    self.links.append((address, self._open_link))
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "title":
@@ -179,11 +184,7 @@ class PageDigest:
 def digest_page(html: str, url: str, status: int) -> PageDigest:
     """Read a fetched page into a digest (bounded sizes; links sorted most useful first)."""
     parser = _Digest(url)
-    try:
-        parser.feed(html)
-        parser.close()
-    except (AssertionError, ValueError):  # pragma: no cover - html.parser is lenient
-        pass
+    parser.read(html)
     links: dict[str, tuple[str, str]] = {}  # normalized -> (the link as written, its text)
     for raw_href, parts in parser.links:
         href = raw_href.split("#", 1)[0]  # a fragment never reaches the server

@@ -127,8 +127,9 @@ def posted_badge(job: Job, now: datetime, tz: tzinfo) -> PostedBadge:
 
 
 def source_links(postings: list[Posting]) -> list[SourceLink]:
-    """One chip per source, best tier first, each linking to its listing."""
-    ordered = sorted(postings, key=lambda p: (tier_of(p.source), p.first_seen_at))
+    """One chip per source, best tier first, each linking to its listing: an open one if there is one,
+    since a job that was posted again keeps its closed listing too (P-104)."""
+    ordered = sorted(postings, key=lambda p: (tier_of(p.source), p.closed_at is not None, p.first_seen_at))
     seen: dict[str, SourceLink] = {}
     for posting in ordered:
         if posting.source not in seen:

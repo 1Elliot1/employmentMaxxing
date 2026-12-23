@@ -215,6 +215,7 @@ def test_drawer_page_edit_and_errors(ctx: AppContext, web: TestClient) -> None:
         "next_action": "Prep",
         "next_action_due": "2026-12-20",
         "cover_letter": "1",
+        "applied_on": "2026-12-09",
     }
     saved = web.post(f"/tracker/{app_id}", data=form, headers=HTMX | {"HX-Current-URL": BOARD_URL})
     assert saved.status_code == 200

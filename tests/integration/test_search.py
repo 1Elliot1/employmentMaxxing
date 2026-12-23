@@ -306,13 +306,14 @@ def test_AT_SEARCH_08_copywriting_profile(
         assert job_id not in got
 
 
-def test_unknown_profile_is_ignored_with_a_notice(
+def test_unknown_profile_matches_nothing_with_a_notice(
     seeded: tuple[Session, list[dict[str, Any]]], ctx: AppContext
 ) -> None:
-    session, rows = seeded
+    """P-103: without its profile, the search would match every job."""
+    session, _ = seeded
     result = _search(session, "profile=nope", paths=ctx.paths)
-    assert any("nope" in notice for notice in result.notices)
-    assert _ids(result) == oracle(rows)
+    assert any("nope" in notice and "nothing matches" in notice for notice in result.notices)
+    assert (result.jobs, result.total) == ([], 0)
 
 
 def test_AT_SEARCH_09_sorts(seeded: tuple[Session, list[dict[str, Any]]]) -> None:

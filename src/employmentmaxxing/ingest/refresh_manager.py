@@ -114,13 +114,17 @@ class RefreshManager:
             self._begin(None, ids)
         return True
 
-    def _begin(self, sources: Collection[str] | None, company_ids: tuple[int, ...]) -> None:
-        """Start a run on a new thread (the caller holds the lock)."""
+    def _begin(
+        self, sources: Collection[str] | None, company_ids: tuple[int, ...], error: str | None = None
+    ) -> None:
+        """Start a run on a new thread (the caller holds the lock). `error` is what went wrong with
+        the refresh this one waited for: it stays on show (P-079)."""
         self._state = RefreshState(
             running=True,
             started_at=self.ctx.clock.now(),
             requested=tuple(sources) if sources is not None else None,
             fetching=company_ids,
+            error=error,
         )
         self._thread = threading.Thread(
             target=self._run, args=(sources, company_ids), name="employmentmaxxing-refresh", daemon=True
@@ -197,19 +201,19 @@ class RefreshManager:
         with self._lock:
             self._state.running = False
             self._state.finished_at = self.ctx.clock.now()
-            self._state.error = error
+            self._state.error = error or self._state.error
             if sources is None and not company_ids:
                 self._failed_at = self._state.finished_at if error else None
             if self._pending:  # companies watched while this ran: fetch them now (P-046)
                 ids, self._pending = tuple(sorted(self._pending)), set()
-                self._begin(None, ids)
+                self._begin(None, ids, self._state.error)
 
     async def _refresh(self, sources: Collection[str] | None, company_ids: tuple[int, ...]) -> None:
         http = self.http_factory()
         try:
             orchestrator = Orchestrator(self.ctx, http, resolver=self.resolver, listener=self)
-            if company_ids:  # just these boards: no aggregator searches and no maintenance pass
-                await orchestrator.refresh(company_ids=company_ids, maintenance=False)
+            if company_ids:  # just these boards, scored at once (P-073): no aggregators, no nightly pass
+                await orchestrator.refresh(company_ids=company_ids, nightly=False)
             else:
                 await orchestrator.refresh(sources=sources)
         finally:

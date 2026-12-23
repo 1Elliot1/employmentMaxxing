@@ -137,12 +137,14 @@ class Orchestrator:
         company_ids: Collection[int] | None = None,
         profile: str | None = None,
         maintenance: bool = True,
+        nightly: bool = True,
     ) -> RefreshReport:
         """Run every enabled (or the named) sources.
 
         `company` limits the run to ATS boards of one company (slug or name), and `company_ids` to
         the boards of these watched companies (P-046: fetched as soon as they're watched); `profile`
-        limits keyword sources to one role profile's queries.
+        limits keyword sources to one role profile's queries. `maintenance` sweeps and scores what
+        was read, and with `nightly` does the nightly pass too when it's due.
         """
         boards_only = bool(company) or company_ids is not None
         now = self.ctx.clock.now()
@@ -195,7 +197,7 @@ class Orchestrator:
         report.runs.extend(await self._discover(report.runs, budgets, sources))
         await self._persist(report, budgets)
         if maintenance:
-            await self._maintain(report)
+            await self._maintain(report, nightly=nightly)
         report.finished_at = self.ctx.clock.now()
         if sources is None and company is None and company_ids is None and profile is None:
             await self._record_full_refresh(report.finished_at)
@@ -389,11 +391,12 @@ class Orchestrator:
                         meta=company.ats_meta,
                     )
                     to_fetch[company.id] = (company.ats_type, target)
+            asleep = {ats for ats, _ in to_fetch.values() if self._asleep(session, ats, now)}
         tasks = []
         planned: dict[str, int] = {}
         for ats, target in to_fetch.values():
             cls = self.connectors.get(ats)
-            if cls is None or ats in self._stopped:
+            if cls is None or ats in self._stopped or ats in asleep:
                 continue
             per_day, per_month = effective_budget(cls, self.ctx.settings)
             budget = budgets.setdefault(cls.id, Budget(cls.id, per_day=per_day, per_month=per_month))
@@ -405,14 +408,20 @@ class Orchestrator:
         log.info("discovered companies", extra={"boards": len(found), "fetching": len(tasks)})
         return list(await asyncio.gather(*tasks))
 
-    async def _maintain(self, report: RefreshReport) -> None:
+    def _asleep(self, session: Session, source: str, now: datetime) -> bool:
+        """Whether a source is turned off, or asked us to wait: its boards then stay unread (P-062)."""
+        cls = self.connectors.get(source)
+        until = cooldown_until(session, source)
+        return cls is None or not source_enabled(session, cls) or (until is not None and until > now)
+
+    async def _maintain(self, report: RefreshReport, *, nightly: bool) -> None:
         """Sweep and rescore what this refresh touched; run the nightly pass when it's due."""
         touched = {job_id for run in report.runs for job_id in run.touched}
         boards = {run.board_company for run in report.runs if run.board_company is not None}
         async with self._db_lock:
             report.maintenance = await asyncio.to_thread(after_refresh, self.ctx, touched, boards)
             with self.ctx.session_factory() as session:
-                due = nightly_due(session, self.ctx.clock.now())
+                due = nightly and nightly_due(session, self.ctx.clock.now())
         if due:
             report.nightly = await run_nightly(self.ctx, self.http, self.resolver or default_resolver)
 

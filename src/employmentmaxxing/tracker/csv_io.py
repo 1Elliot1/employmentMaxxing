@@ -319,7 +319,7 @@ def parse_events(
         return []
     try:
         items = json.loads(value)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, RecursionError):
         raise InvalidInput("status history isn't valid JSON", "events") from None
     if not isinstance(items, list):
         raise InvalidInput("status history should be a list", "events")

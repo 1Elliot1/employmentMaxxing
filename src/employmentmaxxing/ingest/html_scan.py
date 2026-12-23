@@ -1,6 +1,6 @@
 """Read careers pages without executing them: links, embeds and schema.org JobPosting JSON-LD.
 
-Uses the standard library's HTML parser. Nothing from the page is ever rendered or run.
+Uses `ingest/html_parser.py`. Nothing from the page is ever rendered or run.
 """
 
 from __future__ import annotations
@@ -9,13 +9,15 @@ import json
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from html.parser import HTMLParser
 from typing import Any
 from urllib.parse import urljoin, urlsplit
+
+from employmentmaxxing.ingest.html_parser import Attributes, HtmlReader
 
 _URL_IN_TEXT = re.compile(r"https?://[^\s\"'<>\\]+")
 _JOB_PATH = re.compile(r"(?i)(job|career|position|opening|role|vacanc|posting)")
 _MULTI_PART_SUFFIXES = {"co", "com", "org", "net", "ac", "gov", "edu"}
+MAX_DEPTH = 60  # levels of JSON-LD; real pages use fewer than ten
 _UNSEEN_TAGS = frozenset({"script", "style", "template", "noscript"})
 _VOID_TAGS = frozenset(
     {
@@ -47,10 +49,18 @@ class PageScan:
     title: str = ""  # the page's <title>, whitespace collapsed (P-038 compares it with a board's name)
 
 
-class _Scanner(HTMLParser):
+def join_link(base_url: str, link: str) -> str | None:
+    """A link on a page as a full address, or None for one that isn't valid ("http://[oops")."""
+    try:
+        return urljoin(base_url, link)
+    except ValueError:
+        return None
+
+
+class _Scanner(HtmlReader):
     def __init__(self, base_url: str) -> None:
-        super().__init__(convert_charrefs=True)
         self.base_url = base_url
+        self._based = False  # the page's first <base href> has been read
         self.scan = PageScan()
         self._in_json_ld = False
         self._in_script = False
@@ -60,15 +70,18 @@ class _Scanner(HTMLParser):
         self._link: tuple[str, str] | None = None  # the open <a>: its address, and a label if it has no text
         self._link_text: list[str] = []
 
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+    def handle_starttag(self, tag: str, attrs: Attributes) -> None:
         values = dict(attrs)
+        if tag == "base" and not self._based and (values.get("href") or "").strip():
+            self._based = True  # every other link on the page starts from here (P-133)
+            self.base_url = join_link(self.base_url, str(values["href"]).strip()) or self.base_url
+            return
         for name in ("href", "src", "data-src", "action"):
             value = (values.get(name) or "").strip()
             if not value or value.startswith(("#", "mailto:", "tel:", "javascript:", "data:")):
                 continue
-            try:
-                absolute = urljoin(self.base_url, value)
-            except ValueError:  # "http://[oops": skip this one, not the rest of the page (P-067)
+            absolute = join_link(self.base_url, value)
+            if absolute is None:  # skip this one, not the rest of the page (P-067)
                 continue
             self.scan.urls.append(absolute)
             if tag == "a" and name == "href":
@@ -89,9 +102,9 @@ class _Scanner(HTMLParser):
             self.scan.anchors.append((address, text[:200]))
         self._link, self._link_text = None, []
 
-    def close(self) -> None:
-        """Finish the page, counting a link that was never closed."""
-        super().close()
+    def read(self, page: str) -> None:
+        """Read the page, counting a link that was never closed."""
+        super().read(page)
         self._end_link()
 
     def handle_endtag(self, tag: str) -> None:
@@ -121,33 +134,43 @@ class _Scanner(HTMLParser):
         cleaned = text.strip().removeprefix("<!--").removesuffix("-->").strip()
         cleaned = cleaned.removeprefix("//<![CDATA[").removesuffix("//]]>").strip()
         try:
-            self.scan.json_ld.append(json.loads(cleaned))
-        except ValueError:
+            data = json.loads(cleaned)
+        except (ValueError, RecursionError):  # not JSON, or nested absurdly deep (P-168)
             return
+        if not _nested_deeper(data, MAX_DEPTH):
+            self.scan.json_ld.append(data)
+
+
+def _nested_deeper(data: Any, limit: int) -> bool:
+    level = [data]
+    for _ in range(limit):
+        level = [inner for item in level for inner in _inside(item)]
+    return bool(level)
+
+
+def _inside(item: Any) -> list[Any]:
+    if isinstance(item, dict):
+        return list(item.values())
+    return item if isinstance(item, list) else []
 
 
 def scan_page(html: str, base_url: str) -> PageScan:
     """Parse a page into URLs, links and JSON-LD data."""
     scanner = _Scanner(base_url)
-    try:
-        scanner.feed(html)
-        scanner.close()
-    except (AssertionError, ValueError):  # pragma: no cover - html.parser is lenient
-        pass
+    scanner.read(html)
     return scanner.scan
 
 
-class _VisibleText(HTMLParser):
+class _VisibleText(HtmlReader):
     """Collects the text a visitor sees. Inside a hidden element only that element's own tag is
     counted, so a missing end tag hides more of the page, never less."""
 
     def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
         self.parts: list[str] = []
         self._hidden_tag = ""
         self._depth = 0
 
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+    def handle_starttag(self, tag: str, attrs: Attributes) -> None:
         if self._hidden_tag:
             self._depth += tag == self._hidden_tag
         elif tag in _VOID_TAGS:
@@ -155,7 +178,7 @@ class _VisibleText(HTMLParser):
         elif tag in _UNSEEN_TAGS or _is_hidden(dict(attrs)):
             self._hidden_tag, self._depth = tag, 1
 
-    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+    def handle_startendtag(self, tag: str, attrs: Attributes) -> None:
         """`<br/>` opens nothing."""
 
     def handle_endtag(self, tag: str) -> None:
@@ -177,11 +200,7 @@ def _is_hidden(attrs: dict[str, str | None]) -> bool:
 def visible_text(html: str) -> str:
     """The words a visitor can read on a page, on one line: no scripts, styles or hidden parts."""
     reader = _VisibleText()
-    try:
-        reader.feed(html)
-        reader.close()
-    except (AssertionError, ValueError):  # pragma: no cover - html.parser is lenient
-        pass
+    reader.read(html)
     return " ".join(" ".join(reader.parts).split())
 
 

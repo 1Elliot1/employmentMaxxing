@@ -239,6 +239,7 @@
   <section aria-labelledby="delete-heading" class="danger-zone">
     <h2 id="delete-heading">Delete all data</h2>
     <p>This removes every job, application, saved search, setting, key, log and backup from the data folder. It can't be undone. Export what you want to keep first.</p>
+    {% if backup_copy %}<p>The backup copies in your copy folder stay. Delete them yourself if you don't want them: <code>{{ backup_copy.dir }}</code></p>{% endif %}
     <form method="post" action="/settings/delete-all" hx-post="/settings/delete-all" hx-target="#settings-body" hx-swap="outerHTML">
       <label for="delete-confirm">Type <strong>{{ confirm_words }}</strong> to confirm</label>
       <input id="delete-confirm" name="confirm" type="text" autocomplete="off" required>

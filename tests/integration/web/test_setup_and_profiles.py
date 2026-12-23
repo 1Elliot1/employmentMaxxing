@@ -304,9 +304,9 @@ def test_yaml_editor_validates_before_saving(client: TestClient, ctx: AppContext
     good = "profiles:\n  - id: writing\n    name: Writing\n    title_any: [writer]\n"
     assert client.post("/profiles/yaml", data={"text": good}, headers=HTMX).status_code == 204
     broken = client.post("/profiles/yaml", data={"text": "profiles:\n  - id: [unclosed\n"}, headers=HTMX)
-    assert (
-        broken.status_code == 400 and "Not saved: role_profiles.yaml is not valid YAML (line" in broken.text
-    )
+    # P-106: HTMX puts only a 200 on the page.
+    assert broken.status_code == 200
+    assert "Not saved: role_profiles.yaml is not valid YAML (line" in broken.text
     assert yaml.safe_load(ctx.paths.role_profiles_path.read_text())["profiles"][0]["id"] == "writing"
     ctx.paths.role_profiles_path.write_text("profiles: {oops: 1}\n", encoding="utf-8")  # broken by hand
     page = client.get("/profiles").text

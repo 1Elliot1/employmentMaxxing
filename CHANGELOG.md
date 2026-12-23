@@ -14,6 +14,25 @@ v1.0.0 will be tagged once the owners sign off after a fresh install with the la
 - `employmentmaxxing restore` puts a backup back when the app can't start. If the database is damaged, the launcher's window says so and offers the newest good backup.
 - "Companies to hide" in Settings: jobs from these companies never show up, not in any search, not on Today and not in the daily email. The list is part of the setup export.
 
+### Security (D-119)
+- The app connects only to addresses on the public internet, checked at the moment of connecting, so a website can't steer it to your router or another device at home. Each job source can only be asked at its own address, whatever an imported setup file says.
+- Broken or hostile web pages and listings can't freeze the app any more, and job links are only ever web addresses.
+- Another program's settings for Claude can't replace the key you saved.
+
+### Fixed (everyday use, D-119)
+- A saved search whose role profile was deleted finds nothing and says why. Before, it matched every job, in Triage and emails too. Deleting a profile first names the searches that use it.
+- Holding down a Triage key acts on one job, not the whole queue.
+- Setup shows your choices again after a mistake instead of turning every source back on, and keeps a refresh interval you set in Settings. "Nothing was saved" is now true in Setup and Settings.
+- Applications for jobs in many cities can be edited, and emptying "Applied on" undoes a mistaken "Mark applied" once the status is back to Saved.
+- Jobs of a company you just added get their Real Job Score at once, so they show up on Today and in your saved searches.
+- Adding a company whose source is turned off says so. A source that's off, or asked the app to wait, is left alone.
+- A second edit or removal on People shows, and so do the error messages of the YAML editor and the board finder.
+- When a job was closed and posted again, cards, Triage and emails open the new listing.
+- On page 2 of a saved search, only new jobs are marked New.
+- "Delete all data" names files it couldn't delete and says where your backup copies are.
+- When a refresh stopped early, its message stays even if a new company is fetched right after.
+- Links on careers pages that set their own starting address (`<base href>`) work.
+
 ### Fixed (adding companies, D-117)
 - Two companies whose own careers pages use the same job number no longer overwrite each other's jobs.
 - A company read from its own careers page gets its real name instead of "Https:". If you already have one called that, use Rename on its row.

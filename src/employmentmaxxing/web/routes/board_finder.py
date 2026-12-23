@@ -56,21 +56,20 @@ def find_board_start(
     check found nothing; only the app's own reason keys mean anything (P-021)."""
     manager = _manager(request)
     notice = None
-    status = 200
+    started = True
     if not finder_ready(ctx):
-        notice, status = NOT_READY, 400
+        notice, started = NOT_READY, False
     else:
         try:
             if not manager.start(url, why if why in START_NOTES else None):
                 notice = "Claude is already looking at another page. Here is that search."
         except InvalidInput as exc:
-            notice, status = str(exc), 400
+            notice, started = str(exc), False
     if not wants_partial(request):
         return RedirectResponse("/companies", status_code=303)
-    state = manager.snapshot() if status == 200 else FinderState()
-    return templates.TemplateResponse(
-        request, "partials/board_finder.html", _context(ctx, state, notice), status_code=status
-    )
+    state = manager.snapshot() if started else FinderState()
+    # Always a 200: HTMX doesn't show the message of an error answer (P-106).
+    return templates.TemplateResponse(request, "partials/board_finder.html", _context(ctx, state, notice))
 
 
 @router.get("/companies/find-board/status", response_class=HTMLResponse)
