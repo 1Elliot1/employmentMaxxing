@@ -7,6 +7,7 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 v1.0.0 will be tagged once the owners sign off after a fresh install with the launchers on both their machines (ACCEPTANCE §6, ROADMAP C4). CI already passes on Linux, Windows and macOS.
 
 ### Added
+- Alerts: an email as soon as a refresh finds a Strong match (score 75 or more) in a saved search with "Email me" on, instead of with the next daily email. Off by default, at most 3 emails a day, and each job is sent once.
 - Add a company by its website: type `acme.com` and the app follows the site's own "Careers" links to the job board, and says where it found it. Works for a whole list and in `add-company` too.
 - Resumes and cover letters: keep the versions you send in the Tracker, pick one on each application and open it from there with one click. Insights shows which version gets replies. The files stay on this computer and are part of your backups.
 - How a company hires: job pages and the Companies page say how long its jobs usually stay open, how often it posts the same role and whether it often lists the same job again. This comes from the jobs the app has seen, so it appears once there's enough history, usually after a few weeks.
@@ -22,6 +23,7 @@ v1.0.0 will be tagged once the owners sign off after a fresh install with the la
 - Bad addresses, damaged pages, malformed links and very slow sites give a clear message instead of "Something went wrong".
 
 ### Fixed (pages)
+- When email isn't set up, Saved searches names what's missing the way the Settings page does.
 - Email, link, password and time boxes look like the other boxes.
 
 ### Fixed (updates and backups, D-114)

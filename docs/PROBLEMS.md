@@ -2,7 +2,7 @@
 
 Bugs and rough edges found while using the app, kept here so they can be fixed in batches ("patch
 rounds") instead of interrupting roadmap work. Pick any open item, fix it on a branch with its test,
-then move it to **Fixed** with the PR number. Number new items from P-167 (P-166 is the highest so far).
+then move it to **Fixed** with the PR number. Number new items from P-168 (P-167 is the highest so far).
 
 **Kind:** *bug* = something is wrong or untrue; *UX* = it works but is confusing or awkward.
 **Size:** S = under an hour or so; M = a few hours.
@@ -365,6 +365,12 @@ salary scored as structured, the approximate date). 89 of Superpath's 161 jobs m
 employer's posting, and where the board's date is newer the job says "Date refreshed".
 
 ## Fixed
+
+Fixed in PR #46 (found while adding alerts, D-118, 2026-12-23).
+
+- **P-167 · UX · S · "Email isn't set up yet" names settings nobody can find.** Saved searches listed what
+  is missing as "smtp_host, smtp_from, digest_to", but the Settings page it links to calls them "Mail
+  server", "From address" and "Send to". **Fixed:** it uses the labels on that page.
 
 Fixed in PR #45 (adding a company by its website, D-117): seven from area 1 of the independent code
 review, and three found while building it (P-164 to P-166), 2026-12-22. File and line numbers are from

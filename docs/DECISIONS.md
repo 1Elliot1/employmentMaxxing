@@ -10,6 +10,11 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-118: An alert goes out after a refresh, only for Strong matches of searches that email (2026-12-23, phase 2 item 4)
+Context: ROADMAP item 4 asks for an email within a couple of hours of a refresh finding a Strong match, with its own on/off and a cap per day.
+Decision: `notify/alerts.py`, off by default, uses the daily email's mail settings and its "Email me" switch per search, so there's nothing else to set up. After each full refresh has finished, the scheduler's next tick emails the jobs that were first seen in the last day, score 75 or more and haven't been opened, saved, dismissed or sent before. At most `alerts_per_day` (3) emails a local day; what misses out goes with the next one while it's still new. Each refresh gets one attempt, also when the mail server refuses: asking every minute with a wrong password could lock the user's email account. `refresh --alert` does the same from a scheduled task.
+Consequence: alerts come within a minute or two of a refresh, so how fast they are depends on `refresh_interval_hours` (6) and on the app running (D-109). "Run now" for one source and a newly watched company's first fetch don't send one; the next full refresh does. The daily email repeats jobs that were already in an alert.
+
 ## D-117: Adding a company by its website follows the site's own careers links (2026-12-22, phase 2 item 1)
 Context: ROADMAP item 1. Pasting a company's home page found a board on 1 of 71 real companies, and pasting its careers page on 23: the board is usually linked a page or two further on.
 Decision: when a page shows no board, `detect` follows links whose words or address say careers, jobs or open roles and nothing else (`ingest/careers_links.py`), on the company's own site or a domain with its name in it. It opens at most four such pages in 25 seconds, then one job's own page, which often names the board or holds the job data. A board whose name doesn't look like the company's (P-038) is only used when nothing better turns up, and keeps its warning. It never guesses a board from a name, and every page goes through the SSRF guard. Jobs read from a company's own page are now stored under that site's name plus their number (P-063).

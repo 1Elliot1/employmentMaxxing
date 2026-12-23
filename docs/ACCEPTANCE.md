@@ -133,6 +133,8 @@ Use a **deterministic seed dataset** (`tests/fixtures/seed/search_seed.json`, â‰
 - **AT-TRIAGE-01** Keyboard `j/k/s/d/o/a` act as specified, and the state persists (E2E).
 - **AT-SCHED-01** The scheduler fires on interval (frozen clock), skips if a run is in progress, and computes the next run from the last finished run after a restart. After a refresh that stopped early it waits 15 minutes (P-057).
 - **AT-DIGEST-01** The digest renders the expected new jobs (â‰¥ min score) and due follow-ups. Nothing is sent when empty. SMTP is mocked; the password never appears in logs.
+- **AT-ALERT-01** (phase 2, D-118) An alert holds the Strong matches (75+) of notify-enabled searches that were first seen in the last day and not opened, saved, dismissed or sent before. Each job is sent once.
+- **AT-ALERT-02** At most `alerts_per_day` alerts per local day; jobs that miss out go with the next one. One attempt per finished refresh, also after a failure.
 
 ### 3.10 Scraper plugin policy (M7)
 - **AT-JSPY-01** Without the `scrapers` extra installed, the app starts, the plugin card says "not installed", and every other test passes.

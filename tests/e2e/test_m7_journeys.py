@@ -84,7 +84,7 @@ def test_saved_searches_page_counts_and_opens(page_strict: Page, demo_server: st
     page.goto(demo_server + "/search?posted_within=any&remote=remote")
     page.get_by_text("Save this search").click()
     page.get_by_label("Name").fill("Remote anything")
-    page.get_by_label("Email me new jobs from this search (daily digest)").check()
+    page.get_by_label("Email me new jobs from this search (daily email and alerts)").check()
     page.get_by_role("button", name="Save search").click()
     expect(page.locator("#save-search")).to_contain_text("Saved as")
     page.goto(demo_server + "/saved")
