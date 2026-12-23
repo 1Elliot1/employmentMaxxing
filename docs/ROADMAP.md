@@ -128,9 +128,9 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
 
 ### C4. Release v1.0.0 (owner-led, S)
 In this order:
-- [ ] **Live source check:** every source against the real sites, in a throwaway data folder, with the
-  results in `docs/LIVE_CHECK.md`. The last one is from 2026-12-10, before four of the job-board systems
-  and the connection guard (D-119) were added.
+- [x] **Live source check** (2026-12-23, results in `docs/LIVE_CHECK.md`): every source that needs no key,
+  against the real sites. Adzuna and USAJOBS weren't checked, since they need a key, and Workday
+  gives only part of a board (P-177). It and a rehearsed install found P-171 to P-175, fixed in PR #49.
 - [ ] **Clear out the testing copy** on the owner's computer: the old data folder, or a new install
   would carry on with it, and old copies of the code.
 - [ ] **Fresh install on the owner's Windows machine** from GitHub's ZIP, using only the launcher

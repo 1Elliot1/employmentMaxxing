@@ -69,7 +69,7 @@ General rules for every connector:
 - **List fields (confirmed 2026-12-09):** `total`, `jobPostings[].{title, externalPath, locationsText, postedOn, bulletFields}`, `facets`. `locationsText` is country-first ("US, CA, Santa Clara") or "N Locations". The detail endpoint still needs verifying: two quick requests got a 429 HTML block page with no `Retry-After`.
 - **Dates:** `postedOn` is relative text. Parse it per SPEC FR-408 ("Posted Today", "Posted Yesterday", "Posted N Days Ago", "Posted 30+ Days Ago" → lower bound 31 d). Always `approx` / `lower_bound`. Workday has no structured salary field; parse the description.
 - **Big tenants (thousands of jobs):** **always pass `searchText`** built from the enabled profiles' top title terms (one request series per term, merged and deduped by `externalPath`), and cap pages per run (default 10). Fetch detail only for title-matching jobs.
-- **Politeness:** treat it as undocumented: 1 request/second per host, concurrency 1 per tenant.
+- **Politeness:** treat it as undocumented: 1 request/second per host, concurrency 1 per tenant. That's too fast: on 2026-12-23 three employers' boards answered 429 without `Retry-After` within a few requests (P-177).
 - **URL parsing:** `https://{tenant}.{wd_host}.myworkdayjobs.com/[{locale}/]{site}[/job/...]` (`wd_host` like `wd1`, `wd5`, `wd12`); also `https://{wd_host}.myworkdaysite.com/recruiting/{tenant}/{site}`. Store `{tenant, wd_host, site}` in `ats_meta`.
 
 ### Oracle Recruiting Cloud: Candidate Experience REST (undocumented, added after M8)

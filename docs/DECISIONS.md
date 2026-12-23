@@ -10,6 +10,11 @@ Decision: what you chose.
 Consequence: what this affects; follow-ups, if any.
 ```
 
+## D-120: The first refresh waits for Setup, and long writes make room for the user's (2026-12-23, before the C4 install)
+Context: rehearsing a fresh install, "Save and start searching" failed. The scheduler had started a refresh of all starter profiles a minute after launch, before Setup was finished. Scoring its 6,107 jobs held the database for 54 seconds, while a save gave up after NFR-REL-2's 5.
+Decision: While nothing was ever refreshed and Setup isn't done (`settings_store.setup_pending`), the scheduler doesn't refresh. A save waits up to 30 seconds, not 5. Scoring after a refresh, at night and with `rescore` commits every 100 jobs; storing one source batch stays a single transaction (NFR-REL-1). When a source cuts a run short, the jobs it had already sent are kept, and since the read wasn't complete no job is closed because of it.
+Consequence: during a real first refresh of 5,725 jobs, the longest wait for a save was 2.2 seconds. A scoring run that is interrupted leaves some jobs with older scores until the next one. "Refresh now" and the `refresh` command still work before Setup.
+
 ## D-119: Connections go only to the address that was checked, and sources only to their own hosts (2026-12-23, patch round 8)
 Context: The owner asked whether pages the app opens could be used against it. D-027 accepted one gap: a name could answer with a public address for the check and a private one for the connection (DNS rebinding). Connectors build some addresses from stored data, which an imported setup file can bring along (P-090), and small hostile pages could keep the app busy for minutes (P-127, P-168, P-169).
 Decision: Every client the app makes connects through `ingest/addresses.py`: it looks the name up once, refuses it unless every address is public, and connects to one of the addresses it checked; TLS still verifies the name. It sets httpcore's network backend, which httpx offers no public way to do, so a test fails if an update moves it. Behind a proxy the proxy looks names up, so there only the checks before each request apply. A source's requests must go to a host it declares, over https. Pages are read by our own linear-time reader, and what a listing may hold has generous limits.

@@ -2,7 +2,7 @@
 
 Bugs and rough edges found while using the app, kept here so they can be fixed in batches ("patch
 rounds") instead of interrupting roadmap work. Pick any open item, fix it on a branch with its test,
-then move it to **Fixed** with the PR number. Number new items from P-171 (P-170 is the highest so far).
+then move it to **Fixed** with the PR number. Number new items from P-178 (P-177 is the highest so far).
 
 **Kind:** *bug* = something is wrong or untrue; *UX* = it works but is confusing or awkward.
 **Size:** S = under an hour or so; M = a few hours.
@@ -15,6 +15,20 @@ with both security profiles, New York and Remote (US), a 24-hour refresh; six ca
 Tracker; Insights; Sources; People. P-046 and P-049, from the same run, are fixed (see Fixed).
 
 ### Bugs
+
+- **P-177 · Bug · M · A company on Workday comes in only partly.** Found 2026-12-23 in the live source
+  check. Workday answered 429 without a `Retry-After` on all three employers' boards tried, after a few
+  requests at the app's one per second and sometimes to the first: 97 and later 58 of 497 jobs, 0 of 219,
+  44 of 279. The limit seems to count all employers together, while the app spaces requests per employer.
+  What arrives is kept (P-174) and the source rests for an hour, but the next refresh starts with the same
+  jobs again. **Idea:** one shared, much slower pace for all of `myworkdayjobs.com`, longer waits after a
+  429, and carrying on where the last read stopped. The right pace has to be measured gently, over hours.
+- **P-176 · Bug · S · A hidden employer's description becomes a real company's name.** Found 2026-12-23
+  in the live source check. Superpath lists some jobs under a description instead of a name, such as
+  "<City>-based Marketing Company (R-20325)". When such a job links to the employer's own board, the
+  board joins the watch list under that description, because `is_placeholder` doesn't recognize it.
+  "Rename" on the company's row works around it. **Idea:** treat "...-based ... Company" as a stand-in,
+  and prefer the name the board itself gives.
 
 Found 2026-12-22 in an independent code review of `ingest/` and its tests (area 1 of the review under
 "Due eventually" in `PROGRESS.md`), by a session that didn't write the code. Each one was reproduced
@@ -271,6 +285,26 @@ salary scored as structured, the approximate date). 89 of Superpath's 161 jobs m
 employer's posting, and where the board's date is newer the job says "Date refreshed".
 
 ## Fixed
+
+Fixed in PR #49 (D-120, 2026-12-23), found by the live source check and by rehearsing a fresh install
+with the Windows launcher for C4:
+
+- **P-171 · Bug · S · A new install starts refreshing before Setup is done.** One minute after launch the
+  scheduler searched for all starter profiles, whatever the user was about to pick.
+  **Fixed:** the first refresh waits until Setup is saved.
+- **P-172 · Bug · M · Saving fails while a big refresh is being scored.** Scoring all jobs was one
+  transaction (54 seconds for 6,107 jobs), and other writes gave up after 5: "Save and start searching"
+  answered with error 500, "database is locked".
+  **Fixed:** scoring commits every 100 jobs and is about six times faster; a save waits up to 30 seconds.
+- **P-173 · UX · S · An error message on a long page can't be seen.** It was at the top of the page, out
+  of sight of the button that caused it, and the header's next update two seconds later wiped it.
+  **Fixed:** it stays in view until the next action, and "isn't responding" goes away once the app answers.
+- **P-174 · Bug · S · A source that stops halfway loses what it had sent.** A Workday board of 497 jobs
+  said "too many requests" after 97, and all 97 were dropped.
+  **Fixed:** they're kept, and nothing is closed on the strength of a partial read.
+- **P-175 · Bug · S · A Jobvite company with a welcome page seems to have no jobs.** Its `/jobs` page is
+  about the company, and the list is on `/search`. One of the boards the check discovered said 0 jobs and has 18.
+  **Fixed:** when the first page lists no jobs, the search page is read too.
 
 Fixed in PR #47 (patch round 8, D-119, 2026-12-23): 22 from the independent code review, and three found
 while closing the ones about pages from outside (P-168 to P-170). File and line numbers are from before

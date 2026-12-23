@@ -19,6 +19,13 @@ v1.0.0 will be tagged once the owners sign off after a fresh install with the la
 - Broken or hostile web pages and listings can't freeze the app any more, and job links are only ever web addresses.
 - Another program's settings for Claude can't replace the key you saved.
 
+### Fixed (first start, D-120)
+- A new install waits for Setup before it looks for jobs, and then searches only for what you picked.
+- Saving works while a refresh is running. Before, "Save and start searching" and other buttons could fail during a big refresh.
+- Error messages stay in view, also on long pages.
+- When a site stops answering halfway, the jobs it had already sent are kept.
+- Jobvite companies whose jobs page is only a welcome page no longer look as if they had no jobs.
+
 ### Fixed (everyday use, D-119)
 - A saved search whose role profile was deleted finds nothing and says why. Before, it matched every job, in Triage and emails too. Deleting a profile first names the searches that use it.
 - Holding down a Triage key acts on one job, not the whole queue.

@@ -5,7 +5,8 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 ## Where to pick up (read this first)
 *Updated 2026-12-23. The next steps come first; the history of what merged follows.*
 
-- **State on 2026-12-23:** `main` has everything through PR #47 (patch round 8, D-119).
+- **State on 2026-12-23:** `main` has everything through PR #49 (what the live source check and a
+  rehearsed install found, D-120).
   Every PR since #31 passed CI on Linux, Windows and macOS, except that GitHub had no Mac free for
   PR #39 in three tries (the same code passed on macOS from `main` right after the merge, run 86), for
   PR #44 in two (PR #45, which contains that code, passed on macOS), and for PR #47 in two and PR #48
@@ -23,6 +24,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 - **Patch round 8** (PR #47, 2026-12-23) fixed 25 before the release, picked by what the two users would
   run into and by what a hostile page or file could do: P-062, P-073, P-078, P-079, P-089, P-090, P-102 to
   P-110, P-115, P-118, P-127, P-131 to P-133, P-140 and P-168 to P-170 (D-119).
+- **The live source check of C4 is done** (PR #49, 2026-12-23): every source that needs no key works
+  against the real sites, except that Workday gives only part of a board (P-177, open); the numbers are in
+  `docs/LIVE_CHECK.md`. It and a rehearsal of the Windows install also found P-171 to P-175 (fixed, D-120)
+  and P-176 (open).
 - **The owner wants a fresh install for v1.0.0** (2026-12-23): what's in the current data folder is only
   testing, so it goes before the C4 install.
 - **The owner's calls on 2026-12-21:** D-108 confirmed (Hacker News keeps only posts naming a
@@ -30,9 +35,10 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   while it's open, no hosting (D-109).
 - **Next, in order** (the owner's picks, D-106):
   1. **C4, the v1.0.0 release**, led by the owner. No blockers are left; the steps are in ROADMAP C4.
+     Next is the owner's fresh install on Windows.
   2. **The rest of the ROADMAP** is on hold: item 2's enterprise systems (iCIMS, Taleo, SuccessFactors)
-     until the owners' own bulk adds show a "Not supported yet" row for one (D-106), and item 3's
-     Superpath feed until the owner picks it. 38 known problems wait in `docs/PROBLEMS.md`; none loses data or blocks v1.0.0.
+     until the owners' own bulk adds show a "Not supported yet" row for one (D-106). Item 3's Superpath
+     feed is built (PR #27, D-099). 40 known problems wait in `docs/PROBLEMS.md`; none loses data or blocks v1.0.0.
   - **Checks before each merge (D-104):** the full gate on Windows (`run_gate.py --milestone 8`,
     about 10 minutes, Q11 best on mains power) and CI green on Linux, Windows and macOS. The
     repository is public, so GitHub's runners are free. `linux_gate.sh` in WSL Ubuntu
@@ -287,6 +293,13 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+
+### The live source check and a rehearsed install: D-120, P-171 to P-175 (2026-12-23)
+- Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 2,195 tests (0 skipped), coverage 96.5% (lines and branches), E2E and axe pass, perf within budget, 107 AT IDs. The run before it failed Q11 by a hair (search p95 302 ms, limit 300). On the same database `main` and this branch were equally fast in three alternating runs (106 to 119 ms and 108 to 126 ms), so the computer was slower at that moment.
+- Changes (D-120): `settings_store.setup_pending` holds the scheduler back until Setup is saved; `rescore_jobs(in_steps=True)` commits every 100 jobs; `BUSY_TIMEOUT_MS` is 30 s; `ingest/runs.py` keeps what an interrupted run read; the error message in `app.js` stays in view; `jobvite.py` reads the search page behind a welcome page.
+- New tests: `test_first_install.py` (integration), `test_first_install_ui.py` (browser), two in `test_jobvite.py`. 15 wrong versions were tried one at a time in throwaway copies; each failed at least one test.
+- Tried live: the numbers are in `docs/LIVE_CHECK.md`. During the first refresh of a new install (5,725 jobs) the longest wait for a save was 2.2 seconds.
+- Not done: the launcher was run from a command line, not by double-clicking; no key-based source, no email and nothing on a Mac was tried.
 
 ### Patch round 8: D-119, 25 known problems before the release (2026-12-23)
 - Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 2,186 tests (0 skipped), coverage 96.5% (lines and branches), E2E and axe pass, perf within budget, 107 AT IDs.
