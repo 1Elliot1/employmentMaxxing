@@ -17,12 +17,15 @@ Tracker; Insights; Sources; People. P-046 and P-049, from the same run, are fixe
 ### Bugs
 
 - **P-177 · Bug · M · A company on Workday comes in only partly.** Found 2026-12-23 in the live source
-  check. Workday answered 429 without a `Retry-After` on all three employers' boards tried, after a few
-  requests at the app's one per second and sometimes to the first: 97 and later 58 of 497 jobs, 0 of 219,
-  44 of 279. The limit seems to count all employers together, while the app spaces requests per employer.
-  What arrives is kept (P-174) and the source rests for an hour, but the next refresh starts with the same
-  jobs again. **Idea:** one shared, much slower pace for all of `myworkdayjobs.com`, longer waits after a
-  429, and carrying on where the last read stopped. The right pace has to be measured gently, over hours.
+  check: 97 and later 58 of 497 jobs, 0 of 219, 44 of 279 on three employers' boards. It looked like a
+  speed limit, but the 429 carries `cf-mitigated: challenge`: a bot check that asks for a browser with
+  JavaScript and cookies. It isn't about pace: after 38 minutes without a request the first one was
+  refused, and three of five sent 12 seconds apart. `robots.txt` allows the public job pages and names a
+  list of all jobs (`siteMap.xml`), but the one request for that list met the same check.
+  The app must not try to get round it (SPEC section 13 rules out CAPTCHA solving). Today it doesn't
+  recognize the check, tries again up to three times and reports "rate limited". **Idea:** treat it like a
+  block page (SPEC section 11: stop, rest 24 hours), without retries, say so on Sources and Companies, and
+  link to the employer's own page. Whether to keep Workday at all is the owner's call.
 - **P-176 · Bug · S · A hidden employer's description becomes a real company's name.** Found 2026-12-23
   in the live source check. Superpath lists some jobs under a description instead of a name, such as
   "<City>-based Marketing Company (R-20325)". When such a job links to the employer's own board, the
