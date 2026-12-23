@@ -296,6 +296,14 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 
 ## Gate reports
 
+### Stop when Workday refuses: D-121, P-177 (2026-12-23)
+- Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 2,221 tests (0 skipped), coverage 96.6% (lines and branches), E2E and axe pass, perf within budget, 107 AT IDs.
+- Changes (D-121): new `ingest/cooldown.py` (how long a source rests, and whether a bot check was the reason); `BotCheck` in `errors.py`, raised by `ingest/http.py` at the first answer marked `cf-mitigated: challenge`; `one_board_at_a_time` in the connector policy; status `refused`; a Workday company can be watched unconfirmed while Workday refuses. No migration.
+- Also changed on Sources, for any source that rests: the card keeps its last real run, and "Run now" is hidden because it wouldn't run. The recorded Workday 429 was this same check all along: the recorder had dropped the header that says so, and now keeps it.
+- New tests: `test_refused_sources.py` and five cases in `test_http_and_budget.py`. 31 wrong versions were tried one at a time in throwaway copies. Two weren't caught at first; with the tests added for them, each fails at least one.
+- Looked at in the browser with made-up companies and recorded answers: Sources and Companies at desktop and phone width, and adding a company at desktop width.
+- Not done: not tried against Workday itself, on purpose, since every request there meets the same check.
+
 ### The live source check and a rehearsed install: D-120, P-171 to P-175 (2026-12-23)
 - Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 2,195 tests (0 skipped), coverage 96.5% (lines and branches), E2E and axe pass, perf within budget, 107 AT IDs. The run before it failed Q11 by a hair (search p95 302 ms, limit 300). On the same database `main` and this branch were equally fast in three alternating runs (106 to 119 ms and 108 to 126 ms), so the computer was slower at that moment.
 - Changes (D-120): `settings_store.setup_pending` holds the scheduler back until Setup is saved; `rescore_jobs(in_steps=True)` commits every 100 jobs; `BUSY_TIMEOUT_MS` is 30 s; `ingest/runs.py` keeps what an interrupted run read; the error message in `app.js` stays in view; `jobvite.py` reads the search page behind a welcome page.
