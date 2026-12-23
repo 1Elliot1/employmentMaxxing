@@ -290,6 +290,83 @@ def test_jobvite_closes_jobs_gone_from_the_board(ctx: AppContext, frozen_clock: 
     assert closed == {"acme:oMt8AfwH"}
 
 
+WELCOME = '<html><body><div class="jv-page"><h1>Join Our Family</h1></div></body></html>'
+SEARCH = "https://jobs.jobvite.com/acme/search"
+
+
+def _search_page(*jobs: tuple[str, str, str], shown: str) -> Any:
+    """A site's search page in the live shape: one link around each row, and a count below them."""
+    rows = "".join(
+        f"""<li class="jv-job-item"><a class="flex-col" href="/acme/job/{job_id}"><div>
+        <div class="jv-job-list-name">
+            {title}
+        </div>
+        <div class="jv-job-list-location">{place}</div></div>
+        <div class="mt1"><div class="btn">Apply Now</div></div></a></li>"""
+        for job_id, title, place in jobs
+    )
+    return _html(
+        f"""<html><body><div class="jv-page"><div class="jv-logo"><svg><title>Acme logo</title></svg>
+        <span>Acme Careers</span></div><div class="jv-job-list jv-search-list"><ul>{rows}</ul>
+        <div class="jv-pagination"><div class="jv-pagination-text">
+        {shown}        </div></div>
+        <div class="jv-job-list-name">Unsure? Please complete our General Application.</div>
+        <a class="btn" href="/acme/apply">General Application</a></div></div></body></html>"""
+    )
+
+
+def test_P175_search_page_company_name() -> None:
+    """The name comes from the header's words, not from the caption of a drawn logo."""
+    page = _search_page(("oAAAAfw1", "Editor", "Chicago"), shown="1-1 of 1")
+    listing = parse_list(page(httpx.Request("GET", SEARCH)).text, "acme")
+    assert (listing.company, len(listing.jobs), listing.paged) == ("Acme", 1, False)
+
+
+def test_P175_jobs_behind_a_welcome_page(ctx: AppContext, frozen_clock: FrozenClock) -> None:
+    """P-175: a company whose /jobs page only welcomes people has its jobs on the search page."""
+    _no_profiles(ctx)
+    watch(ctx, "jobvite", "acme", "Acme")
+    writer = ("oAAAAfw1", "Content Marketing Associate", "Chicago,\n            Illinois")
+    editor = (
+        "oBBBBfw2",
+        "Senior Editor",
+        "Hybrid Remote<span>,</span>\n            Boston,\n            Massachusetts",
+    )
+
+    def router(search: Any) -> Router:
+        made = Router().add(ACME, _html(WELCOME)).add(SEARCH, search)
+        for job_id, _, _ in (writer, editor):
+            made.add(f"https://jobs.jobvite.com/acme/job/{job_id}", status_response(404))
+        return made
+
+    (run,) = run_refresh(ctx, router(_search_page(writer, editor, shown="1-2 of 2")), FakeTime()).runs
+    assert (run.status, run.new) == ("ok", 2)
+    with ctx.session_factory() as session:
+        jobs = {job.title: job for job in session.scalars(select(Job))}
+    assert set(jobs) == {"Content Marketing Associate", "Senior Editor"}
+    assert jobs["Content Marketing Associate"].location_text == "Chicago, IL"
+    assert (jobs["Senior Editor"].location_text, jobs["Senior Editor"].remote_type) == (
+        "Hybrid: Boston, MA",
+        "hybrid",
+    )
+    assert {job.company_name for job in jobs.values()} == {"Acme"}
+
+    def closed() -> set[str]:
+        with ctx.session_factory() as session:
+            return {p.source_job_id for p in session.scalars(select(Posting)) if p.closed_at is not None}
+
+    nothing_proven = (_search_page(writer, shown="1-1 of 40"), status_response(404), _html("<p>Hello</p>"))
+    for search in nothing_proven:  # more pages than one, no search page, or not a list: closes nothing
+        for _ in range(2):
+            frozen_clock.advance(timedelta(hours=3))
+            assert run_refresh(ctx, router(search), FakeTime()).runs[0].status == "ok"
+    assert closed() == set()
+    for _ in range(2):
+        frozen_clock.advance(timedelta(hours=3))
+        run_refresh(ctx, router(_search_page(writer, shown="1-1 of 1")), FakeTime())
+    assert closed() == {"acme:oBBBBfw2"}
+
+
 def test_jobvite_politeness(ctx: AppContext) -> None:
     """Undocumented pages: one request at a time on Jobvite's host, 1 s apart."""
     from employmentmaxxing.ingest.orchestrator import Orchestrator
