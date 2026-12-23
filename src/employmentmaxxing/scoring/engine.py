@@ -136,8 +136,16 @@ def _freshness(inputs: ScoreInputs, weights: Weights) -> Signal:
 
 
 def _evergreen_phrase(text: str, phrases: tuple[str, ...]) -> str | None:
-    """The first phrase in the text as whole words: "join our talented team" isn't one (P-150)."""
-    return next((p for p in phrases if _phrase_pattern(p).search(text)), None)
+    """The first phrase in the text as whole words: "join our talented team" isn't one (P-150).
+    Looking for its words first is much faster than the pattern, and most texts lack one."""
+    lowered = text.lower()
+    likely = (p for p in phrases if all(word in lowered for word in _phrase_words(p)))
+    return next((p for p in likely if _phrase_pattern(p).search(text)), None)
+
+
+@cache
+def _phrase_words(phrase: str) -> tuple[str, ...]:
+    return tuple(word for word in re.split(r"[\s-]+", phrase.strip().lower()) if word)
 
 
 @cache

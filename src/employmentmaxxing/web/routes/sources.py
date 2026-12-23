@@ -22,7 +22,8 @@ from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.ingest.orchestrator import set_source_enabled
 from employmentmaxxing.ingest.refresh_manager import RefreshManager, RefreshState
 from employmentmaxxing.runtime import AppContext
-from employmentmaxxing.scheduler import next_refresh_at
+from employmentmaxxing.scheduler import last_full_refresh, next_refresh_at
+from employmentmaxxing.settings_store import setup_pending
 from employmentmaxxing.sources_status import (
     KIND_LABELS,
     any_watched,
@@ -78,12 +79,15 @@ def refresh_context(ctx: AppContext, state: RefreshState) -> dict[str, Any]:
 
 def next_refresh(request: Request, ctx: AppContext) -> dict[str, Any]:
     """P-053: when the scheduler's next refresh is due, for the cards' "Next run". With no scheduler
-    (a test app, or `serve` without one) `next_refresh` is None and the cards say "When you refresh"."""
+    (a test app, or `serve` without one), or before Setup is saved (P-171), `next_refresh` is None and
+    the cards say "When you refresh"."""
     if not getattr(request.app.state, "scheduler_enabled", False):
         return {"next_refresh": None, "next_refresh_due": False}
     now = ctx.clock.now()
     interval = timedelta(hours=ctx.settings.refresh_interval_hours)
     with ctx.session_factory() as session:
+        if last_full_refresh(session) is None and setup_pending(session, ctx.paths):
+            return {"next_refresh": None, "next_refresh_due": False}
         due: datetime = next_refresh_at(session, interval, now, refresh_manager(request).failed_at())
     return {"next_refresh": due, "next_refresh_due": due <= now}
 

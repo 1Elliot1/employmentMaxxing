@@ -87,6 +87,7 @@ def test_AT_SCHED_01_fires_on_interval_skips_when_busy_and_survives_restart(
     """AT-SCHED-01: due at once when never refreshed; skipped while a refresh runs; next run is
     `refresh_interval_hours` after the last finished one, also for a freshly started scheduler."""
     runner = FakeRunner()
+    ctx.paths.role_profiles_path.write_text("profiles: []\n", encoding="utf-8")  # Setup is done (P-171)
     scheduler = Scheduler(ctx, runner)
     assert scheduler.interval == timedelta(hours=6)
     first = scheduler.tick()
@@ -320,6 +321,7 @@ def test_digest_schedule_and_settings(
     runner = FakeRunner()
     runner.running = True
     monkeypatch.setattr("employmentmaxxing.notify.digest.send_mail", _sender)
+    mail_ctx.paths.role_profiles_path.write_text("profiles: []\n", encoding="utf-8")  # Setup is done (P-171)
     result = Scheduler(mail_ctx, runner, digest=hook).tick()
     sent_again = hook(clock.now())
     assert result.refresh == "busy" and result.digest == "sent" and len(FakeSMTP.sent) == 1

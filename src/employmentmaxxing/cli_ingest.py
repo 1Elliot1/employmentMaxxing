@@ -135,10 +135,15 @@ def rescore(data_dir: DataDirOption = None) -> None:
         weights = load_weights(ctx.paths)
         if weights.error:
             typer.echo(f"scoring.yaml was ignored ({weights.error}); using the default weights.", err=True)
-        with ctx.session_factory() as session, session.begin():
+        with ctx.session_factory() as session:
             stale_after = timedelta(days=ctx.settings.stale_after_days)
             stats = rescore_jobs(
-                session, ctx.clock.now(), weights, tz=ctx.timezone(), stale_after=stale_after
+                session,
+                ctx.clock.now(),
+                weights,
+                tz=ctx.timezone(),
+                stale_after=stale_after,
+                in_steps=True,
             )
     finally:
         ctx.close()

@@ -4,6 +4,8 @@
 (function () {
   "use strict";
 
+  var notResponding = false;
+
   function showError(message) {
     var box = document.getElementById("flash");
     if (!box) {
@@ -11,9 +13,11 @@
     }
     box.textContent = message;
     box.hidden = false;
+    notResponding = false;
   }
 
   function clearError() {
+    notResponding = false;
     var box = document.getElementById("flash");
     if (box) {
       box.hidden = true;
@@ -325,7 +329,15 @@
   updateLiveTimes();
   window.setInterval(updateLiveTimes, 30000);
 
-  document.addEventListener("htmx:beforeRequest", clearError);
+  // P-173: the message stays until the user does something else. The header asks for the refresh's
+  // progress every 2 s, and those requests (no event, or one of the app's own) mustn't clear it.
+  document.addEventListener("htmx:beforeRequest", function (event) {
+    var config = event.detail.requestConfig;
+    var trigger = config && config.triggeringEvent;
+    if (trigger && !(trigger instanceof CustomEvent)) {
+      clearError();
+    }
+  });
 
   document.addEventListener("htmx:responseError", function (event) {
     var status = event.detail.xhr ? event.detail.xhr.status : "?";
@@ -334,5 +346,13 @@
 
   document.addEventListener("htmx:sendError", function () {
     showError("The app isn't responding. Is its window still open?");
+    notResponding = true;
+  });
+
+  // Once anything gets through again, "isn't responding" is no longer true.
+  document.addEventListener("htmx:afterRequest", function (event) {
+    if (notResponding && event.detail.successful) {
+      clearError();
+    }
   });
 })();

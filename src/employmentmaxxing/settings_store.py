@@ -149,6 +149,12 @@ def setup_done(session: Session) -> bool:
     return bool(row is not None and row.value)
 
 
+def setup_pending(session: Session, paths: Paths) -> bool:
+    """True on a new install until the wizard is saved (or a profiles file is put in place by hand):
+    the app doesn't know yet what to look for."""
+    return not setup_done(session) and not paths.role_profiles_path.exists()
+
+
 def mark_setup_done(session: Session) -> None:
     """Remember that the wizard was saved (caller commits)."""
     row = session.get(Setting, SETUP_DONE_KEY)

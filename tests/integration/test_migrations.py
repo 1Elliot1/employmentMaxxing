@@ -112,7 +112,7 @@ def test_unknown_newer_revision_is_refused(db_url: str, engine: Engine) -> None:
 def test_sqlite_pragmas_wal_busy_timeout_foreign_keys(engine: Engine) -> None:
     with engine.connect() as conn:
         assert conn.execute(text("PRAGMA journal_mode")).scalar() == "wal"
-        assert conn.execute(text("PRAGMA busy_timeout")).scalar() == 5000
+        assert conn.execute(text("PRAGMA busy_timeout")).scalar() == 30_000  # D-120
         assert conn.execute(text("PRAGMA foreign_keys")).scalar() == 1
 
 

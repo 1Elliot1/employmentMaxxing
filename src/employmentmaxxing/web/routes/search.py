@@ -34,7 +34,7 @@ from employmentmaxxing.search.filters import (
     parse_filters,
 )
 from employmentmaxxing.search.service import matching_ids, run_search
-from employmentmaxxing.settings_store import company_blocklist, setup_done
+from employmentmaxxing.settings_store import company_blocklist, setup_pending
 from employmentmaxxing.sources_meta import source_info
 from employmentmaxxing.tracker.service import application_for_job, tracked_jobs
 from employmentmaxxing.web.cards import build_card, posted_badge, refresh_note, salary_text, source_links
@@ -152,7 +152,7 @@ def _saved_view(
 def index(ctx: ContextDep) -> RedirectResponse:
     """The home page is Today (ROADMAP item 6); the very first visit goes to the setup wizard (FR-101)."""
     with ctx.session_factory() as session:
-        first_visit = not setup_done(session) and not ctx.paths.role_profiles_path.exists()
+        first_visit = setup_pending(session, ctx.paths)
     return RedirectResponse("/setup" if first_visit else "/today", status_code=307)
 
 
