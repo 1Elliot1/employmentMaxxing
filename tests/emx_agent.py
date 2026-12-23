@@ -138,3 +138,5 @@ START_PAGE = html_page(
 OPENINGS_PAGE = html_page(
     '<h1>Open positions</h1><a href="https://job-boards.greenhouse.io/acme">View all jobs</a>', "Openings"
 )
+# The same page with its list built by a script, as most are: detection finds nothing by itself there.
+SCRIPTED_PAGE = html_page('<h1>Open positions</h1><div id="jobs"></div>', "Openings")

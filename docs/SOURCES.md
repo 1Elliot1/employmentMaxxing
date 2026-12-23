@@ -116,16 +116,18 @@ General rules for every connector:
 - **URL parsing:** `jobs.jobvite.com/{slug}/…` and `/careers/{slug}/…` are that company's site (slug lowercased); `/{slug}/job/{id}` is a job; job ref `jobvite:{slug}:{id}`.
 
 ### Generic careers pages: schema.org `JobPosting` JSON-LD (SHOULD)
-- **Fetch:** the careers page and each job URL linked from it (same registrable domain only, ≤ 50 job pages per company per run, 1 request/second). Parse `<script type="application/ld+json">` blocks, including `@graph` arrays, and keep `@type` == `JobPosting`.
+- **Fetch:** the careers page and each job URL linked from it (same registrable domain only, ≤ 50 job pages per company per run, single jobs before lists and filters, 1 request/second). Checking a company reads the careers page only and counts its job links. Parse `<script type="application/ld+json">` blocks, including `@graph` arrays, and keep `@type` == `JobPosting`.
 - **Fields:** `title`, `datePosted` (→ `exact`), `validThrough` (→ `valid_through`; in the past → closed; a bare date counts to the end of that day, D-111), `hiringOrganization.name`, `jobLocation[].address.{addressLocality, addressRegion, addressCountry}`, `jobLocationType` (`TELECOMMUTE` → remote), `employmentType`, `baseSalary.value.{minValue,maxValue,unitText}`, `description` (HTML), `url`/`identifier`.
+- **Job id:** the careers page's host without `www.`, then the posting's `identifier` (`acme.com:1001`), since two companies can use the same number (P-063, migration 0007).
 - **Use when:** detection finds no known ATS. This is also the fallback for many custom careers sites.
 
 ### ATS detection order (`ingest/detect.py`)
 1. URL pattern match (the patterns above).
 2. Fetch the page (SSRF-guarded) and look for ATS hosts in `href`/`src`/`iframe` attributes and inline config (`boards.greenhouse.io`, `jobs.lever.co`, `jobs.ashbyhq.com`, `myworkdayjobs.com`, `smartrecruiters.com`, `apply.workable.com`, `*.bamboohr.com`, `*.teamtailor.com`, `jobs.jobvite.com`).
 3. JSON-LD `JobPosting` present → `jsonld`.
-4. Not detected → return `unknown`, with a suggestion to paste the "View all jobs" link, and the reason (`no_board`, `page_error` for an HTTP error, `unreachable` for no address or a failed connection) that decides whether the board finder is offered (D-096).
-5. Confirm with one live API call and report the job count. A board found in the page (step 2) whose slug and name look unlike the page's domain and title gets a warning (`match/board_names.py`).
+4. Nothing found, or only a board that looks like another company's → follow the page's own careers links (`ingest/careers_links.py`, D-117): links whose words or address are only careers-type words ("Careers", "Open roles", "Join us", `/careers/jobs`) plus the company's name, lists of jobs first, on the same site or a domain with the company's name in it. At most 4 pages in 25 s, then one job's own page from the longest list. Steps 1 to 3 run on each. When that job page holds JSON-LD, the page that lists the jobs is what gets watched.
+5. Not detected → return `unknown`, with a suggestion to paste the "View all jobs" link, and the reason (`no_board`, `page_error` for an HTTP error, `unreachable` for no address or a failed connection) that decides whether the board finder is offered (D-096).
+6. Confirm with one live API call and report the job count. A board found in the page (step 2) whose slug and name look unlike the page's domain and title gets a warning (`match/board_names.py`).
 - **Not yet supported** (show as "detected but unsupported" so the user knows): iCIMS (`*.icims.com`), Recruitee (`*.recruitee.com`), Rippling (`ats.rippling.com`), Paylocity, UKG, Oracle Taleo (`*.taleo.net`), SAP SuccessFactors (`*.successfactors.com`/`.eu`, `*.sapsf.com`/`.eu`), Eightfold (`*.eightfold.ai`).
 
 ---

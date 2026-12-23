@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Iterable
+import threading
+import time
+from collections.abc import AsyncIterator, Iterable
 from datetime import UTC, datetime
 
 import httpx
 import pytest
 
 from employmentmaxxing.clock import FrozenClock
-from employmentmaxxing.errors import BlockedURL, SourceError
-from employmentmaxxing.ingest.ssrf import FetchedPage, check_url, safe_fetch
+from employmentmaxxing.errors import BlockedURL, LookupFailed, SourceError
+from employmentmaxxing.ingest.ssrf import TIMEOUT_S, TOTAL_S, FetchedPage, check_url, safe_fetch
 from emx_testing import Router, make_http, status_response
 
 PUBLIC = "93.184.216.34"
@@ -132,3 +134,91 @@ def test_safe_fetch_redirect_loops_and_errors() -> None:
 
     with pytest.raises(SourceError, match="couldn't connect"):
         _fetch(Router().add("https://public.example/down", refused), "https://public.example/down")
+
+
+def test_the_limits_as_they_are_really_used() -> None:
+    """P-068: the default 5 MB and five redirects, not a test's own smaller ones."""
+
+    def page(size: int) -> Router:
+        return Router().add(
+            "https://public.example/big", lambda r: httpx.Response(200, content=b"x" * size, request=r)
+        )
+
+    limit = 5 * 1024 * 1024
+    assert len(_fetch(page(limit), "https://public.example/big").body) == limit
+    with pytest.raises(BlockedURL, match="larger than 5 MB"):
+        _fetch(page(limit + 1), "https://public.example/big")
+
+    def hops(count: int) -> Router:
+        router = Router().add(f"https://public.example/{count}", status_response(200))
+        for n in range(count):
+            router.add(f"https://public.example/{n}", status_response(302, {"Location": f"/{n + 1}"}))
+        return router
+
+    assert _fetch(hops(5), "https://public.example/0").url == "https://public.example/5"
+    with pytest.raises(BlockedURL, match="more than 5 redirects"):
+        _fetch(hops(6), "https://public.example/0")
+
+
+def test_addresses_and_pages_that_cannot_be_read_give_a_message() -> None:
+    """P-065: these raised errors nothing expected, so Add a company answered "Something went wrong"."""
+
+    def encoding(host: str, port: int) -> list[str]:  # the first thing a real lookup does with a name
+        return [host.encode("idna").decode()]
+
+    with pytest.raises(LookupFailed, match="couldn't look up acme"):
+        check_url("https://acme..com/", resolver=encoding)
+    with pytest.raises(BlockedURL, match="doesn't look like"):
+        _fetch(Router(), "https://public.example/\x01jobs")
+    start = "https://public.example/jobs"
+    with pytest.raises(BlockedURL, match="isn't valid"):
+        _fetch(Router().add(start, status_response(302, {"Location": "http://[oops"})), start)
+    with pytest.raises(SourceError):
+        _fetch(Router().add(start, status_response(302, {"Location": "https://public.example/\x01"})), start)
+    damaged = Router().add(
+        start,
+        lambda r: httpx.Response(
+            200, headers={"Content-Encoding": "gzip"}, stream=httpx.ByteStream(b"not gzip"), request=r
+        ),
+    )
+    with pytest.raises(SourceError, match="damaged"):
+        _fetch(damaged, start)
+
+
+class _Drip(httpx.AsyncByteStream):
+    """A page that sends a little at a time and never ends."""
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        while True:
+            await asyncio.sleep(0.01)
+            yield b"."
+
+
+def test_a_page_has_a_time_limit_in_all() -> None:
+    """P-076: ten seconds was the limit for each piece, so a slow page could take for ever."""
+    router = Router().add(
+        "https://public.example/slow", lambda r: httpx.Response(200, stream=_Drip(), request=r)
+    )
+    began = time.monotonic()
+    with pytest.raises(SourceError, match="too long"):
+        _fetch(router, "https://public.example/slow", total_s=0.1)
+    assert time.monotonic() - began < 2
+    assert (TIMEOUT_S, TOTAL_S) == (10, 20)
+
+
+def test_looking_a_name_up_does_not_block_everything_else() -> None:
+    """P-075: a slow lookup ran on the web server's own loop and froze every page."""
+    threads: list[int] = []
+
+    def resolver(host: str, port: int) -> list[str]:
+        threads.append(threading.get_ident())
+        return [PUBLIC]
+
+    async def go() -> int:
+        router = Router().add("https://public.example/", status_response(200))
+        async with make_http(router, FrozenClock(datetime(2026, 12, 9, tzinfo=UTC))) as http:
+            await safe_fetch(http, "https://public.example/", resolver=resolver)
+        return threading.get_ident()
+
+    loop_thread = asyncio.run(go())
+    assert len(threads) == 1 and threads[0] != loop_thread

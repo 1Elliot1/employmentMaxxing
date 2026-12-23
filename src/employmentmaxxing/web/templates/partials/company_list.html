@@ -22,7 +22,7 @@
       <td>{% if c.ats_type %}{{ source_info(c.ats_type).name }}{% endif %}{% if row.board_url and is_sample_url(row.board_url) %} · sample company{% elif row.board_url %} · <a href="{{ row.board_url }}" target="_blank" rel="noopener noreferrer">open board<span class="visually-hidden"> for {{ c.name }} (new tab)</span></a>{% endif %}</td>
       <td>{% if c.last_checked_at %}{{ c.last_check_status|replace('_', ' ') }}, {{ time_tag(c.last_checked_at) }}{% else %}Not checked yet{% endif %}</td>
       {% set on_board = c.ats_meta.get("confirmed_job_count") %}
-      <td>{{ row.open_jobs }}{% if c.id in fetching %} <span class="muted">(getting {{ "its jobs" if on_board is none else on_board ~ " from the board" }}&hellip;)</span>{% elif on_board and row.open_jobs == 0 %} <span class="muted">({{ on_board }} on the board, not fetched yet)</span>{% endif %}{% if c.id in patterns %}{% for line in patterns[c.id].lines() %}<br><span class="muted">{{ line }}</span>{% endfor %}{% endif %}</td>
+      <td>{{ row.open_jobs }}{% if c.id in fetching %} <span class="muted">(getting {{ "its jobs" if on_board is none or c.ats_type == "jsonld" else on_board ~ " from the board" }}&hellip;)</span>{% elif on_board and row.open_jobs == 0 %} <span class="muted">({{ on_board }} on the board, not fetched yet)</span>{% endif %}{% if c.id in patterns %}{% for line in patterns[c.id].lines() %}<br><span class="muted">{{ line }}</span>{% endfor %}{% endif %}</td>
       <td>{{ row.matching_jobs }}</td>
       <td class="row-actions">
         {% include "partials/company_rename.html" %}
@@ -43,7 +43,7 @@
 </div>
 {% else %}
 <div class="empty-state">
-  {% if tab == "watched" %}<h2>No watched companies yet</h2><p>Paste a company's careers page or job board address above. Companies you watch are checked on every refresh.</p>
+  {% if tab == "watched" %}<h2>No watched companies yet</h2><p>Paste a company's website, careers page or job board address above. Companies you watch are checked on every refresh.</p>
   {% elif tab == "discovered" %}<h2>Nothing discovered yet</h2><p>When a job from another source links to a company's own job board, the company shows up here.</p>
   {% else %}<h2>No ignored companies</h2><p>Companies you ignore are never watched automatically.</p>{% endif %}
 </div>

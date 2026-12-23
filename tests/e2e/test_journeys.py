@@ -104,7 +104,9 @@ def test_E2E_04_add_company_by_url(page_strict: Page, mocked_server: str) -> Non
     page = page_strict
     page.goto(mocked_server + "/companies")
     expect(page.get_by_role("heading", name="No watched companies yet")).to_be_visible()
-    page.get_by_label("Careers page or job board address").fill("https://boards.greenhouse.io/acme")
+    page.get_by_label("Company website, careers page or job board address").fill(
+        "https://boards.greenhouse.io/acme"
+    )
     page.get_by_role("button", name="Find job board").click()
     expect(page.locator("#check-result")).to_contain_text("Found Acme on Greenhouse with 4 open job(s).")
     page.get_by_role("button", name="Watch Acme").click()
@@ -121,7 +123,9 @@ def test_rename_company_keyboard_only(page_strict: Page, mocked_server: str) -> 
     control, type the name, tick "also use it for jobs", save) under the strict CSP."""
     page = page_strict
     page.goto(mocked_server + "/companies")
-    page.get_by_label("Careers page or job board address").fill("https://boards.greenhouse.io/acme")
+    page.get_by_label("Company website, careers page or job board address").fill(
+        "https://boards.greenhouse.io/acme"
+    )
     page.get_by_role("button", name="Find job board").click()
     page.get_by_role("button", name="Watch Acme").click()
     page.wait_for_url(re.compile(r"/companies\?tab=watched&added=\d+$"))

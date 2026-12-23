@@ -149,7 +149,7 @@ def test_companies_page_bulk_add_with_live_progress(ctx: AppContext, web: TestCl
 
 def test_bulk_add_empty_and_without_origin(web: TestClient) -> None:
     empty = web.post("/companies/bulk", data={"links": "  "}, headers=HTMX)
-    assert "Paste at least one careers page" in empty.text
+    assert "Paste at least one website, careers page" in empty.text
     assert (
         web.post("/companies/bulk", data={"links": "x.com"}, headers={"HX-Request": "true"}).status_code
         == 403

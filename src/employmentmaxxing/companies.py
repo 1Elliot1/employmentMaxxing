@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from employmentmaxxing.config import Settings
+from employmentmaxxing.connectors.ats.jsonld import MAX_JOB_PAGES
 from employmentmaxxing.connectors.registry import REGISTRY
 from employmentmaxxing.db.models import Application, Company, Job
 from employmentmaxxing.errors import BlockedURL, InvalidInput, NotFound, RateLimited, SourceError
@@ -23,10 +24,11 @@ from employmentmaxxing.ingest.detect import (
     detect,
     normalize_input,
 )
+from employmentmaxxing.ingest.html_scan import registrable_domain
 from employmentmaxxing.ingest.http import HttpClient
 from employmentmaxxing.ingest.ssrf import Resolver, default_resolver
 from employmentmaxxing.match.ats_urls import AtsBoard
-from employmentmaxxing.match.board_names import looks_like, site_names
+from employmentmaxxing.match.board_names import looks_like, site_names, slug_names
 from employmentmaxxing.normalize.company import company_key
 from employmentmaxxing.runtime import AppContext
 
@@ -56,6 +58,8 @@ class AddResult:
 
 
 def _display_name(slug: str) -> str:
+    if "://" in slug:  # a careers page read directly: its address stands in for a slug (P-164)
+        slug = registrable_domain(urlsplit(slug).hostname or "")
     # "tenant/site" (Workday, Oracle) -> "tenant"; "acme.na" (a Teamtailor region) -> "acme".
     base = slug.split("/")[0].split(".")[0]
     return base.replace("-", " ").replace("_", " ").title() if base.islower() else base
@@ -83,12 +87,16 @@ async def check_company(
         )
     except (RateLimited, SourceError, BlockedURL) as exc:
         return AddResult(False, detection, f"Couldn't reach the job board right now: {exc}")
-    company_name = name or _display_name(str(detection.slug))
+    company_name = name or detection.company or _display_name(str(detection.slug))
+    own_page = detection.ats_type == "jsonld"
+    where = "its own careers page" if own_page else REGISTRY[detection.ats_type].policy.display_name
+    message = f"Found {company_name} on {where} with {count} open job(s)."
+    if own_page and count > MAX_JOB_PAGES:
+        message += f" Its jobs are read one page at a time, so only the first {MAX_JOB_PAGES} are followed."
     return AddResult(
         True,
         detection,
-        f"Found {company_name} on {REGISTRY[detection.ats_type].policy.display_name} "
-        f"with {count} open job(s).",
+        message,
         job_count=count,
         company_name=company_name,
         name_warning=_name_warning(detection, url, name),
@@ -100,7 +108,9 @@ def _name_warning(detection: Detection, url: str, name: str | None) -> str | Non
     domain and page title may belong to someone else (Peloton's page linked a clinic's board)."""
     if detection.confidence != "page":
         return None  # a pasted board link, or a page's own job data: the user's choice either way
-    if looks_like([detection.slug, name], site_names(normalize_input(url), detection.page_title)):
+    if looks_like(
+        [*slug_names(str(detection.slug)), name], site_names(normalize_input(url), detection.page_title)
+    ):
         return None
     host = (urlsplit(normalize_input(url)).hostname or url).removeprefix("www.")
     shown = name or _display_name(str(detection.slug))

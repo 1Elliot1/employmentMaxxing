@@ -147,7 +147,7 @@ def test_AT_SRC_01_parse_jsonld(ctx: AppContext) -> None:
     )
     assert senior.location_text == "Austin, TX"
     assert "<script" not in senior.description_html and "<strong>Initech</strong>" in senior.description_html
-    assert postings["Senior Copywriter"].source_job_id == "INI-100"
+    assert postings["Senior Copywriter"].source_job_id == "careers.initech.example.com:INI-100"
     ux = jobs["UX Writer"]
     assert ux.remote_type == "remote" and ux.employment_type == "part_time"
     assert (ux.salary_min, ux.salary_period, ux.salary_annual_min) == (45, "hour", 45 * 2080)
@@ -211,4 +211,5 @@ def test_jsonld_normalize_edge_shapes() -> None:
     assert posting.locations_raw == ("Boston, MA, US",)
     assert posting.salary_origin is None
     assert posting.posted_claim_at is None
-    assert len(posting.source_job_id) == 24  # hash of url + title when there's no identifier
+    site, _, key = posting.source_job_id.partition(":")
+    assert site == "acme.example.com" and len(key) == 24  # hash of url + title without an identifier

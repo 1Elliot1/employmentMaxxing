@@ -21,6 +21,7 @@ from employmentmaxxing.companies import (
     rename_company,
     update_company,
 )
+from employmentmaxxing.connectors.ats.jsonld import MAX_JOB_PAGES
 from employmentmaxxing.contacts import summaries
 from employmentmaxxing.db.models import Company
 from employmentmaxxing.errors import InvalidInput, NotFound
@@ -119,9 +120,12 @@ def _added_notice(session: Session, request: Request) -> dict[str, object] | Non
     company = session.get(Company, company_id) if company_id is not None else None
     if company is None:
         return None
+    jobs = (company.ats_meta or {}).get("confirmed_job_count")
+    own_page = company.ats_type == "jsonld"  # read one job at a time, and only so many of them
     return {
         "name": company.name,
-        "jobs": (company.ats_meta or {}).get("confirmed_job_count"),
+        "jobs": min(jobs, MAX_JOB_PAGES) if own_page and jobs else jobs,
+        "own_page": own_page,
         "queued": request.query_params.get("queued") == "1",
     }
 
@@ -159,7 +163,7 @@ def company_bulk_start(
     if manager.is_running():
         notice = "A list is already being checked. Here is its progress; add more when it's done."
     elif not parsed.urls and not parsed.problems:
-        notice = "Paste at least one careers page or job board address, one per line."
+        notice = "Paste at least one website, careers page or job board address, one per line."
     else:
         manager.start(parsed)
     if not wants_partial(request):

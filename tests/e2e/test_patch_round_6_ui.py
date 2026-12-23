@@ -13,7 +13,9 @@ def test_P049_the_list_reloads_itself_but_not_over_an_open_rename(
 ) -> None:
     page = page_strict
     page.goto(mocked_server + "/companies")
-    page.get_by_label("Careers page or job board address").fill("https://boards.greenhouse.io/acme")
+    page.get_by_label("Company website, careers page or job board address").fill(
+        "https://boards.greenhouse.io/acme"
+    )
     page.get_by_role("button", name="Find job board").click()
     page.get_by_role("button", name="Watch Acme").click()
     page.wait_for_url(re.compile(r"/companies\?tab=watched&added=\d+$"))
