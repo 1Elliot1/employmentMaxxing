@@ -8,8 +8,8 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 - **State on 2026-12-23:** `main` has everything through PR #47 (patch round 8, D-119).
   Every PR since #31 passed CI on Linux, Windows and macOS, except that GitHub had no Mac free for
   PR #39 in three tries (the same code passed on macOS from `main` right after the merge, run 86), for
-  PR #44 in two (PR #45, which contains that code, passed on macOS) and for PR #47 in two (its code was
-  checked on macOS with PR #48, which only changes docs).
+  PR #44 in two (PR #45, which contains that code, passed on macOS), and for PR #47 in two and PR #48
+  (docs only) in its first. A green macOS run is therefore a step of ROADMAP C4.
 - **The independent code review is done** (2026-12-22, PR #37): P-057 to P-160 in `docs/PROBLEMS.md`,
   22 of them marked "Blocks v1.0.0". The seven that could lose what the user entered (P-080, P-081,
   P-097 to P-101) are fixed in PR #38 (D-110), the eight in refreshes and matching (P-057 to

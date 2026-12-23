@@ -136,6 +136,8 @@ In this order:
 - [ ] **Fresh install on the owner's Windows machine** from GitHub's ZIP, using only the launcher
   (README "Quick start"), then the technical script of ACCEPTANCE §6. Turn on alerts or the daily email
   and check that one arrives: no email has gone through a real mail server yet.
+- [ ] **A green macOS run** of the code to release, before the Mac install: Actions > CI > Run workflow >
+  macos-latest, if no pull request since PR #47 had one (GitHub had no Mac free for it).
 - [ ] **Fresh install on the copywriter's Mac**, the same way, then the non-technical script of
   ACCEPTANCE §6 (no terminal, 15 minutes at most).
 - [ ] Fix what those two find.
