@@ -7,6 +7,7 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 v1.0.0 will be tagged once the owners sign off after a fresh install with the launchers on both their machines (ACCEPTANCE §6, ROADMAP C4). CI already passes on Linux, Windows and macOS.
 
 ### Added
+- How a company hires: job pages and the Companies page say how long its jobs usually stay open, how often it posts the same role and whether it often lists the same job again. This comes from the jobs the app has seen, so it appears once there's enough history, usually after a few weeks.
 - `employmentmaxxing restore` puts a backup back when the app can't start. If the database is damaged, the launcher's window says so and offers the newest good backup.
 - "Companies to hide" in Settings: jobs from these companies never show up, not in any search, not on Today and not in the daily email. The list is part of the setup export.
 
