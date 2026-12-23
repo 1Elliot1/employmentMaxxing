@@ -1,4 +1,4 @@
-"""Backups of the data folder, and upgrades that can't lose it (FR-1103, D-109).
+"""Backups of the data folder (FR-1103, D-109). `recovery.py` puts them back.
 
 - A backup is a zip in `<data_dir>/backups/`: a consistent copy of the database (SQLite's own
   backup API, safe while the app runs) plus config.toml, role_profiles.yaml and scoring.yaml.
@@ -8,40 +8,40 @@
 - Its name says when and why it was made: `employmentmaxxing-<UTC stamp>[-<kind>].zip`. Each kind
   keeps its own newest few, so daily backups never push out the ones made before an update or by
   hand: 7 daily, 5 from before updates, 10 of every other kind.
-- Before a new version changes the database, the database is backed up first; if the change
-  fails, that copy is put back, so a broken update leaves the data as it was.
-- A backup's database is unpacked next to the current one and checked before it takes its place
-  in one step, so a damaged backup or a full disk never costs the current data (P-080).
+- The copy is checked before any older backup is deleted, so a damaged database never pushes the
+  good ones out (P-084).
 - With `backup_copy_dir` set (a OneDrive or USB folder, say), every backup is copied there too
-  and pruned the same way. A folder that can't be reached is logged and skipped.
+  and pruned the same way, in a subfolder of this data folder's own: two people can share the
+  folder (P-085). One that can't be reached is logged, and gets the newest backup once it's back.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import secrets
 import shutil
 import sqlite3
-import time
+import threading
 import zipfile
 import zlib
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import UTC, datetime, tzinfo
+from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
 from typing import Any
 
 from employmentmaxxing import __version__
-from employmentmaxxing.config import (
-    CONFIG_FILENAME,
-    ROLE_PROFILES_FILENAME,
-    Paths,
-    sqlite_file_from_url,
+from employmentmaxxing.config import CONFIG_FILENAME, ROLE_PROFILES_FILENAME, Paths
+from employmentmaxxing.db.files import (
+    copy_database,
+    find_damage,
+    remove_database,
+    shows_damage,
+    staged_file,
 )
-from employmentmaxxing.db.migrate import migration_status, upgrade_to_head
-from employmentmaxxing.db.session import create_db_engine
-from employmentmaxxing.errors import BackupError, ConfigError, MigrationError
+from employmentmaxxing.errors import BackupError, ConfigError, DatabaseDamaged
 from employmentmaxxing.logging import get_logger
 
 log = get_logger(__name__)
@@ -67,8 +67,10 @@ _NAME = re.compile(r"^employmentmaxxing-(\d{8}-\d{6})(?:-([a-z]+(?:-[a-z]+)*))?(
 _STAMP = "%Y%m%d-%H%M%S"
 # What reading a damaged zip can raise (a bad checksum, broken compression, a cut-off file...).
 _UNREADABLE = (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError, ValueError)
-SWAP_TRIES = 10
-SWAP_WAIT_SECONDS = 0.2
+_LEFTOVER = re.compile(r"^\.(?:snapshot|employmentmaxxing)-(\d{8}-\d{6})")
+LEFTOVER_AFTER = timedelta(hours=1)  # no backup takes this long, so nothing is still writing it
+_COPY_FOLDER = re.compile(r"^employmentmaxxing-[0-9a-f]{6}$")
+_writing = threading.Lock()  # one backup at a time: two in the same second would share names
 
 
 @dataclass(frozen=True)
@@ -118,12 +120,28 @@ def list_backups(folder: Path) -> list[BackupInfo]:
 
 
 def prune(folder: Path) -> None:
-    """Keep each kind's newest few; delete only files named like our backups."""
+    """Keep each kind's newest few; delete only files named like our backups. One that another
+    program has open is left for next time (P-088)."""
     seen: dict[str, int] = {}
     for backup in list_backups(folder):
         seen[backup.kind] = seen.get(backup.kind, 0) + 1
         if seen[backup.kind] > KEEP.get(backup.kind, KEEP_BACKUPS):
-            backup.path.unlink(missing_ok=True)
+            _unlink(backup.path)
+
+
+def _unlink(path: Path) -> None:
+    try:
+        path.unlink(missing_ok=True)
+    except OSError as exc:
+        log.warning("old backup file not deleted", extra={"file": path.name, "error": str(exc)})
+
+
+def _remove_leftovers(folder: Path, now: datetime) -> None:
+    """Delete what a backup that was cut off left behind (P-094)."""
+    for path in folder.glob(".*"):
+        match = _LEFTOVER.match(path.name)
+        if match and match.group(1) < (now - LEFTOVER_AFTER).astimezone(UTC).strftime(_STAMP):
+            _unlink(path)
 
 
 def write_backup(
@@ -135,9 +153,19 @@ def write_backup(
     copy_dir: str | None = None,
     about: Mapping[str, Any] | None = None,
 ) -> BackupInfo:
-    """Write a backup zip, prune old ones, and copy it to `copy_dir` when one is set."""
+    """Write a backup zip, prune old ones, and copy it to `copy_dir` when one is set. Raises
+    DatabaseDamaged, and deletes no older backup, when the database isn't sound."""
+    with _writing:
+        target = _write_zip(paths, db_file, now, kind, about or {})
+    copied = copy_backup(paths, target, copy_dir) if copy_dir else None
+    log.info("backup written", extra={"file": target.name, "kind": kind or "manual", "copied": copied})
+    return _info(target, copied)
+
+
+def _write_zip(paths: Paths, db_file: Path, now: datetime, kind: str, about: Mapping[str, Any]) -> Path:
     folder = paths.backups_dir
     folder.mkdir(parents=True, exist_ok=True)
+    _remove_leftovers(folder, now)
     stamp = now.astimezone(UTC).strftime(_STAMP)
     suffix = f"-{kind}" if kind else ""
     target = folder / f"{PREFIX}{stamp}{suffix}.zip"
@@ -147,16 +175,8 @@ def write_backup(
         target = folder / f"{PREFIX}{stamp}{suffix}-{n}.zip"
     snapshot = folder / f".snapshot-{stamp}.db"
     partial = folder / f".{target.name}.partial"
-    source = sqlite3.connect(db_file)
     try:
-        dest = sqlite3.connect(snapshot)
-        try:
-            source.backup(dest)
-        finally:
-            dest.close()
-    finally:
-        source.close()
-    try:
+        _snapshot(db_file, snapshot)
         with zipfile.ZipFile(partial, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             archive.write(snapshot, DB_ENTRY)
             for name in SETTINGS_FILES:
@@ -164,31 +184,83 @@ def write_backup(
                 if path.is_file():
                     archive.write(path, name)
             details = {"app_version": __version__, "created": stamp, "kind": kind or "manual"}
-            archive.writestr("about.json", json.dumps({**details, **(about or {})}))
+            archive.writestr("about.json", json.dumps({**details, **about}))
         partial.replace(target)
     finally:
-        snapshot.unlink(missing_ok=True)
+        remove_database(snapshot)
         partial.unlink(missing_ok=True)
     prune(folder)
-    copied = copy_backup(target, copy_dir) if copy_dir else None
-    log.info("backup written", extra={"file": target.name, "kind": kind or "manual", "copied": copied})
-    return _info(target, copied)
+    return target
 
 
-def copy_backup(path: Path, copy_dir: str) -> bool:
-    """Copy one backup into the copy folder and prune it there. False if that failed."""
-    folder = Path(copy_dir)
+def _snapshot(db_file: Path, snapshot: Path) -> None:
+    """A checked copy of the database (P-084). DatabaseDamaged if it isn't sound."""
     try:
+        copy_database(db_file, snapshot)
+        damage = find_damage(snapshot)
+    except sqlite3.DatabaseError as exc:
+        if not shows_damage(exc):
+            raise
+        damage = str(exc)
+    if damage is not None:
+        log.error("database damaged", extra={"found": damage})
+        raise DatabaseDamaged("the database is damaged")
+
+
+def own_copy_folder(paths: Paths, copy_dir: str) -> Path:
+    """This data folder's own subfolder of the copy folder. Its name is made up once and kept with
+    the backups, so another install never prunes our copies, nor we theirs (P-085)."""
+    note = paths.backups_dir / ".copy-folder"
+    name = note.read_text(encoding="utf-8").strip() if note.is_file() else ""
+    if not _COPY_FOLDER.match(name):
+        name = f"employmentmaxxing-{secrets.token_hex(3)}"
+        note.parent.mkdir(parents=True, exist_ok=True)  # `restore` also runs when it was deleted
+        note.write_text(name, encoding="utf-8")
+    return Path(copy_dir) / name
+
+
+def _move_older_copies(paths: Paths, folder: Path) -> None:
+    """Copies made before each data folder had its own subfolder: ours are those that are also in
+    the backups folder. Anything else may be someone else's and stays."""
+    ours = {(b.name, b.size) for b in list_backups(paths.backups_dir)}
+    for copy in list_backups(folder.parent):
+        if (copy.name, copy.size) in ours:
+            copy.path.replace(folder / copy.name)
+
+
+def copy_backup(paths: Paths, path: Path, copy_dir: str) -> bool:
+    """Copy one backup into the copy folder and prune it there. False if that failed."""
+    try:
+        if not Path(copy_dir).is_dir():
+            raise OSError(f"{copy_dir} isn't a folder that can be reached")
+        folder = own_copy_folder(paths, copy_dir)
         if not folder.is_dir():
-            raise OSError(f"{folder} isn't a folder that can be reached")
+            folder.mkdir()
+            _move_older_copies(paths, folder)
+        for cut_off in folder.glob(".*.partial"):
+            _unlink(cut_off)
         partial = folder / f".{path.name}.partial"
-        shutil.copyfile(path, partial)
-        partial.replace(folder / path.name)
+        try:
+            shutil.copyfile(path, partial)
+            partial.replace(folder / path.name)
+        finally:
+            _unlink(partial)
         prune(folder)
     except OSError as exc:
         log.warning("backup not copied", extra={"file": path.name, "error": str(exc)})
         return False
     return True
+
+
+def copy_newest(paths: Paths, copy_dir: str) -> bool | None:
+    """Copy the newest backup if the copy folder doesn't have it: the drive wasn't connected when it
+    was made (P-093). None when there's nothing to do, else whether it worked."""
+    newest = next(iter(list_backups(paths.backups_dir)), None)
+    if newest is None or not Path(copy_dir).is_dir():
+        return None
+    if (own_copy_folder(paths, copy_dir) / newest.name).is_file():
+        return None
+    return copy_backup(paths, newest.path, copy_dir)
 
 
 def check_copy_dir(raw: str, paths: Paths) -> str | None:
@@ -215,22 +287,13 @@ def daily_due(folder: Path, now: datetime, zone: tzinfo) -> bool:
     return today not in made
 
 
-def _side_files(db_file: Path) -> tuple[Path, Path]:
-    """The files SQLite keeps next to an open database."""
-    return db_file.with_name(db_file.name + "-wal"), db_file.with_name(db_file.name + "-shm")
-
-
-def staged_file(db_file: Path) -> Path:
-    """Where a backup's database is unpacked: next to the current one, so it can take its place."""
-    return db_file.with_name(f".{db_file.name}.restoring")
-
-
 @contextmanager
-def unpacked(backup: Path, db_file: Path, *, check: bool = True) -> Iterator[tuple[Path, dict[str, bytes]]]:
+def unpacked(backup: Path, db_file: Path) -> Iterator[tuple[Path, dict[str, bytes]]]:
     """A backup's database, unpacked next to `db_file` and checked, and its settings files.
     Nothing else is touched; the unpacked file is removed afterwards. Raises BackupError if the
     backup is damaged or isn't one of ours."""
     staged = staged_file(db_file)
+    remove_database(staged)  # an old log next to it would be read into the new one
     try:
         try:
             with zipfile.ZipFile(backup) as archive:
@@ -242,101 +305,20 @@ def unpacked(backup: Path, db_file: Path, *, check: bool = True) -> Iterator[tup
             raise BackupError("that file isn't an EmploymentMaxxing backup") from None
         except _UNREADABLE as exc:
             raise BackupError("that backup is damaged and can't be read") from exc
-        if check:
-            _check_database(staged)
+        _check_database(staged)
         yield staged, settings
     finally:
-        for path in (staged, *_side_files(staged)):
-            path.unlink(missing_ok=True)
+        remove_database(staged)
 
 
 def _check_database(path: Path) -> None:
     """Raise BackupError unless `path` is a sound EmploymentMaxxing database."""
+    if find_damage(path) is not None:
+        raise BackupError("the database in that backup is damaged")
     con = sqlite3.connect(path)
     try:
-        sound = con.execute("PRAGMA quick_check(1)").fetchone() == ("ok",)
         ours = con.execute("SELECT 1 FROM sqlite_master WHERE name = 'alembic_version'").fetchone()
-    except sqlite3.DatabaseError as exc:
-        raise BackupError("the database in that backup is damaged") from exc
     finally:
         con.close()
-    if not sound:
-        raise BackupError("the database in that backup is damaged")
     if ours is None:
         raise BackupError("that file isn't an EmploymentMaxxing backup")
-
-
-def swap_database(staged: Path, db_file: Path, release: Callable[[], None] = lambda: None) -> None:
-    """Put a checked database in the place of `db_file` in one step: afterwards it's either the old
-    one or the new one, never half of each. `release` closes the app's own connections; it's called
-    before each try and once after, so none is left on the old file. BackupError if the old file
-    stays in use (Windows can't replace an open file)."""
-    con = sqlite3.connect(staged)
-    try:
-        con.execute("PRAGMA journal_mode = DELETE")  # fold everything into the one file that's moved
-    finally:
-        con.close()
-    for attempt in range(SWAP_TRIES):
-        release()
-        try:
-            for extra in _side_files(db_file):
-                extra.unlink(missing_ok=True)
-            staged.replace(db_file)
-        except PermissionError as exc:
-            if attempt == SWAP_TRIES - 1:
-                raise BackupError("the database is in use; close other EmploymentMaxxing windows") from exc
-            time.sleep(SWAP_WAIT_SECONDS)
-        else:
-            release()
-            return
-
-
-def put_back_database(backup: Path, db_file: Path) -> None:
-    """Replace the database file with the one in a backup (every connection must be closed). The
-    backup was made from this very database, so it goes back as it was, unchecked."""
-    with unpacked(backup, db_file, check=False) as (staged, _settings):
-        swap_database(staged, db_file)
-
-
-def upgrade_with_backup(
-    paths: Paths, db_url: str, now: datetime, *, copy_dir: str | None = None
-) -> BackupInfo | None:
-    """Bring the database up to this version, backing it up first when it holds data from an older
-    version. If the upgrade fails, the backup is put back and MigrationError says so.
-
-    Returns the backup made, or None when nothing needed upgrading (or the database was new)."""
-    db_file = sqlite_file_from_url(db_url)
-    engine = create_db_engine(db_url)
-    try:
-        status = migration_status(engine)
-    finally:
-        engine.dispose()
-    if not status.pending or status.unknown_revision or status.current is None or db_file is None:
-        upgrade_to_head(db_url)  # refuses a newer database; creates a new one
-        return None
-    backup = write_backup(
-        paths,
-        db_file,
-        now,
-        BEFORE_UPGRADE,
-        copy_dir=copy_dir,
-        about={"schema_from": status.current, "schema_to": status.head},
-    )
-    try:
-        upgrade_to_head(db_url)
-    except MigrationError as exc:
-        try:
-            put_back_database(backup.path, db_file)
-        except (BackupError, OSError) as failed:
-            log.error("upgrade failed; database not put back", extra={"file": backup.name})
-            raise MigrationError(
-                f"{exc}. Your data couldn't be put back by itself ({failed}); it's safe in the backup "
-                f"{backup.path}"
-            ) from exc
-        log.error("upgrade failed; database put back", extra={"file": backup.name})
-        raise MigrationError(
-            f"{exc}. Your data was put back the way it was before this update, from the backup "
-            f"{backup.name}, so nothing was lost. Keep using the previous version for now"
-        ) from exc
-    log.info("database backed up before upgrading", extra={"file": backup.name})
-    return backup

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from pathlib import Path
 from typing import Annotated
 
@@ -39,6 +40,9 @@ def backup(data_dir: DataDirOption = None) -> None:
     ctx = _open(data_dir)
     try:
         info = create_backup(ctx)
+    except (EmploymentMaxxingError, OSError, sqlite3.Error) as exc:
+        typer.echo(f"No backup was made: {exc}. The backups you already have are kept.", err=True)
+        raise typer.Exit(code=1) from exc
     finally:
         ctx.close()
     typer.echo(f"Backup saved: {info.path}")

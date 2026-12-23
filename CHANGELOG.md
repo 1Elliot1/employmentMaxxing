@@ -7,7 +7,17 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 v1.0.0 will be tagged once the owners sign off after a fresh install with the launchers on both their machines (ACCEPTANCE §6, ROADMAP C4). CI already passes on Linux, Windows and macOS.
 
 ### Added
+- `employmentmaxxing restore` puts a backup back when the app can't start. If the database is damaged, the launcher's window says so and offers the newest good backup.
 - "Companies to hide" in Settings: jobs from these companies never show up, not in any search, not on Today and not in the daily email. The list is part of the setup export.
+
+### Fixed (updates and backups, D-114)
+- Closing the app, or losing power, in the middle of an update can't harm your data any more: the update works on a copy.
+- Backups are checked before older ones are deleted, so a damaged database can't push out your good backups.
+- When the automatic backup fails, Today and Settings say so and why. Before, only the log file did.
+- Two copies of the app can use the same folder for their backup copies without deleting each other's. Your copies are now in a subfolder there.
+- If the USB drive for your backup copies wasn't plugged in, the newest backup is copied once it's back.
+- An old backup that another program has open no longer stops the app from starting.
+- Large hidden files left by a backup that was cut off are removed.
 
 ### Fixed (search results, D-113)
 - Jobs in Oregon, Indiana and Oklahoma keep their state, so searching for "Portland, OR" finds them. "California, United States" is a state, not a city.

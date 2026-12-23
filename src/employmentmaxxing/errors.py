@@ -15,6 +15,10 @@ class MigrationError(EmploymentMaxxingError):
     """The database schema is missing, ahead of this version, or failed to upgrade."""
 
 
+class DatabaseDamaged(MigrationError):
+    """The database file is damaged. It was left as it is."""
+
+
 class BackupError(EmploymentMaxxingError):
     """A backup can't be read or put in place. The current data wasn't changed."""
 

@@ -17,9 +17,9 @@ import uvicorn
 from employmentmaxxing import APP_NAME, __version__
 from employmentmaxxing.config import DEFAULT_HOST, DEFAULT_PORT, is_loopback_host, write_default_config
 from employmentmaxxing.doctor import Status, run_doctor
-from employmentmaxxing.errors import EmploymentMaxxingError
+from employmentmaxxing.errors import DatabaseDamaged, EmploymentMaxxingError
 from employmentmaxxing.logging import get_logger
-from employmentmaxxing.runtime import open_context
+from employmentmaxxing.runtime import AppContext, open_context
 from employmentmaxxing.web.app import create_app
 
 log = get_logger(__name__)
@@ -98,6 +98,22 @@ def _open_browser_when_started(server: uvicorn.Server, url: str) -> None:
     log.warning("server did not start in time; not opening the browser")
 
 
+def _open_or_offer_restore(data_dir: Path | None) -> AppContext:
+    """The app's context. With a damaged database, the launcher's window offers the newest good
+    backup: it's all that somebody who never types commands sees (P-083)."""
+    try:
+        try:
+            return open_context(data_dir, log_to_console=True)
+        except DatabaseDamaged as exc:
+            typer.echo(f"Could not start: {exc}", err=True)
+            if not cli_restore.offer(data_dir):
+                raise typer.Exit(code=1) from exc
+            return open_context(data_dir, log_to_console=True)
+    except EmploymentMaxxingError as exc:
+        typer.echo(f"Could not start: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+
 @app.command()
 def serve(
     host: Annotated[
@@ -138,11 +154,7 @@ def serve(
             err=True,
         )
         raise typer.Exit(code=1)
-    try:
-        ctx = open_context(data_dir, log_to_console=True)
-    except EmploymentMaxxingError as exc:
-        typer.echo(f"Could not start: {exc}", err=True)
-        raise typer.Exit(code=1) from exc
+    ctx = _open_or_offer_restore(data_dir)
     if not is_loopback_host(host):
         log.warning("listening on a non-local address", extra={"host": host})
         typer.echo(f"WARNING: {APP_NAME} is reachable from other computers at {host}:{port}.", err=True)
@@ -211,7 +223,14 @@ def main() -> None:
 
 
 # Command modules register themselves on `app` when imported.
-from employmentmaxxing import cli_agent, cli_data, cli_digest, cli_ingest, cli_tracker  # noqa: E402
+from employmentmaxxing import (  # noqa: E402
+    cli_agent,
+    cli_data,
+    cli_digest,
+    cli_ingest,
+    cli_restore,
+    cli_tracker,
+)
 
 __all__ = [
     "DataDirOption",
@@ -220,6 +239,7 @@ __all__ = [
     "cli_data",
     "cli_digest",
     "cli_ingest",
+    "cli_restore",
     "cli_tracker",
     "main",
 ]

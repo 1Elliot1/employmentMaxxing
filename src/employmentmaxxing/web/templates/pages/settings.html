@@ -10,6 +10,6 @@
     <li><a href="/status">Status</a>: version, data folder and a health check</li>
   </ul>
 </nav>
-{% if request.query_params.get("restored") %}<p class="notice notice--ok" role="status">Backup restored. Your previous state was backed up first.</p>{% endif %}
+{% if request.query_params.get("restored") %}<p class="notice notice--ok" role="status">Backup restored. {% if request.query_params["restored"] == "damaged" %}The database it replaced was damaged, so it couldn't be backed up; it's kept in a folder named <code>damaged-…</code> in your data folder.{% else %}Your previous state was backed up first.{% endif %}</p>{% endif %}
 {% include "partials/settings_body.html" %}
 {% endblock %}

@@ -29,13 +29,13 @@ from employmentmaxxing.config import (
     sqlite_file_from_url,
 )
 from employmentmaxxing.connectors.registry import REGISTRY
-from employmentmaxxing.db.migrate import migration_status
 from employmentmaxxing.db.models import Company
 from employmentmaxxing.db.session import create_db_engine, fts5_available
-from employmentmaxxing.errors import ConfigError
+from employmentmaxxing.errors import ConfigError, MigrationError
 from employmentmaxxing.ingest.orchestrator import source_enabled
 from employmentmaxxing.ingest.policy import missing_requirements
 from employmentmaxxing.reachability import company_host, wildcard_domains
+from employmentmaxxing.recovery import database_status
 from employmentmaxxing.sources_meta import source_name
 
 MIN_PYTHON = (3, 12)
@@ -125,13 +125,10 @@ def check_database(db_url: str) -> Check:
             Status.WARN,
             "not created yet; it is set up automatically the first time you start the app",
         )
-    engine = create_db_engine(db_url)
     try:
-        state = migration_status(engine)
-    except SQLAlchemyError as exc:
-        return Check("database", label, Status.FAIL, f"cannot open the database: {exc}")
-    finally:
-        engine.dispose()
+        state = database_status(db_url)
+    except MigrationError as exc:
+        return Check("database", label, Status.FAIL, str(exc))
     if state.unknown_revision:
         return Check(
             "database",

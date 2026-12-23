@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 from alembic import command
+from alembic.config import Config
 from alembic.script import ScriptDirectory
 from alembic.util.exc import CommandError
 from fastapi.testclient import TestClient
@@ -30,6 +31,7 @@ from employmentmaxxing.backups import (
     check_copy_dir,
     daily_due,
     list_backups,
+    own_copy_folder,
     parse_name,
     prune,
     write_backup,
@@ -221,8 +223,8 @@ def test_D109_a_failed_upgrade_puts_the_data_back(
 ) -> None:
     db_file = _older_database(data_dir)
 
-    def half_done(cfg: object, revision: str) -> None:
-        con = sqlite3.connect(db_file)
+    def half_done(cfg: Config, revision: str) -> None:
+        con = sqlite3.connect(str(cfg.attributes["db_url"]).removeprefix("sqlite:///"))
         con.execute("DELETE FROM company")
         con.execute("CREATE TABLE half_done (x INTEGER)")
         con.commit()
@@ -234,7 +236,7 @@ def test_D109_a_failed_upgrade_puts_the_data_back(
         open_context(data_dir, clock=frozen_clock)
     message = str(failed.value)
     assert "a migration broke halfway" in message
-    assert "put back the way it was before this update" in message
+    assert "Your data is as it was before this update" in message
     assert "nothing was lost" in message
     assert _count(db_file, "company") == 2
     assert _revision(db_file) == _previous()
@@ -283,7 +285,7 @@ def test_D109_a_restore_whose_upgrade_fails_changes_nothing(
     def fails(url: str) -> list[str]:
         raise MigrationError("database upgrade failed: boom")
 
-    monkeypatch.setattr("employmentmaxxing.data_admin.upgrade_to_head", fails)
+    monkeypatch.setattr("employmentmaxxing.recovery.upgrade_to_head", fails)
     with pytest.raises(MigrationError, match="boom"):
         restore_backup(ctx, older.name)
     with ctx.session_factory() as session:
@@ -297,7 +299,7 @@ def test_D109_the_settings_page_reports_a_restore_that_failed(
 ) -> None:
     older = create_backup(ctx)
     monkeypatch.setattr(
-        "employmentmaxxing.data_admin.upgrade_to_head",
+        "employmentmaxxing.recovery.upgrade_to_head",
         lambda url: (_ for _ in ()).throw(MigrationError("database upgrade failed: boom")),
     )
     with TestClient(create_app(ctx), base_url=ORIGIN) as web:
@@ -425,12 +427,13 @@ def test_D109_backups_are_copied_to_the_copy_folder(
     ctx.settings = replace(ctx.settings, backup_copy_dir=str(copy_dir))
     info = create_backup(ctx)
     assert info.copied is True
-    assert (copy_dir / info.name).read_bytes() == info.path.read_bytes()
-    assert not list(copy_dir.glob(".*"))  # no partial file left behind
+    own = own_copy_folder(ctx.paths, str(copy_dir))
+    assert (own / info.name).read_bytes() == info.path.read_bytes()
+    assert not list(own.glob(".*"))  # no partial file left behind
     for _ in range(KEEP[DAILY] + 2):
         frozen_clock.advance(timedelta(days=1))
         assert daily_backup(ctx) is not None
-    assert [b.kind for b in list_backups(copy_dir)].count(DAILY) == KEEP[DAILY]  # pruned there too
+    assert [b.kind for b in list_backups(own)].count(DAILY) == KEEP[DAILY]  # pruned there too
     ctx.settings = replace(ctx.settings, backup_copy_dir=str(copy_dir.parent / "unplugged"))
     with caplog.at_level(logging.WARNING):
         lost = create_backup(ctx)
@@ -480,7 +483,7 @@ def test_D109_settings_page_sets_the_copy_folder_and_shows_why_each_backup_was_m
     assert "Your newest backup was copied there now." in saved.text
     assert ctx.settings.backup_copy_dir == str(copy_dir.resolve())
     assert 'backup_copy_dir = "' in ctx.paths.config_path.read_text(encoding="utf-8")
-    assert len(list_backups(copy_dir)) == 1
+    assert len(list_backups(own_copy_folder(ctx.paths, str(copy_dir)))) == 1
     assert "Newest copy in" in saved.text
 
     made = web.post("/settings/backup", headers=HTMX)
