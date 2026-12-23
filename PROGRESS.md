@@ -5,7 +5,7 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 ## Where to pick up (read this first)
 *Updated 2026-12-22. The next steps come first; the history of what merged follows.*
 
-- **State on 2026-12-22:** `main` has everything through PR #42 (update safety, D-114).
+- **State on 2026-12-22:** `main` has everything through PR #43 (hiring patterns, D-115).
   Every PR since #31 passed CI on Linux, Windows and macOS, except that GitHub had no Mac free for
   PR #39 in three tries; the same code passed on macOS from `main` right after the merge (run 86).
 - **The independent code review is done** (2026-12-22, PR #37): P-057 to P-160 in `docs/PROBLEMS.md`,
@@ -20,11 +20,8 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
   profile's terms, on for every profile). The app stays local: one copy per person, refreshes only
   while it's open, no hosting (D-109).
 - **Next, in order** (the owner's picks, D-106):
-  1. **Hiring patterns per company** (item 5): pure queries over the history the app keeps (how
-     often a company reposts a title, how long its jobs stay open), shown on the company row and the
-     job page, quiet below about 5 jobs. Hacker News adds a signal: companies that post every month.
-  2. **C4, the v1.0.0 release**, led by the owner, once the 3 blockers above are fixed.
-  3. **Then the rest of the ROADMAP:** item 8 (résumé versions), then priority 2: item 1 (add a
+  1. **C4, the v1.0.0 release**, led by the owner, once the 3 blockers above are fixed.
+  2. **The rest of the ROADMAP:** item 8 (résumé versions), then priority 2: item 1 (add a
      company by its website) and item 4 (faster alerts). Item 2's enterprise systems (iCIMS, Taleo,
      SuccessFactors) are on hold until the owners' own bulk adds show a "Not supported yet" row for
      one (D-106).
@@ -52,6 +49,8 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
     SuccessFactors) are next for this item, best chosen from the owners' bulk-add "Not supported yet" rows.
   - **Item 11, salary ranges by role and city: merged** (PR #11, D-088; gate report below). Insights
     has "Pay by role and place"; job pages say how a job's pay compares.
+  - **Item 5, hiring patterns per company: merged** (PR #43, D-115; gate report below). Job pages and
+    Companies say how long a company's jobs stay open and how often it posts the same role.
   - **Item 9, contacts and referrals per company: merged** (PR #12, D-089; gate report below). The
     People page (`/people`), linked from every Companies row, job pages and the Tracker drawer.
   - **Ideas for later:** the owner's "up-and-coming companies" idea was brainstormed in ROADMAP (signals,
@@ -273,6 +272,13 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Hiring patterns per company: ROADMAP item 5, D-115 (2026-12-22)
+- Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1940 tests (0 skipped), coverage 96.3% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
+- Changes (D-115): new `hiring_patterns.py` (how long a company's jobs stay open, how often it posts one title, whether it often lists the same job again, "Who is hiring?" threads), shown as one line on job pages and under "Open jobs" on Companies. Queries only: no new data, no migration, no change to the Real Job Score.
+- New tests: `tests/unit/test_hiring_patterns.py` and `tests/integration/test_hiring_patterns.py`, which read a made-up board day by day through the real ingest code. 26 wrong versions were tried one at a time in throwaway copies; each failed at least one test.
+- The estimate was compared with the true answer on simulated boards (about 6,500 of them): with 10 new jobs a week it's typically within a week or so of a true 35 days after 5 to 12 weeks, and it stays quiet more often on small boards. Where 45% of jobs are never taken down it reads a few days short (41 to 46 for a true 50).
+- Looked at in the browser with sample data (job page and Companies). Not done: not tried on a copy of real data, so how soon real companies show a pattern isn't known.
+
 ### Update safety: P-082 to P-085, P-087, P-088, P-093, P-094, D-114 (2026-12-22)
 - Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1899 tests (0 skipped), coverage 96.2% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
 - Changes (D-114): new `recovery.py` (updates on a copy, restore with or without the app, newest good backup, `damaged-…` folders), `db/files.py` (one place for copying, checking, claiming and swapping the database file) and `cli_restore.py` (`employmentmaxxing restore`, and the offer when `serve` finds a damaged database). `backups.py` checks the copy before pruning, removes leftovers, keeps copies in a subfolder per data folder and copies a missed backup later. The scheduler waits 15 minutes after a failed backup; Today and Settings show the failure. `doctor` names a damaged database. No schema migration.

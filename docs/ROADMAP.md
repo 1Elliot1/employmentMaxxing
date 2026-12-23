@@ -103,7 +103,7 @@ Sizes: S = an afternoon, M = a day or two, L = several days.
   already holds; keep it that way).
 
 ### 5. Hiring patterns per company (M)
-- [ ] From history the app already keeps: how often a company posts the same title (evergreen
+- [x] (PR #43, D-115) From history the app already keeps: how often a company posts the same title (evergreen
   roles), how long its jobs stay open, and how often it reposts. Show it on the company row and the job
   page ("posts this role about monthly", "usually closes in ~3 weeks").
 - **Why:** it saves time to aim effort at roles that are really being filled; the Real Job Score covers

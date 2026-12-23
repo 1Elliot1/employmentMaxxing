@@ -24,6 +24,7 @@ from employmentmaxxing.companies import (
 from employmentmaxxing.contacts import summaries
 from employmentmaxxing.db.models import Company
 from employmentmaxxing.errors import InvalidInput, NotFound
+from employmentmaxxing.hiring_patterns import company_patterns
 from employmentmaxxing.ingest.http import HttpClient
 from employmentmaxxing.ingest.refresh_manager import RefreshManager
 from employmentmaxxing.profiles import load_profiles
@@ -62,12 +63,15 @@ def _list_context(request: Request, ctx: AppContext, tab: str) -> dict[str, obje
         matching = matching_jobs_by_company(session, profiles, now=ctx.clock.now(), tz=timezone_for(ctx))
         rows = list_companies(session, tab, matching)
         counts = {name: len(list_companies(session, name)) for name in TABS}
-        people = summaries(session, [row.company.id for row in rows])
+        shown = [row.company.id for row in rows]
+        people = summaries(session, shown)
+        patterns = company_patterns(session, shown)
     return {
         "tab": tab,
         "rows": rows,
         "counts": counts,
         "people": people,
+        "patterns": patterns,
         "fetching": fetching,
         "source_info": source_info,
     }

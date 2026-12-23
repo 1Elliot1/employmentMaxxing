@@ -18,6 +18,7 @@ from employmentmaxxing.contacts import REFERRALS, summaries
 from employmentmaxxing.db.models import Job, Posting, SavedSearch
 from employmentmaxxing.demo import load_demo
 from employmentmaxxing.errors import NotFound
+from employmentmaxxing.hiring_patterns import job_lines
 from employmentmaxxing.ingest.orchestrator import source_enabled
 from employmentmaxxing.jobs import DISMISS_REASONS, load_detail, mark_seen, set_state
 from employmentmaxxing.normalize.geo import metros
@@ -271,6 +272,7 @@ def job_page(job_id: int, request: Request, ctx: ContextDep, templates: Template
             "posted": posted_badge(detail.job, now, tz),
             "salary": salary_text(detail.job),
             "pay_hint": pay_hint(session, detail.job, load_profiles(ctx.paths).profiles, now),
+            "hiring": job_lines(session, detail.job, tz),
             "people": summaries(session, [detail.job.company_id or 0]).get(detail.job.company_id or 0),
             "referrals": REFERRALS,
             "sources": source_links(detail.postings),
