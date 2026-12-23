@@ -20,7 +20,7 @@ transparency:
   T1_salary_disclosed:       8    # salary_origin in {structured, parsed}; predicted does not count
   T2_fill_by_date:           5    # disclosure == fill_by and fill_by_date >= today
   T3_not_current_vacancy:  -30    # disclosure == not_current_vacancy (the cap also applies)
-  T4_evergreen_language:   -15    # any phrase in evergreen_phrases (case-insensitive) in title or description
+  T4_evergreen_language:   -15    # a phrase below in title or description, or a title below
 
 reposting:
   R1_per_repost:   -8
@@ -33,15 +33,30 @@ quality:
 staffing:
   S1_staffing_agency:    0   # flag only by default; users may set e.g. -5
 
-evergreen_phrases:
+evergreen_phrases:             # whole words, any case and spacing
   - "talent community"
   - "talent pool"
   - "talent network"
+  - "join our talent pipeline"
+  - "join our talent database"
   - "future opportunities"
   - "future openings"
-  - "evergreen"
+  - "evergreen requisition"
+  - "evergreen req"
+  - "evergreen role"
+  - "evergreen position"
+  - "evergreen posting"
+  - "evergreen job"
+  - "evergreen opening"
   - "pipeline requisition"
   - "always accepting applications"
-  - "general application"
+  - "submit a general application"
+  - "this is a general application"
   - "not currently hiring"
-  - "join our talent"
+
+evergreen_titles:              # the whole title, or its part before or after a dash
+  - "general application"
+  - "general applications"
+  - "open application"
+  - "spontaneous application"
+  - "evergreen"

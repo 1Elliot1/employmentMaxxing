@@ -201,16 +201,6 @@ round.
   `setup.py:151`). With a rejected password, the new daily goal was in the file and takes effect at the
   next start. `test_wizard_errors_change_nothing` never looks at `config.toml`. Fix: check the secrets
   before writing anything, and compare `config.toml` in the test.
-- **P-111 · Bug · S · "Clear all filters" puts the role profile back.** The link goes to `/search`, which
-  redirects to the last profile used (`web/routes/search.py:185`, D-093), so an empty result page can
-  lead back to "No jobs match". Fix: link to `/search?profile=` in `results.html` and `search.html`.
-- **P-112 · Bug · S · A profile's "Minimum yearly salary" does nothing.** `min_salary` is only stored and
-  shown (`web/templates/pages/profile_edit.html:58`): a $500,000 minimum still matched the same 12 jobs.
-  Fix: apply it wherever a profile filters jobs, keeping jobs that state no pay, or remove the field.
-- **P-113 · Bug · M · "Never these companies" is forgotten after one search.** SPEC FR-602 also keeps the
-  list as a global blocklist in Settings, but nothing in the app writes that setting
-  (`web/routes/search.py:75`), and the daily email wouldn't use it. Found by reading. Fix: save it, offer
-  it in Settings and pass it to the email, or reword the label and the spec.
 - **P-114 · Bug · S · Imported applications without a date count as not sent.** Three rows imported as
   Applied, Interview and Rejected showed in Insights as "3 saved but not sent" and are left out of every
   rate (`tracker/csv_io.py:407`); the import report doesn't mention it. Fix: say how many rows lack a
@@ -354,50 +344,6 @@ Reproduced on Windows, most through a fake job board, scoring and Search. The fo
 and years are worked out only when a posting is new or changes, so a fix to any of those must also raise
 `RULES` in `ingest/store.py`: every posting is then worked out again when its source is next read (D-112).
 
-- **P-146 · Bug · S · Jobs in OR, IN and OK lose their state.** "Or" splits places in any case
-  (`normalize/locations.py:22`), and "in" and "ok" are removed as filler (line 25). "Portland, OR",
-  "Indianapolis, IN" and "Tulsa, OK" were stored without a state, "Portland, OR, USA" became two places,
-  and searching for "Portland, OR" found nothing. Fix: read these as states after a city and a comma,
-  before splitting and removing words.
-- **P-147 · Bug · M · Two-letter country codes are read as US states.** JSON-LD pages often give the
-  country as a code, and the connectors join city, region and country into one line. "Berlin, BE, DE"
-  became Berlin, Delaware, and "Toronto, ON, CA" became Toronto, California, both open to the US when
-  remote (`normalize/locations.py:68`). "London, GB" lost its country, so it passes the US-only filter.
-  Fix: have connectors pass the country separately, or write its name out before parsing.
-- **P-148 · Bug · S · Pay ranges with cents, a currency or a unit keep only the low end.** "$120,000.00 -
-  $150,000.00", "$60,000 USD - $75,000 USD", "$28.50/hr - $32.00/hr" and "between $60,000 and $75,000"
-  were all read as their first figure (`normalize/salary.py:33`). A search for at least $130,000 hides
-  the first one. Fix: allow cents, a currency code and a unit after either figure, and "between … and …".
-- **P-149 · Bug · S · A signing bonus or a budget is taken for the salary.** The first plausible amount
-  in the description wins (`normalize/salary.py:125`). "$20,000 signing bonus. Pay range: $130,000 -
-  $150,000." was stored as $20,000 a year, and "We manage $250,000 budgets. Pay is $30/hr" as $250,000;
-  both earn 8 points for disclosed pay. Fix: skip amounts next to words such as bonus, budget, insurance,
-  stipend or revenue, and prefer a range or an amount near "salary" or "pay".
-- **P-150 · Bug · S · Ordinary wording costs jobs 15 points as talent-pool wording.** Phrases match
-  inside words and sentences (`scoring/engine.py:139`). "Join our talented team", "general application
-  security knowledge" and "plan evergreen content" each took a fresh job from 85 (Strong) to 70 (Good).
-  Fix: match whole words, and make the short phrases longer, such as "evergreen requisition".
-  `docs/SCORING.md` lists the phrases, so change both.
-- **P-151 · Bug · S · Jobs that are on the employer's board are called missing from it.** `contradicted`
-  only means that matching didn't join two listings (`scoring/service.py:124`). Acme's board had "Senior
-  Copywriter" in New York; the same title from Remotive with the place "USA" scored 30, "Likely
-  stale/ghost", with "this job isn't on it". Fix: leave V2 out when the company's board has an open job
-  with the same normalized title, and add that to `docs/SCORING.md`.
-- **P-152 · Bug · S · A long run of digits in a posting can stall a refresh (security).**
-  `_TRAILING_CODE` (`normalize/salary.py:46`) tries the rest of the run again from every digit, and
-  descriptions have no length limit there. One posting took 0.75 s with 5,000 digits, 3 s with 10,000 and
-  12.5 s with 20,000, while the refresh holds the database. Anyone who can post on a source the app reads
-  can do it. Fix: allow only a few digits in a figure, and limit the text that is parsed.
-- **P-153 · Bug · S · Boston searches include Cambridge, England.** The metro condition accepts a place
-  with a matching city and no state, and never looks at the country (`search/service.py:95`); `metro_of`
-  (`normalize/locations.py:179`) does the same for the pay ranges. A job in "Cambridge, UK" appeared
-  under "Boston, MA" and in the starter security profile. Fix: in both, refuse a place whose country is
-  known and isn't the US.
-- **P-154 · Bug · S · "California, United States" loses its state.** The rule that lets "Washington, DC"
-  be a city takes any state name before a region as a city, also when the region is a country
-  (`normalize/locations.py:85`). "California, United States" and "Texas, US" got a city of that name and
-  no state, so a search for the state misses them. Fix: apply the rule only when the next part is a
-  state.
 - **P-155 · Bug · S · Companies without Latin letters in their name are merged.** `company_key` drops
   everything outside ASCII (`normalize/company.py:46`), so all such names get the same empty key. Remote
   Copywriter jobs from two such companies became one, under the first one's name. The fix for P-072
@@ -479,6 +425,76 @@ salary scored as structured, the approximate date). 89 of Superpath's 161 jobs m
 employer's posting, and where the board's date is newer the job says "Date refreshed".
 
 ## Fixed
+
+Fixed in PR #41 (search results: places, pay, filters and talent-pool wording from areas 3 and 5 of the
+independent code review, D-113), found 2026-12-22. File and line numbers are from before the fix.
+
+- **P-111 · Bug · S · "Clear all filters" puts the role profile back.** The link goes to `/search`,
+  which redirects to the last profile used (`web/routes/search.py:185`, D-093), so an empty result page
+  can lead back to "No jobs match". **Fixed:** both links go to `/search?profile=`, which clears the
+  profile too.
+- **P-112 · Bug · S · A profile's "Minimum yearly salary" does nothing.** `min_salary` is only stored
+  and shown (`web/templates/pages/profile_edit.html:58`): a $500,000 minimum still matched the same 12
+  jobs. **Fixed:** applied wherever a profile filters jobs. Jobs that state no pay, or pay in another
+  currency, stay (D-113).
+- **P-113 · Bug · M · "Never these companies" is forgotten after one search.** SPEC FR-602 also keeps
+  the list as a global blocklist in Settings, but nothing in the app writes that setting
+  (`web/routes/search.py:75`), and the daily email wouldn't use it. Found by reading. **Fixed:** the
+  list has its own place in Settings ("Companies to hide") and counts in every search, on Today, in
+  Triage and in the daily email; it matches whole words of the company's name. The field on Search is
+  for that search only, and says so (D-113).
+- **P-146 · Bug · S · Jobs in OR, IN and OK lose their state.** "Or" splits places in any case
+  (`normalize/locations.py:22`), and "in" and "ok" are removed as filler (line 25). "Portland, OR",
+  "Indianapolis, IN" and "Tulsa, OK" were stored without a state, "Portland, OR, USA" became two places,
+  and searching for "Portland, OR" found nothing. **Fixed:** in capitals after a comma, these are
+  states; "or", "in" and "ok" as words still split or fill.
+- **P-147 · Bug · M · Two-letter country codes are read as US states.** JSON-LD pages often give the
+  country as a code, and the connectors join city, region and country into one line. "Berlin, BE, DE"
+  became Berlin, Delaware, and "Toronto, ON, CA" became Toronto, California, both open to the US when
+  remote (`normalize/locations.py:68`). "London, GB" lost its country, so it passes the US-only filter.
+  **Fixed:** `join_place` in `normalize/countries.py` writes a country code out as its name before the
+  line is read, and leaves out a region abroad. In free text a code that is also a state counts as the
+  country only for large cities ("Berlin, DE"), and a search for such a place looks for both.
+- **P-148 · Bug · S · Pay ranges with cents, a currency or a unit keep only the low end.** "$120,000.00
+  - $150,000.00", "$60,000 USD - $75,000 USD", "$28.50/hr - $32.00/hr" and "between $60,000 and $75,000"
+  were all read as their first figure (`normalize/salary.py:33`). A search for at least $130,000 hides
+  the first one. **Fixed:** either figure can carry cents, a currency and a unit; "between … and …",
+  "CA$80,000", "$120-150,000" and "€35.000,00" are read too.
+- **P-149 · Bug · S · A signing bonus or a budget is taken for the salary.** The first plausible amount
+  in the description wins (`normalize/salary.py:125`). "$20,000 signing bonus. Pay range: $130,000 -
+  $150,000." was stored as $20,000 a year, and "We manage $250,000 budgets. Pay is $30/hr" as $250,000;
+  both earn 8 points for disclosed pay. **Fixed:** amounts beside such words are skipped. Of the rest,
+  one named as pay wins, then a range or one with a unit, then the first (D-113).
+- **P-150 · Bug · S · Ordinary wording costs jobs 15 points as talent-pool wording.** Phrases match
+  inside words and sentences (`scoring/engine.py:139`). "Join our talented team", "general application
+  security knowledge" and "plan evergreen content" each took a fresh job from 85 (Strong) to 70 (Good).
+  **Fixed:** phrases match as whole words, with or without a plural "s"; short ones became longer, and
+  "General Application" counts as a title only (D-113).
+- **P-151 · Bug · S · Jobs that are on the employer's board are called missing from it.** `contradicted`
+  only means that matching didn't join two listings (`scoring/service.py:124`). Acme's board had "Senior
+  Copywriter" in New York; the same title from Remotive with the place "USA" scored 30, "Likely
+  stale/ghost", with "this job isn't on it". **Fixed:** no V2 when the company's own board has an open
+  job with the same normalized title (`docs/SCORING.md` §4, D-113).
+- **P-152 · Bug · S · A long run of digits in a posting can stall a refresh (security).**
+  `_TRAILING_CODE` (`normalize/salary.py:46`) tries the rest of the run again from every digit, and
+  descriptions have no length limit there. One posting took 0.75 s with 5,000 digits, 3 s with 10,000
+  and 12.5 s with 20,000, while the refresh holds the database. Anyone who can post on a source the app
+  reads can do it. **Fixed:** every part of the pattern has a small upper limit and at most 200,000
+  characters are read; 20,000 digits take a few milliseconds.
+- **P-153 · Bug · S · Boston searches include Cambridge, England.** The metro condition accepts a place
+  with a matching city and no state, and never looks at the country (`search/service.py:95`); `metro_of`
+  (`normalize/locations.py:179`) does the same for the pay ranges. A job in "Cambridge, UK" appeared
+  under "Boston, MA" and in the starter security profile. **Fixed:** both refuse a place whose country
+  is known and isn't the US.
+- **P-154 · Bug · S · "California, United States" loses its state.** The rule that lets "Washington, DC"
+  be a city takes any state name before a region as a city, also when the region is a country
+  (`normalize/locations.py:85`). "California, United States" and "Texas, US" got a city of that name and
+  no state, so a search for the state misses them. **Fixed:** a state name is a city only when another
+  state follows.
+- **P-162 · UX · S · Saving in Settings can look as if nothing happened.** The page is redrawn with
+  "Saved" at the top, but nobody is taken there: from "Companies to hide" the message was a screen or
+  more above the window, and a screen reader's focus was lost. Found while trying P-113 in the browser.
+  **Fixed:** focus moves to the message, as it already did in Triage and the tracker (`app.js`).
 
 Fixed in PR #40 (scoring and job details: the blockers in area 5 of the independent code review,
 D-112), found 2026-12-22. File and line numbers are from before the fix.

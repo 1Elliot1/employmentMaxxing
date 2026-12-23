@@ -50,7 +50,7 @@ from employmentmaxxing.normalize.company import company_key
 from employmentmaxxing.profiles import save_profiles_text
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.saved_searches import create_saved
-from employmentmaxxing.settings_store import apply_to_context
+from employmentmaxxing.settings_store import apply_to_context, company_blocklist, save_company_blocklist
 from employmentmaxxing.sources_meta import source_name
 
 log = get_logger(__name__)
@@ -195,7 +195,7 @@ def delete_all_data(ctx: AppContext, typed: str) -> None:
 
 
 def export_setup(session: Session, ctx: AppContext) -> dict[str, Any]:
-    """Role profiles, watched and ignored companies, and saved searches. Never secrets."""
+    """Role profiles, watched, ignored and hidden companies, and saved searches. Never secrets."""
     profiles_path = ctx.paths.role_profiles_path
     companies = [
         {
@@ -222,6 +222,7 @@ def export_setup(session: Session, ctx: AppContext) -> dict[str, Any]:
         "role_profiles_yaml": profiles_path.read_text(encoding="utf-8") if profiles_path.is_file() else None,
         "companies": companies,
         "saved_searches": searches,
+        "hidden_companies": list(company_blocklist(session)),
     }
 
 
@@ -238,8 +239,8 @@ class SetupImport:
 def import_setup(
     session: Session, ctx: AppContext, data: Any, *, replace_profiles: bool = False
 ) -> SetupImport:
-    """Merge a setup file: add companies and saved searches that aren't there yet (by board and
-    by name); profiles are only replaced when asked, after validation (caller commits)."""
+    """Merge a setup file: add companies, hidden companies and saved searches that aren't there yet
+    (by board and by name); profiles are only replaced when asked, after validation (caller commits)."""
     if not isinstance(data, dict) or data.get("format") != SETUP_FORMAT:
         raise InvalidInput("that file isn't an EmploymentMaxxing setup export", "file")
     result = SetupImport()
@@ -286,6 +287,9 @@ def import_setup(
         create_saved(session, str(item["name"]), query, now, notify=bool(item.get("notify")))
         names.add(str(item["name"]))
         result.searches_added += 1
+    hidden = data.get("hidden_companies")
+    if isinstance(hidden, list) and hidden:
+        save_company_blocklist(session, [*company_blocklist(session), *map(str, hidden)])
     text = data.get("role_profiles_yaml")
     if replace_profiles and isinstance(text, str) and text.strip():
         save_profiles_text(ctx.paths, text)

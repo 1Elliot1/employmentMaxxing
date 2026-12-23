@@ -29,7 +29,7 @@ from employmentmaxxing.db.models import Company, Job, SavedSearch
 from employmentmaxxing.errors import InvalidInput, NotFound
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.saved_searches import create_saved
-from employmentmaxxing.settings_store import save_secrets
+from employmentmaxxing.settings_store import company_blocklist, save_company_blocklist, save_secrets
 from employmentmaxxing.web.app import create_app
 from emx_testing import insert_job, watch
 
@@ -120,6 +120,7 @@ def test_setup_export_and_import(ctx: AppContext, tmp_path: object) -> None:
     watch(ctx, "greenhouse", "acme", "Acme")
     with ctx.session_factory() as session, session.begin():
         create_saved(session, "Writers", "q=writer&remote=remote", NOW, notify=True)
+        save_company_blocklist(session, ["Globex"])
         data = export_setup(session, ctx)
     assert CANARY not in json.dumps(data)
     assert data["companies"][0]["ats_slug"] == "acme" and data["saved_searches"][0]["name"] == "Writers"
@@ -128,11 +129,13 @@ def test_setup_export_and_import(ctx: AppContext, tmp_path: object) -> None:
     other = open_context(ctx.paths.data_dir.parent / "other", clock=FrozenClock(NOW))
     try:
         with other.session_factory() as session, session.begin():
+            save_company_blocklist(session, ["Initech"])
             result = import_setup(session, other, data, replace_profiles=True)
         assert (result.companies_added, result.searches_added, result.profiles_replaced) == (1, 1, True)
         with other.session_factory() as session:
             company = session.scalars(select(Company)).one()
             assert company.watched and company.discovered_via == "import"
+            assert company_blocklist(session) == ("Globex", "Initech")  # added to, not replaced
             saved = session.scalars(select(SavedSearch)).one()
             assert saved.notify and saved.filters == {"q": ["writer"], "remote": ["remote"]}
         assert "id: mine" in other.paths.role_profiles_path.read_text(encoding="utf-8")

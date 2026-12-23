@@ -26,6 +26,7 @@ from employmentmaxxing.profiles import ProfilesResult
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.saved_searches import new_job_ids
 from employmentmaxxing.scoring.engine import bucket
+from employmentmaxxing.settings_store import company_blocklist
 from employmentmaxxing.sources_meta import source_name
 from employmentmaxxing.tracker.statuses import CLOSED_STATUSES
 from employmentmaxxing.web.cards import source_links
@@ -140,10 +141,11 @@ def build_digest(
     """Collect the digest's contents (reads only)."""
     since = since or since_for(session, now)
     digest = Digest(since=since)
+    hidden = company_blocklist(session)
     for saved in session.scalars(
         select(SavedSearch).where(SavedSearch.notify.is_(True)).order_by(SavedSearch.name)
     ):
-        ids = new_job_ids(session, saved, now=now, tz=tz, profiles=profiles, since=since)
+        ids = new_job_ids(session, saved, now=now, tz=tz, profiles=profiles, blocklist=hidden, since=since)
         jobs = [
             job
             for job in session.scalars(select(Job).where(Job.id.in_(ids)))

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import pytest
@@ -63,6 +64,50 @@ LOCATION_CASES: list[tuple[str, list[Row]]] = [
     ("", []),
     ("Remote", [(None, None, None, R, "unknown")]),
     ("seattle, wa", [("Seattle", "WA", "US", ON, "unknown")]),
+    # P-146: OR, IN and OK are states after a comma, not words.
+    ("Portland, OR", [("Portland", "OR", "US", ON, "unknown")]),
+    ("Portland, OR, USA", [("Portland", "OR", "US", ON, "unknown")]),
+    ("Portland, OR 97201", [("Portland", "OR", "US", ON, "unknown")]),
+    ("Portland, OR (Hybrid)", [("Portland", "OR", "US", H, "unknown")]),
+    ("Hybrid - Portland, OR", [("Portland", "OR", "US", H, "unknown")]),
+    ("Portland, OR or Remote", [("Portland", "OR", "US", ON, "unknown"), (None, None, None, R, "unknown")]),
+    ("portland, or", [("Portland", "OR", "US", ON, "unknown")]),
+    ("Indianapolis, IN", [("Indianapolis", "IN", "US", ON, "unknown")]),
+    ("Tulsa, OK, United States", [("Tulsa", "OK", "US", ON, "unknown")]),
+    ("Remote (OR)", [(None, "OR", "US", R, "us")]),
+    ("Remote (WA, OR, CA)", [(None, s, "US", R, "us") for s in ("WA", "OR", "CA")]),
+    ("Remote OK", [(None, None, None, R, "unknown")]),
+    ("Remote, ok", [(None, None, None, R, "unknown")]),
+    ("Remote (OK)", [(None, None, None, R, "unknown")]),
+    ("Boston or Remote", [("Boston", None, None, ON, "unknown"), (None, None, None, R, "unknown")]),
+    (
+        "Austin, TX and Seattle, WA",
+        [("Austin", "TX", "US", ON, "unknown"), ("Seattle", "WA", "US", ON, "unknown")],
+    ),
+    # P-147: a country's code after a city and a region, or one no state has.
+    ("Berlin, BE, DE", [("Berlin", None, "DE", ON, "unknown")]),
+    ("Toronto, ON, CA", [("Toronto", None, "CA", ON, "unknown")]),
+    ("Hamilton, ON, CA", [("Hamilton", None, "CA", ON, "unknown")]),
+    ("Kiel, SH, DE", [("Kiel", None, "DE", ON, "unknown")]),
+    ("Boston, Chicago, USA", [("Boston", None, None, ON, "unknown"), ("Chicago", None, "US", ON, "unknown")]),
+    ("Remote, Toronto, ON, CA", [("Toronto", None, "CA", R, "country:CA")]),
+    ("Milan, MI, IT", [("Milan", None, "IT", ON, "unknown")]),
+    ("Perth, WA, Australia", [("Perth", None, "AU", ON, "unknown")]),
+    ("London, GB", [("London", None, "GB", ON, "unknown")]),
+    ("Paris, FR", [("Paris", None, "FR", ON, "unknown")]),
+    ("Berlin, DE", [("Berlin", None, "DE", ON, "unknown")]),
+    ("Bengaluru, KA, IN", [("Bengaluru", None, "IN", ON, "unknown")]),
+    ("Bengaluru, Karnataka, India", [("Bengaluru", None, "IN", ON, "unknown")]),
+    ("Budapest, Hungary", [("Budapest", None, "HU", ON, "unknown")]),
+    ("Wilmington, DE", [("Wilmington", "DE", "US", ON, "unknown")]),
+    ("Santa Clara, CA, US", [("Santa Clara", "CA", "US", ON, "unknown")]),
+    # P-154: a state before its country is a state; before a state it is a city.
+    ("California, United States", [(None, "CA", "US", U, "unknown")]),
+    ("Texas, US", [(None, "TX", "US", U, "unknown")]),
+    ("Remote - California, United States", [(None, "CA", "US", R, "us")]),
+    ("Delaware, OH", [("Delaware", "OH", "US", ON, "unknown")]),
+    ("Lebanon, NH", [("Lebanon", "NH", "US", ON, "unknown")]),
+    ("Mexico, MO", [("Mexico", "MO", "US", ON, "unknown")]),
 ]
 
 
@@ -76,6 +121,15 @@ def test_AT_NORM_03_locations(raw: str, expected: list[Row]) -> None:
     assert _rows(parse_locations([raw])) == expected
 
 
+@pytest.mark.parametrize("run", [" ", "\n", "\t ", ", ", "- ", "OR ", "1"])
+def test_a_long_run_in_a_place_is_read_quickly(run: str) -> None:
+    """P-152: 20,000 spaces in a place took 15 seconds, while the refresh holds the database."""
+    started = time.perf_counter()
+    (first, *_) = parse_locations(["Boston, MA; " + run * 20_000 + "x"])
+    assert first.city == "Boston"
+    assert time.perf_counter() - started < 2
+
+
 def test_AT_NORM_03_case_count() -> None:
     assert len(LOCATION_CASES) >= 15
 
@@ -86,6 +140,8 @@ def test_AT_NORM_03_brooklyn_matches_metro_nyc() -> None:
     assert metro_of(brooklyn) == "New York, NY"
     assert metro_of(Location(city="Jersey City", state="NJ")) == "New York, NY"
     assert metro_of(Location(city="Brooklyn")) == "New York, NY"
+    assert metro_of(Location(city="Cambridge", country="US")) == "Boston, MA"
+    assert metro_of(Location(city="Cambridge", country="GB")) is None  # P-153
     assert metro_of(Location(city="Portland", state="OR")) is None
     assert metro_of(Location(city="Cambridge", state="NY")) is None  # Cambridge, MA is Boston, not NYC
     assert metro_of(Location(remote_type=R, remote_scope="us")) == "Remote (US)"

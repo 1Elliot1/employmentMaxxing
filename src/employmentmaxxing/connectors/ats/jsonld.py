@@ -26,6 +26,7 @@ from employmentmaxxing.connectors.base import (
 from employmentmaxxing.errors import NotFound, SourceError
 from employmentmaxxing.ingest.html_scan import job_links, job_postings, scan_page
 from employmentmaxxing.ingest.ssrf import polite_safe_fetch
+from employmentmaxxing.normalize.countries import join_place
 from employmentmaxxing.normalize.dates import parse_closing, parse_iso
 
 MAX_JOB_PAGES = 50
@@ -143,9 +144,7 @@ def locations_of(value: Any) -> tuple[str, ...]:
             country = address.get("addressCountry")
             if isinstance(country, dict):
                 country = country.get("name")
-            text = ", ".join(
-                str(x) for x in (address.get("addressLocality"), address.get("addressRegion"), country) if x
-            )
+            text = join_place(address.get("addressLocality"), address.get("addressRegion"), country)
             if text:
                 places.append(text)
     return tuple(dict.fromkeys(places))

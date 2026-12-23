@@ -14,7 +14,7 @@ import json
 import re
 import stat
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Any
 
 from employmentmaxxing.config import (
@@ -36,6 +36,9 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
 SETUP_DONE_KEY = "setup_complete"
+BLOCKLIST_KEY = "company_blocklist"
+MAX_BLOCKED = 500
+MAX_COMPANY_NAME = 120
 
 _SAFE_SECRET = re.compile(r"^[\x21-\x7e]{1,200}$")  # printable ASCII, no spaces or line breaks
 
@@ -110,6 +113,28 @@ def apply_to_context(
     if secrets is not None:
         ctx.secrets.clear()
         ctx.secrets.update(secrets)
+
+
+def company_blocklist(session: Session) -> tuple[str, ...]:
+    """Companies whose jobs are never shown, in any search or email (FR-602)."""
+    row = session.get(Setting, BLOCKLIST_KEY)
+    return tuple(str(v) for v in (row.value or [])) if row else ()
+
+
+def save_company_blocklist(session: Session, names: Iterable[str]) -> tuple[str, ...]:
+    """Replace the list: blank and repeated names are dropped (caller commits)."""
+    tidy: dict[str, str] = {}
+    for name in (" ".join(raw.split()) for raw in names):
+        if re.search(r"\w", name):
+            tidy.setdefault(name.lower(), name)
+    if len(tidy) > MAX_BLOCKED or any(len(name) > MAX_COMPANY_NAME for name in tidy.values()):
+        raise ConfigError(f"up to {MAX_BLOCKED} companies, each under {MAX_COMPANY_NAME} characters")
+    row = session.get(Setting, BLOCKLIST_KEY)
+    if row is None:
+        row = Setting(key=BLOCKLIST_KEY)
+        session.add(row)
+    row.value = sorted(tidy.values(), key=str.lower)
+    return tuple(row.value)
 
 
 def setup_done(session: Session) -> bool:

@@ -5,24 +5,27 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 ## Where to pick up (read this first)
 *Updated 2026-12-22. The next steps come first; the history of what merged follows.*
 
-- **State on 2026-12-22:** `main` has everything through PR #40 (scoring and job details, D-112).
+- **State on 2026-12-22:** `main` has everything through PR #41 (search results, D-113).
   Every PR since #31 passed CI on Linux, Windows and macOS, except that GitHub had no Mac free for
   PR #39 in three tries; the same code passed on macOS from `main` right after the merge (run 86).
 - **The independent code review is done** (2026-12-22, PR #37): P-057 to P-160 in `docs/PROBLEMS.md`,
   22 of them marked "Blocks v1.0.0". The seven that could lose what the user entered (P-080, P-081,
   P-097 to P-101) are fixed in PR #38 (D-110), the eight in refreshes and matching (P-057 to
   P-061, P-070 to P-072) in PR #39 (D-111), and the four in scoring and job details (P-142 to P-145)
-  in PR #40 (D-112). **3 blockers are left before C4:** the board finder's spending limits (P-121 to
+  in PR #40 (D-112). Twelve that didn't block, about search results (P-111 to P-113, P-146 to P-154),
+  are fixed in PR #41 (D-113). **3 blockers are left before C4:** the board finder's spending limits (P-121 to
   P-123). Don't run a board search before they're fixed.
 - **The owner's calls on 2026-12-21:** D-108 confirmed (Hacker News keeps only posts naming a
   profile's terms, on for every profile). The app stays local: one copy per person, refreshes only
   while it's open, no hosting (D-109).
 - **Next, in order** (the owner's picks, D-106):
-  1. **Hiring patterns per company** (item 5): pure queries over the history the app keeps (how
+  1. **Update safety** (P-082 to P-084): fix before the copywriter relies on the app. Of the review's
+     other open problems, take the ones that touch the same code; the rest wait for patch rounds.
+  2. **Hiring patterns per company** (item 5): pure queries over the history the app keeps (how
      often a company reposts a title, how long its jobs stay open), shown on the company row and the
      job page, quiet below about 5 jobs. Hacker News adds a signal: companies that post every month.
-  2. **C4, the v1.0.0 release**, led by the owner, once the 3 blockers above are fixed.
-  3. **Then the rest of the ROADMAP:** item 8 (résumé versions), then priority 2: item 1 (add a
+  3. **C4, the v1.0.0 release**, led by the owner, once the 3 blockers above are fixed.
+  4. **Then the rest of the ROADMAP:** item 8 (résumé versions), then priority 2: item 1 (add a
      company by its website) and item 4 (faster alerts). Item 2's enterprise systems (iCIMS, Taleo,
      SuccessFactors) are on hold until the owners' own bulk adds show a "Not supported yet" row for
      one (D-106).
@@ -271,6 +274,12 @@ Update this file as you work. A milestone is checked only after `milestone-gate`
 | M8 | Hardening, a11y, perf, packaging, README, live check, DoD | ☑ local gate; CI on Linux, Windows, macOS; v1.0.0 tag pending (ROADMAP C4) | 2026-12-10 |
 
 ## Gate reports
+### Search results: P-111 to P-113, P-146 to P-154, D-113, with P-162 (2026-12-22)
+- Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1873 tests (0 skipped), coverage 96.2% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs.
+- Changes (D-113): new `normalize/countries.py` (all ISO countries by code and name, `join_place` for the connectors that get city, region and country apart, large cities whose country code is also a state). `normalize/locations.py` protects OR, IN and OK and drops regions abroad; `normalize/salary.py` rewritten with bounded patterns and a choice between several amounts; `RULES` in `ingest/store.py` is 3. `scoring/engine.py` matches phrases as whole words, `evergreen_titles` in the weights, and `scoring/service.py` asks whether the title is on the employer's board before V2. `search/service.py`: the profile's minimum salary, whole-word company names, no place abroad in a US metro. "Companies to hide" in Settings (`settings_store.py`, export and import included), used by every search, Today, Triage and the digest. No migration.
+- New tests: `tests/unit/normalize/test_countries.py`, `tests/integration/connectors/test_places_abroad.py`, `tests/integration/test_search_results.py`, `tests/integration/web/test_hidden_companies.py`, one browser journey in `tests/e2e/test_hidden_companies_ui.py`, and more rows in the tables of places, pay and talent-pool wording. Two connector tests now expect places abroad without their region. 74 old or wrong behaviours were put back one at a time in throwaway copies; each failed at least one test.
+- Tried beside the code of `main` on 143 place and 142 pay texts, made up and from recorded postings: every example in the entries now reads correctly. 178,000 random texts gave no error; earlier rounds had found two crashes and a slow pattern in this branch's own code, fixed with tests before the merge.
+- Not done: no refresh against live sources, and no click-through by hand on a copy of real data.
 ### The four blockers in scoring and job details: P-142 to P-145, D-112 (2026-12-22)
 - Windows, run_gate.py --milestone 8: Q1 to Q11 **PASS**, 1671 tests (0 skipped), coverage 96.2% (lines and branches), E2E and axe pass, perf within budget, 104 AT IDs. The run before it failed Q10 on that one browser test.
 - Changes (D-112): `match/dedup.py` compares titles with `token_sort_ratio` and never across seniority or level. New `ingest/openings.py`: two ids up at the same time on an employer's own board are one job only when word for word the same, and openings merged by an older version are taken apart when their source is next read. `ingest/store.RULES` in the content hash makes that read work every posting out again; `update_claim` and `set_best_date` moved to the new `ingest/claims.py`. `normalize/geo.is_only_location` for title parts and Hacker News company names; `normalize/employment.from_description`; ages and years in business skipped in `normalize/seniority.py`. No migration.

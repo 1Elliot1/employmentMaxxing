@@ -22,6 +22,7 @@ from employmentmaxxing.connectors.base import (
     RemoteType,
 )
 from employmentmaxxing.errors import NotFound, SourceError
+from employmentmaxxing.normalize.countries import join_place
 from employmentmaxxing.normalize.dates import parse_iso
 
 API = "https://www.workable.com/api/accounts/{slug}"
@@ -112,11 +113,11 @@ def _locations(job: Mapping[str, Any]) -> tuple[str, ...]:
     places = []
     for location in job.get("locations") or []:
         if isinstance(location, dict) and not location.get("hidden"):
-            text = ", ".join(str(location[k]) for k in ("city", "region", "country") if location.get(k))
+            text = join_place(location.get("city"), location.get("region"), location.get("country"))
             if text:
                 places.append(text)
     if not places:
-        text = ", ".join(str(job[k]) for k in ("city", "state", "country") if job.get(k))
+        text = join_place(job.get("city"), job.get("state"), job.get("country"))
         if text:
             places.append(text)
     return tuple(dict.fromkeys(places))

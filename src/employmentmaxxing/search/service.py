@@ -16,7 +16,8 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from employmentmaxxing.db.models import Job, Posting, UserJobState
-from employmentmaxxing.normalize.geo import country_code, metros, state_code
+from employmentmaxxing.normalize.countries import country_code, is_iso_code
+from employmentmaxxing.normalize.geo import foreign_code, metros, state_code
 from employmentmaxxing.normalize.titles import normalize_title
 from employmentmaxxing.profiles import ProfilesResult, RoleProfile
 from employmentmaxxing.search.filters import POSTED_WITHIN_DAYS, SearchFilters
@@ -72,6 +73,21 @@ class _Where:
         pattern = self.param(f"%{_like_escape(term.lower())}%")
         return f"lower({column}) LIKE {pattern} ESCAPE '\\'"
 
+    def company(self, term: str) -> str:
+        """Whole words of the company's name: hiding "Meta" doesn't hide "Metalab" (P-113)."""
+        name = "' ' || lower(job.company_name) || ' '"
+        for old in (",", ".", "  ", "  "):
+            name = f"replace({name}, '{old}', ' ')"
+        words = " ".join(term.lower().replace(",", " ").replace(".", " ").split())
+        return f"{name} LIKE {self.param(f'% {_like_escape(words)} %')} ESCAPE '\\'"
+
+    def pays_at_least(self, amount: int, *, unknown_ok: bool) -> str:
+        """Yearly pay in USD reaches `amount`. Pay in another currency can't be compared: unknown."""
+        usd = "(job.salary_currency IS NULL OR job.salary_currency = 'USD')"
+        known = f"(job.salary_annual_max IS NOT NULL AND {usd})"
+        meets = f"({known} AND job.salary_annual_max >= {self.param(amount)})"
+        return f"({meets} OR NOT {known})" if unknown_ok else meets
+
 
 _LOC_FIELD = re.compile(r"LOC\.('\$\.[a-z_]+')")
 
@@ -92,14 +108,19 @@ def _place_condition(where: _Where, term: str) -> str:
         states = [str(s).upper() for s in spec.get("state", [])]
         city_sql = where.in_list("lower(LOC.'$.city')", cities)
         state_sql = where.in_list("LOC.'$.state'", states)
-        return f"({city_sql} AND (LOC.'$.state' IS NULL OR {state_sql}))"
+        in_us = "(LOC.'$.country' IS NULL OR LOC.'$.country' = 'US')"  # not "Cambridge, UK" (P-153)
+        return f"({city_sql} AND ((LOC.'$.state' IS NULL AND {in_us}) OR {state_sql}))"
     city, _, region = (part.strip() for part in term.partition(","))
     if region:
         state = state_code(region) or state_code(region.upper())
         city_sql = f"lower(LOC.'$.city') = {where.param(city.lower())}"
+        country = country_code(region)
+        if state and len(region) == 2 and is_iso_code(state):  # "Berlin, DE": the city tells which
+            code = where.param(state)
+            return f"({city_sql} AND (LOC.'$.state' = {code} OR LOC.'$.country' = {code}))"
         if state:
             return f"({city_sql} AND LOC.'$.state' = {where.param(state)})"
-        country = country_code(region)
+        country = country or foreign_code(region.upper())
         if country:
             return f"({city_sql} AND LOC.'$.country' = {where.param(country)})"
         return city_sql
@@ -135,6 +156,8 @@ def _profile_conditions(where: _Where, profile: RoleProfile) -> None:
     if profile.max_years_required is not None:
         years = where.param(profile.max_years_required)
         where.add(f"(job.min_years_required IS NULL OR job.min_years_required <= {years})")
+    if profile.min_salary is not None:
+        where.add(where.pays_at_least(profile.min_salary, unknown_ok=True))
     for term in profile.keywords_exclude:
         where.add(f"NOT {where.contains('job.description_text', term)}")
     if profile.employment_types:
@@ -208,7 +231,7 @@ def _build_where(
             "(" + " OR ".join(where.contains("job.company_name", t) for t in filters.company_include) + ")"
         )
     for term in (*filters.company_exclude, *blocklist):
-        where.add(f"NOT {where.contains('job.company_name', term)}")
+        where.add(f"NOT {where.company(term)}")
     if filters.location:
         places = " OR ".join(_place_condition(where, term) for term in filters.location)
         where.add(_any_location(where, f"({places})"))
@@ -226,10 +249,7 @@ def _build_where(
         limit = where.param(filters.max_years_required)
         where.add(f"(job.min_years_required IS NULL OR job.min_years_required <= {limit})")
     if filters.salary_min is not None:
-        usd = "(job.salary_currency IS NULL OR job.salary_currency = 'USD')"
-        known = f"(job.salary_annual_max IS NOT NULL AND {usd})"
-        meets = f"({known} AND job.salary_annual_max >= {where.param(filters.salary_min)})"
-        where.add(f"({meets} OR NOT {known})" if filters.include_unknown_salary else meets)
+        where.add(where.pays_at_least(filters.salary_min, unknown_ok=filters.include_unknown_salary))
     if filters.sources:
         sources = where.in_list("p.source", filters.sources)
         where.add(f"EXISTS (SELECT 1 FROM posting AS p WHERE p.job_id = job.id AND {sources})")

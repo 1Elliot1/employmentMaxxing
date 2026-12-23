@@ -57,6 +57,11 @@ class Weights:
         """Phrases that mark always-open "evergreen" postings."""
         return tuple(self.data.get("evergreen_phrases") or ())
 
+    @property
+    def evergreen_titles(self) -> tuple[str, ...]:
+        """Titles of postings that aren't for one job, like "General Application"."""
+        return tuple(self.data.get("evergreen_titles") or ())
+
 
 def deep_merge(base: Mapping[str, Any], override: Mapping[str, Any]) -> dict[str, Any]:
     """`override` over `base`: nested mappings merge, everything else (lists included) replaces."""
@@ -92,9 +97,9 @@ def validate_override(override: Any) -> None:
                     raise ConfigError(f"scoring.yaml: unknown weight {key}.{name}")
                 if not _is_number(weight):
                     raise ConfigError(f"scoring.yaml: {key}.{name} must be a number")
-        elif key == "evergreen_phrases":
+        elif key in ("evergreen_phrases", "evergreen_titles"):
             if not isinstance(value, list) or not all(isinstance(p, str) and p.strip() for p in value):
-                raise ConfigError("scoring.yaml: evergreen_phrases must be a list of phrases")
+                raise ConfigError(f"scoring.yaml: {key} must be a list of phrases")
         else:
             raise ConfigError(f"scoring.yaml: unknown setting {key!r}")
 
