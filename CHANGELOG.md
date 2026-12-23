@@ -7,9 +7,13 @@ All notable changes to EmploymentMaxxing. Versions follow semantic versioning; v
 v1.0.0 will be tagged once the owners sign off after a fresh install with the launchers on both their machines (ACCEPTANCE §6, ROADMAP C4). CI already passes on Linux, Windows and macOS.
 
 ### Added
+- Resumes and cover letters: keep the versions you send in the Tracker, pick one on each application and open it from there with one click. Insights shows which version gets replies. The files stay on this computer and are part of your backups.
 - How a company hires: job pages and the Companies page say how long its jobs usually stay open, how often it posts the same role and whether it often lists the same job again. This comes from the jobs the app has seen, so it appears once there's enough history, usually after a few weeks.
 - `employmentmaxxing restore` puts a backup back when the app can't start. If the database is damaged, the launcher's window says so and offers the newest good backup.
 - "Companies to hide" in Settings: jobs from these companies never show up, not in any search, not on Today and not in the daily email. The list is part of the setup export.
+
+### Fixed (pages)
+- Email, link, password and time boxes look like the other boxes.
 
 ### Fixed (updates and backups, D-114)
 - Closing the app, or losing power, in the middle of an update can't harm your data any more: the update works on a copy.

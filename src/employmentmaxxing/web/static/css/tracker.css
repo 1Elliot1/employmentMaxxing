@@ -674,3 +674,17 @@ kbd {
 .add-contact {
   margin-top: 2rem;
 }
+
+/* Resume and cover-letter versions (ROADMAP item 8) */
+.sent-files,
+.unfiled {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+}
+
+.sent-files li,
+.unfiled li {
+  margin: 0.25rem 0;
+  overflow-wrap: anywhere;
+}

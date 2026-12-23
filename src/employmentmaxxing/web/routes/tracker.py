@@ -16,6 +16,7 @@ from employmentmaxxing.db.models import Application, Job
 from employmentmaxxing.errors import InvalidInput, NotFound
 from employmentmaxxing.runtime import AppContext
 from employmentmaxxing.sources_meta import source_name
+from employmentmaxxing.tracker.documents import library, sent_with
 from employmentmaxxing.tracker.notes import render_notes
 from employmentmaxxing.tracker.service import (
     ApplicationInput,
@@ -191,6 +192,8 @@ def _detail_context(session: Session, ctx: AppContext, app: Application) -> dict
         "company": company,
         "contacts": contacts_at(session, company.id) if company is not None else [],
         "referrals": REFERRALS,
+        "sent": sent_with(session, app),
+        "shelves": library(session),
     }
 
 
@@ -233,10 +236,13 @@ def _render_detail(
 @router.get("/tracker/new", response_class=HTMLResponse)
 def new_application_page(request: Request, ctx: ContextDep, templates: TemplatesDep) -> Response:
     """Add an application by hand (FR-902)."""
+    with ctx.session_factory() as session:
+        shelves = library(session)
     context = {
         "active": "tracker",
         "statuses": STATUSES,
         "methods": METHODS,
+        "shelves": shelves,
         "form": ApplicationInput(),
         "error": None,
     }
@@ -294,10 +300,13 @@ async def create_manual(request: Request, ctx: ContextDep, templates: TemplatesD
             app = create_application(session, data, ctx.clock.now(), TrackerConfig.from_context(ctx))
             app_id = app.id
     except InvalidInput as exc:
+        with ctx.session_factory() as session:
+            shelves = library(session)
         context = {
             "active": "tracker",
             "statuses": STATUSES,
             "methods": METHODS,
+            "shelves": shelves,
             "form": _typed(values),
             "error": exc,
         }

@@ -18,6 +18,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     MetaData,
     String,
     Text,
@@ -212,6 +213,7 @@ class Application(Base):
     method: Mapped[str | None] = mapped_column(String(16))
     resume_version: Mapped[str | None] = mapped_column(String(200))
     cover_letter: Mapped[bool] = mapped_column(Boolean, default=False)
+    cover_letter_version: Mapped[str | None] = mapped_column(String(200))
     referral_contact: Mapped[str | None] = mapped_column(String(200))
     contact_name: Mapped[str | None] = mapped_column(String(200))
     contact_email: Mapped[str | None] = mapped_column(String(254))
@@ -236,6 +238,23 @@ class ApplicationEvent(Base):
     to_status: Mapped[str] = mapped_column(String(16))
     at: Mapped[datetime]
     note: Mapped[str | None] = mapped_column(Text)
+
+
+class Document(Base):
+    """A resume or cover-letter version: a file with a name (ROADMAP item 8, D-116). Applications
+    refer to it by name. `content` is only read when asked for, so lists stay quick."""
+
+    __tablename__ = "document"
+    __table_args__ = (UniqueConstraint("kind", "name_key"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    name: Mapped[str] = mapped_column(String(200))
+    name_key: Mapped[str] = mapped_column(String(300))
+    filename: Mapped[str] = mapped_column(String(200))
+    size: Mapped[int] = mapped_column(Integer)
+    content: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    created_at: Mapped[datetime]
 
 
 class Contact(Base):

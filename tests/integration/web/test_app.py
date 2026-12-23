@@ -83,6 +83,19 @@ def test_static_assets_are_served(client: TestClient) -> None:
     assert client.get("/static/favicon.svg").status_code == 200
 
 
+def test_every_kind_of_text_box_is_styled() -> None:
+    """P-163: email, link, password and time boxes looked different from the rest."""
+    from employmentmaxxing.web.app import STATIC_DIR
+
+    templates = STATIC_DIR.parent / "templates"
+    pages = "".join(p.read_text(encoding="utf-8") for p in templates.rglob("*.html"))
+    used = set(re.findall(r'<input\b[^>]*?\btype="(\w+)"', pages))
+    boxes = used - {"hidden", "checkbox", "radio", "file"}
+    assert {"text", "email", "password"} <= boxes
+    css = (STATIC_DIR / "css" / "app.css").read_text(encoding="utf-8")
+    assert [kind for kind in sorted(boxes) if f'input[type="{kind}"]' not in css] == []
+
+
 def test_static_links_carry_a_content_fingerprint(client: TestClient) -> None:
     """Stylesheet and script links end in ?v=<hash of the file>, so an updated file is fetched
     again instead of a stale cached copy being reused."""

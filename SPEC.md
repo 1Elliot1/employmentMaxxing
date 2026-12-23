@@ -310,7 +310,7 @@ class Connector(Protocol):
 ### 6.9 Application tracker (FR-900s)
 - **FR-901 (MUST) Statuses:** `saved → applied → screening → interviewing → offer → accepted`, plus terminal `rejected`, `ghosted`, `withdrawn`. Any transition is allowed, and each one writes an `application_event` row (from, to, timestamp, note).
 - **FR-902 (MUST)** Creating an application from a job **snapshots** the title, company, location, URL, salary, and the description text and HTML at that moment, so they survive the posting being deleted. Fields the user types or corrects are kept when the snapshot is retaken (D-110). Manual applications (URL plus fields) are allowed. If the URL matches an existing job, link them.
-- **FR-903 (MUST) Fields:** applied_at, method (`company_site`, `linkedin`, `indeed`, `email`, `referral`, `recruiter`, `other`), source_job_id (nullable), resume_version (free text), cover_letter (bool), referral_contact, contact_name, contact_email, salary_expectation, next_action (text), next_action_due (date), notes (markdown, rendered sanitized), tags.
+- **FR-903 (MUST) Fields:** applied_at, method (`company_site`, `linkedin`, `indeed`, `email`, `referral`, `recruiter`, `other`), source_job_id (nullable), resume_version (free text, suggested from the library), cover_letter (bool), cover_letter_version (same as resume_version; D-116), referral_contact, contact_name, contact_email, salary_expectation, next_action (text), next_action_due (date), notes (markdown, rendered sanitized), tags.
 - **FR-904 (MUST) Reminders.** When status becomes `applied` and no `next_action_due` is set, create "Follow up" due in `followup_days` (default 7). A Dashboard widget and the tracker header show **due today / overdue**.
 - **FR-905 (MUST) Ghosting suggestion.** Applications in `applied` with no event for `ghost_after_days` (default 21) get a **suggestion** ("Mark as ghosted?") but are **not** changed automatically.
 - **FR-906 (MUST)** If a tracked job's posting closes, show a "Posting closed" badge on the application. The status doesn't change.
@@ -350,7 +350,8 @@ Use integer PKs, UTC `TIMESTAMP` columns (render in local time), and JSON column
 | `user_job_state` | job_id (PK), state (new/seen/saved/dismissed), dismissed_reason, report, updated_at |
 | `role_profile` | mirrors the YAML; YAML is the source of truth, loaded into the DB on change |
 | `saved_search` | id, name, profile_id, filters (JSON), notify (bool), last_viewed_at, created_at |
-| `application` | id, job_id (nullable, idx), status (idx), applied_at, method, resume_version, cover_letter, referral_contact, contact_name, contact_email, salary_expectation, next_action, next_action_due (idx), notes, tags (JSON), snapshot (JSON: title, company, location, url, salary, description_text, description_html, score_at_apply, best_posted_at_at_apply, discovery_source), created_at, updated_at |
+| `application` | id, job_id (nullable, idx), status (idx), applied_at, method, resume_version, cover_letter, cover_letter_version, referral_contact, contact_name, contact_email, salary_expectation, next_action, next_action_due (idx), notes, tags (JSON), snapshot (JSON: title, company, location, url, salary, description_text, description_html, score_at_apply, best_posted_at_at_apply, discovery_source), created_at, updated_at |
+| `document` | id, kind (resume/cover_letter), name, name_key, UNIQUE(kind, name_key), filename, size, content (the file, ≤ 5 MB), created_at; applications refer to it by name (D-116) |
 | `application_event` | id, application_id (idx), from_status, to_status, at, note |
 | `source_run` | id, source, target, started_at, finished_at, status, fetched, new, updated, closed, error, http_calls |
 | `source_budget` | source, period (day/month), period_start, calls_used |

@@ -37,6 +37,7 @@ PATHS = (
     (("screening", "interviewing", "offer", "accepted"), 2),
     (("withdrawn",), 4),
 )
+RESUMES = ("General", "Tech focus", None)
 NOTES = (
     "Tailored the portfolio links for this one.",
     "Recruiter said they hire in **batches** every two weeks.",
@@ -65,6 +66,7 @@ def _apply(
     app = track_job(session, job.id, "applied", start, config)
     app.method = rng.choices(list(METHODS), weights=[45, 15, 10, 8, 10, 7, 5])[0]
     app.cover_letter = rng.random() < 0.6
+    app.resume_version = RESUMES[app.id % len(RESUMES)]
     app.notes = rng.choice(NOTES)
     at = start
     for status in _path(rng, job.score):

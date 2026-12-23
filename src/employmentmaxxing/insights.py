@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from employmentmaxxing.db.models import Application, ApplicationEvent, Job, Posting
 from employmentmaxxing.scoring.engine import BUCKETS, bucket
 from employmentmaxxing.sources_meta import source_name
+from employmentmaxxing.tracker.documents import COVER_LETTER, RESUME, name_key, shelf, version_name
 from employmentmaxxing.tracker.statuses import (
     CLOSED_STATUSES,
     METHODS,
@@ -42,6 +43,7 @@ AGE_BUCKETS = (
     ("31+", "More than 30 days", None),
 )
 UNKNOWN = "_unknown"
+UNNAMED = "_unnamed"
 
 
 @dataclass(frozen=True)
@@ -144,6 +146,8 @@ class Insights:
     weekly: list[WeekRow]
     by_source: list[RateRow]
     by_method: list[RateRow]
+    by_resume: list[RateRow]
+    by_cover: list[RateRow]
     by_bucket: list[RateRow]
     by_age: list[RateRow]
     time_to_response: list[MedianRow]
@@ -240,6 +244,26 @@ def _source_yield(session: Session, now: datetime) -> list[YieldRow]:
     return sorted(result, key=lambda r: (-r.total, r.label.lower()))
 
 
+def _by_version(
+    session: Session, sent: list[tuple[Application, bool]], kind: str, labels: dict[str, str]
+) -> list[RateRow]:
+    """Response rates by resume or cover-letter version. Names are matched whatever their capitals,
+    and shown as they are in the library (or as last typed)."""
+    groups: dict[str, list[bool]] = {}
+    names = dict(labels)
+    for app, responded in sent:
+        name = version_name(app, kind)
+        key = f"name:{name_key(name)}" if name else UNKNOWN
+        if name:
+            names[key] = name
+        elif kind == COVER_LETTER and app.cover_letter:
+            key = UNNAMED
+        groups.setdefault(key, []).append(responded)
+    for version in shelf(session, kind).versions:
+        names[f"name:{name_key(version.name)}"] = version.name
+    return _rates(groups, names, None)
+
+
 def compute_insights(session: Session, now: datetime, tz: tzinfo) -> Insights:
     """Work out every Insights table from the tracker (and, for yield, the job list)."""
     apps = list(session.scalars(select(Application).order_by(Application.id)))
@@ -252,14 +276,13 @@ def compute_insights(session: Session, now: datetime, tz: tzinfo) -> Insights:
     by_age: dict[str, list[bool]] = {}
     waits: dict[str, list[float]] = {}
     source_labels: dict[str, str] = {UNKNOWN: "Added by hand"}
-    sent = responses = 0
+    sent: list[tuple[Application, bool]] = []
     for app in apps:
         if app.applied_at is None:
             continue
-        sent += 1
         history = events.get(app.id, [])
         responded = any(e.to_status in RESPONSE_STATUSES for e in history) or app.status in RESPONSE_STATUSES
-        responses += responded
+        sent.append((app, responded))
         snap = app.snapshot or {}
         source = snap.get("discovery_source") or UNKNOWN
         if source != UNKNOWN:
@@ -283,12 +306,16 @@ def compute_insights(session: Session, now: datetime, tz: tzinfo) -> Insights:
     age_labels = {key: label for key, label, _c in AGE_BUCKETS} | {UNKNOWN: "Unknown"}
     return Insights(
         total=len(apps),
-        sent=sent,
-        responses=responses,
+        sent=len(sent),
+        responses=sum(responded for _app, responded in sent),
         funnel=_funnel(apps, events),
         weekly=_weekly(apps, now, tz),
         by_source=_rates(by_source, source_labels, None),
         by_method=_rates(by_method, {**METHODS, UNKNOWN: "Not recorded"}, None),
+        by_resume=_by_version(session, sent, RESUME, {UNKNOWN: "Not recorded"}),
+        by_cover=_by_version(
+            session, sent, COVER_LETTER, {UNKNOWN: "No cover letter", UNNAMED: "Sent, version not recorded"}
+        ),
         by_bucket=_rates(by_bucket, bucket_labels, [*(b.key for _f, b in BUCKETS), UNKNOWN]),
         by_age=_rates(by_age, age_labels, [*(k for k, _l, _c in AGE_BUCKETS), UNKNOWN]),
         time_to_response=sorted(
